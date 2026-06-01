@@ -5,7 +5,9 @@ import {
 } from "@/lib/weather-utils";
 import type {
   HydroStation,
+  MeteoStationPosition,
   RawHydroStation,
+  RawMeteoStation,
   RawSynopStation,
   RawWarning,
   SynopStation,
@@ -37,6 +39,16 @@ export async function fetchSynopStation(id: string, signal?: AbortSignal): Promi
 export async function fetchHydroStations(signal?: AbortSignal): Promise<HydroStation[]> {
   const rows = await getJson<RawHydroStation[]>("hydro", signal);
   return rows.map(normalizeHydroStation).filter((station): station is HydroStation => station !== null);
+}
+
+export async function fetchMeteoStationPositions(signal?: AbortSignal): Promise<MeteoStationPosition[]> {
+  const rows = await getJson<RawMeteoStation[]>("meteo", signal);
+  return rows.flatMap((row) => {
+    const latitude = Number(row.lat);
+    const longitude = Number(row.lon);
+    if (!row.nazwa_stacji?.trim() || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
+    return [{ name: row.nazwa_stacji, latitude, longitude }];
+  });
 }
 
 async function fetchWarningsByKind(kind: WarningKind, signal?: AbortSignal): Promise<WeatherWarning[]> {

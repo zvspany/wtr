@@ -18,7 +18,7 @@ import type { SynopStation } from "@/types/imgw";
 import { WeatherIcon } from "@/components/weather/weather-icon";
 import { useI18n } from "@/lib/i18n";
 
-export function WeatherHero({ station }: { station: SynopStation }) {
+export function WeatherHero({ station, locationName, distanceKm }: { station: SynopStation; locationName?: string; distanceKm?: number }) {
   const { language, t } = useI18n();
   const mood = getWeatherMoodFromData(station);
   const feelsLike = calculateFeelsLike(station.temperature, station.humidity, station.windSpeed);
@@ -40,7 +40,8 @@ export function WeatherHero({ station }: { station: SynopStation }) {
       <div className="absolute -bottom-24 -left-16 size-72 rounded-full bg-cyan-200/15 blur-3xl" />
       <div className="relative">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-1.5 text-sm font-medium text-white/85"><MapPin className="size-4" />{station.name}</span>
+          <span className="flex items-center gap-1.5 text-sm font-medium text-white/85"><MapPin className="size-4" />{locationName ?? station.name}</span>
+          {locationName && <span className="text-xs text-white/65">{t("location.heroSource", { station: station.name, distance: distanceKm ?? 0 })}</span>}
         </div>
         <div className="mt-8 flex items-end justify-between gap-3 sm:mt-10">
           <div>

@@ -23,6 +23,19 @@ export interface SynopStation {
   pressure: number | null;
 }
 
+export interface RawMeteoStation {
+  kod_stacji?: string | null;
+  nazwa_stacji?: string | null;
+  lon?: string | null;
+  lat?: string | null;
+}
+
+export interface MeteoStationPosition {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface RawHydroStation {
   id_stacji?: string | null;
   stacja?: string | null;

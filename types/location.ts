@@ -1,0 +1,16 @@
+export interface LocationSearchResult {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  province: string | null;
+  district: string | null;
+}
+
+export interface SelectedLocation {
+  name: string;
+  province: string | null;
+  stationId: string;
+  stationName: string;
+  distanceKm: number;
+}
