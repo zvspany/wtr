@@ -69,7 +69,7 @@ export function ForecastPanel({ latitude, longitude, locationName }: { latitude?
         <div className="grid items-start gap-3 lg:grid-cols-[1.35fr_1fr]">
           <Card className="overflow-hidden p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-sm font-semibold"><Clock3 className="size-4 text-sky-600 dark:text-sky-300" />{t("forecast.hourly")}</h3>
-            <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:px-5">
+            <div className="weather-scrollbar -mx-4 mt-4 overflow-x-auto px-4 pb-2 sm:-mx-5 sm:px-5">
               <ul className="flex min-w-max gap-2">
                 {forecast.hourly.map((hour, index) => (
                   <motion.li
