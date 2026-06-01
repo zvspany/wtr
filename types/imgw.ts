@@ -115,4 +115,4 @@ export interface WeatherWarning {
   office: string | null;
 }
 
-export type WeatherMood = "clear" | "rain" | "wind" | "cold" | "night" | "mild";
+export type WeatherMood = "warm" | "rain" | "wind" | "cold" | "night" | "mild";
