@@ -6,7 +6,7 @@ export const QUERY_STALE_TIME = 5 * 60 * 1000;
 export const QUERY_GC_TIME = 60 * 60 * 1000;
 
 export const NAV_ITEMS = [
-  { href: "/", label: "Pogoda" },
-  { href: "/warnings", label: "Ostrzeżenia" },
-  { href: "/hydro", label: "Hydro" },
+  { href: "/", labelKey: "nav.weather" },
+  { href: "/warnings", labelKey: "nav.warnings" },
+  { href: "/hydro", labelKey: "nav.hydro" },
 ] as const;
