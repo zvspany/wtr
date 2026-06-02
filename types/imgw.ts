@@ -112,7 +112,9 @@ export interface WeatherWarning {
   publishedAt: string | null;
   probability: number | null;
   areas: string[];
+  provinces: Province[];
   office: string | null;
 }
 
 export type WeatherMood = "warm" | "cloudy" | "wind" | "cold" | "night" | "mild";
+import type { Province } from "@/types/province";

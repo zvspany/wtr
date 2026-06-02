@@ -1,4 +1,5 @@
 export const DEFAULT_STATION_NAME = "Warszawa";
+export const DEFAULT_STATION_ID = "12375";
 export const APP_NAME = "wtr.";
 export const APP_TAGLINE = "Pogoda z danych IMGW. Prosto. Pięknie. Aktualnie.";
 
