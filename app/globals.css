@@ -65,6 +65,7 @@ select {
 
 .weather-scrollbar::-webkit-scrollbar {
   height: 0.65rem;
+  width: 0.65rem;
 }
 
 .weather-scrollbar::-webkit-scrollbar-track {
