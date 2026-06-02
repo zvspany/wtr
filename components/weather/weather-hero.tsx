@@ -23,23 +23,25 @@ import { useI18n } from "@/lib/i18n";
 export function WeatherHero({ station, currentWeather, currentWeatherLoading = false, locationName, distanceKm }: { station: SynopStation; currentWeather?: ImgwCurrentWeather | null; currentWeatherLoading?: boolean; locationName?: string; distanceKm?: number }) {
   const { language, t } = useI18n();
   const displayedLocationName = locationName ?? station.name;
-  const hasDistantFallback = !currentWeather && !currentWeatherLoading && distanceKm !== undefined && distanceKm >= 30;
+  const hasFullHybridAnalysis = currentWeather?.coverage === "full";
+  const hasPartialHybridAnalysis = currentWeather?.coverage === "precipitation-only";
+  const hasDistantFallback = !hasFullHybridAnalysis && !currentWeatherLoading && distanceKm !== undefined && distanceKm >= 30;
   const displayedStation = currentWeather ? {
     ...station,
-    measuredAt: currentWeather.measuredAt,
-    temperature: currentWeather.temperature,
-    windSpeed: currentWeather.windSpeed,
-    windDirection: currentWeather.windDirection,
-    humidity: currentWeather.humidity,
-    pressure: currentWeather.pressure,
-    rainfall: currentWeather.precipitation10m,
+    measuredAt: hasFullHybridAnalysis ? currentWeather.measuredAt : station.measuredAt,
+    temperature: currentWeather.temperature ?? station.temperature,
+    windSpeed: currentWeather.windSpeed ?? station.windSpeed,
+    windDirection: currentWeather.windDirection ?? station.windDirection,
+    humidity: currentWeather.humidity ?? station.humidity,
+    pressure: currentWeather.pressure ?? station.pressure,
+    rainfall: currentWeather.precipitation10m ?? station.rainfall,
   } : station;
   const mood = getWeatherMoodFromData(displayedStation);
   const feelsLike = currentWeather?.feelsLike ?? calculateFeelsLike(displayedStation.temperature, displayedStation.humidity, displayedStation.windSpeed);
   const metrics = [
     { icon: Droplets, label: t("weather.humidity"), value: formatHumidity(displayedStation.humidity, language) },
     { icon: Wind, label: t("weather.wind"), value: formatWind(displayedStation.windSpeed, null, language) },
-    { icon: Umbrella, label: currentWeather ? t("weather.rainfall10m") : t("weather.rainfallTotal"), value: formatRainfall(displayedStation.rainfall, language) },
+    { icon: Umbrella, label: currentWeather?.precipitation10m !== null && currentWeather?.precipitation10m !== undefined ? t("weather.rainfall10m") : t("weather.rainfallTotal"), value: formatRainfall(displayedStation.rainfall, language) },
     { icon: Gauge, label: t("weather.pressure"), value: formatPressure(displayedStation.pressure, language) },
   ];
 
@@ -59,12 +61,14 @@ export function WeatherHero({ station, currentWeather, currentWeatherLoading = f
           <div className="mt-1.5 space-y-1 text-xs text-white/65">
             <p>{currentWeatherLoading
               ? t("location.heroHybridLoading", { station: station.name })
-              : currentWeather
+              : hasFullHybridAnalysis
               ? t("location.heroHybridSource", { location: displayedLocationName })
+              : hasPartialHybridAnalysis
+                ? t("location.heroHybridPartial", { station: station.name, distance: distanceKm ?? 0 })
               : locationName
                 ? t("location.heroStationFallbackWithDistance", { station: station.name, distance: distanceKm ?? 0 })
                 : t("location.heroStationFallback", { station: station.name })}</p>
-            {currentWeather && locationName && <p>{t("location.heroNearestStation", { station: station.name, distance: distanceKm ?? 0 })}</p>}
+            {hasFullHybridAnalysis && locationName && <p>{t("location.heroNearestStation", { station: station.name, distance: distanceKm ?? 0 })}</p>}
             {hasDistantFallback && <p className="flex items-start gap-1.5 text-amber-100"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{t("location.heroDistantFallback")}</p>}
           </div>
         </div>
