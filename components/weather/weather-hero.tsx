@@ -26,7 +26,7 @@ export function WeatherHero({ station, locationName, distanceKm }: { station: Sy
   const metrics = [
     { icon: Droplets, label: t("weather.humidity"), value: formatHumidity(station.humidity, language) },
     { icon: Wind, label: t("weather.wind"), value: formatWind(station.windSpeed, null, language) },
-    { icon: Umbrella, label: t("weather.rainfall"), value: formatRainfall(station.rainfall, language) },
+    { icon: Umbrella, label: t("weather.rainfallTotal"), value: formatRainfall(station.rainfall, language) },
     { icon: Gauge, label: t("weather.pressure"), value: formatPressure(station.pressure, language) },
   ];
 
