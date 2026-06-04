@@ -4,8 +4,8 @@
   "description": "Pogoda z danych IMGW. Prosto. Pięknie. Aktualnie.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#07111f",
-  "theme_color": "#0c4a6e",
+  "background_color": "#171d25",
+  "theme_color": "#171d25",
   "lang": "pl",
   "orientation": "portrait-primary",
   "icons": [
