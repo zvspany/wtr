@@ -18,6 +18,10 @@ export interface WarningPushSubscription {
   province: Province;
   language: Language;
   enabled: boolean;
+  morningBriefEnabled: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  locationName: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -3,6 +3,7 @@ import type { Language } from "@/lib/i18n";
 import { formatProvinceName } from "@/lib/provinces";
 import type { WeatherWarning } from "@/types/imgw";
 import type { WarningPushSubscription } from "@/types/notifications";
+import type { WeatherBrief } from "@/lib/weather-brief";
 
 const VAPID_PUBLIC_KEY = process.env.WEB_PUSH_VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.WEB_PUSH_VAPID_PRIVATE_KEY;
@@ -79,6 +80,16 @@ export async function sendTestNotification(preference: WarningPushSubscription) 
       ? `Powiadomienia są aktywne dla województwa: ${province}.`
       : `Notifications are active for: ${province}.`,
     url: "/settings",
+  });
+  await webPush.sendNotification(preference.subscription as PushSubscription, payload);
+}
+
+export async function sendMorningBriefNotification(preference: WarningPushSubscription, brief: WeatherBrief) {
+  ensureWebPushConfigured();
+  const payload = JSON.stringify({
+    title: preference.language === "pl" ? "wtr.: brief dnia" : "wtr.: daily brief",
+    body: brief.pushBody,
+    url: "/",
   });
   await webPush.sendNotification(preference.subscription as PushSubscription, payload);
 }
