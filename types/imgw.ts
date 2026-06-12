@@ -112,6 +112,7 @@ export interface WeatherWarning {
   publishedAt: string | null;
   probability: number | null;
   areas: string[];
+  terytCodes: string[];
   provinces: Province[];
   office: string | null;
 }

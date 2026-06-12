@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchMeteoWarnings } from "@/lib/server-warnings";
 import { getPushSubscriptions, hasSentWarning, markWarningSent, pruneSentWarnings, removePushSubscription } from "@/lib/push-store";
 import { isWebPushConfigured, sendWarningNotification } from "@/lib/push-service";
+import { warningMatchesCounty } from "@/lib/warning-regions";
 import type { WeatherWarning } from "@/types/imgw";
 
 export const runtime = "nodejs";
@@ -44,7 +45,9 @@ export async function GET(request: Request) {
   pruneSentWarnings(activeWarningIds);
 
   for (const subscription of subscriptions) {
-    const matchingWarnings = warnings.filter((warning) => warning.provinces.includes(subscription.province));
+    const matchingWarnings = warnings.filter((warning) => (
+      subscription.countyTeryt ? warningMatchesCounty(warning, subscription.countyTeryt) : warning.provinces.includes(subscription.province)
+    ));
     for (const warning of matchingWarnings) {
       if (hasSentWarning(subscription.endpoint, warning.id)) {
         skipped += 1;

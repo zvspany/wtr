@@ -17,6 +17,7 @@ interface SavePushSubscriptionOptions {
   latitude?: number | null;
   longitude?: number | null;
   locationName?: string | null;
+  countyTeryt?: string | null;
 }
 
 export async function savePushSubscription(subscription: PushSubscription, province: Province, language: Language, options: SavePushSubscriptionOptions = {}) {
@@ -32,6 +33,7 @@ export async function savePushSubscription(subscription: PushSubscription, provi
       latitude: options.latitude ?? null,
       longitude: options.longitude ?? null,
       locationName: options.locationName ?? null,
+      countyTeryt: options.countyTeryt ?? null,
     }),
   });
   if (!response.ok) throw new Error("Unable to save push subscription.");

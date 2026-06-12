@@ -22,6 +22,7 @@ export interface WarningPushSubscription {
   latitude: number | null;
   longitude: number | null;
   locationName: string | null;
+  countyTeryt: string | null;
   createdAt: string;
   updatedAt: string;
 }

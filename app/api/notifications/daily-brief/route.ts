@@ -59,6 +59,7 @@ export async function GET(request: Request) {
         forecast,
         warnings,
         province: subscription.province,
+        countyTeryt: subscription.countyTeryt,
         locationName: subscription.locationName ?? "wtr.",
         language: subscription.language,
         now,
