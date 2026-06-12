@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "notifications:worker": "node scripts/notification-worker.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.80.0",
