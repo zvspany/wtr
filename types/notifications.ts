@@ -19,6 +19,7 @@ export interface WarningPushSubscription {
   language: Language;
   enabled: boolean;
   morningBriefEnabled: boolean;
+  tomorrowBriefEnabled: boolean;
   latitude: number | null;
   longitude: number | null;
   locationName: string | null;

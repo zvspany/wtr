@@ -13,6 +13,7 @@ interface WeatherStore {
   selectedLocation: SelectedLocation | null;
   warningNotificationsEnabled: boolean;
   morningBriefNotificationsEnabled: boolean;
+  tomorrowBriefNotificationsEnabled: boolean;
   warningNotificationProvinceMode: NotificationProvinceMode;
   warningNotificationProvince: Province | null;
   toggleFavorite: (id: string) => void;
@@ -20,6 +21,7 @@ interface WeatherStore {
   selectLocation: (location: SelectedLocation) => void;
   setWarningNotificationsEnabled: (enabled: boolean) => void;
   setMorningBriefNotificationsEnabled: (enabled: boolean) => void;
+  setTomorrowBriefNotificationsEnabled: (enabled: boolean) => void;
   setWarningNotificationProvinceMode: (mode: NotificationProvinceMode) => void;
   setWarningNotificationProvince: (province: Province | null) => void;
 }
@@ -32,6 +34,7 @@ export const useWeatherStore = create<WeatherStore>()(
       selectedLocation: null,
       warningNotificationsEnabled: false,
       morningBriefNotificationsEnabled: false,
+      tomorrowBriefNotificationsEnabled: false,
       warningNotificationProvinceMode: "selected",
       warningNotificationProvince: null,
       toggleFavorite: (id) =>
@@ -44,6 +47,7 @@ export const useWeatherStore = create<WeatherStore>()(
       selectLocation: (location) => set({ selectedStationId: location.stationId, selectedLocation: location }),
       setWarningNotificationsEnabled: (enabled) => set({ warningNotificationsEnabled: enabled }),
       setMorningBriefNotificationsEnabled: (enabled) => set({ morningBriefNotificationsEnabled: enabled }),
+      setTomorrowBriefNotificationsEnabled: (enabled) => set({ tomorrowBriefNotificationsEnabled: enabled }),
       setWarningNotificationProvinceMode: (mode) => set({ warningNotificationProvinceMode: mode }),
       setWarningNotificationProvince: (province) => set({ warningNotificationProvince: province }),
     }),
