@@ -1,7 +1,13 @@
+import { existsSync, readFileSync } from "node:fs";
+
 const DEFAULT_APP_URL = "http://127.0.0.1:3000";
 const DEFAULT_WARNING_INTERVAL_MINUTES = 5;
 const DEFAULT_MORNING_BRIEF_TIME = "07:00";
 const LOOP_INTERVAL_MS = 30_000;
+
+const initialEnvKeys = new Set(Object.keys(process.env));
+loadEnvFile(".env", false);
+loadEnvFile(".env.local", true);
 
 const appUrl = normalizeAppUrl(process.env.WTR_APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? DEFAULT_APP_URL);
 const cronSecret = process.env.NOTIFICATIONS_CRON_SECRET ?? "";
@@ -11,6 +17,22 @@ const morningBriefTime = normalizeTime(process.env.NOTIFICATIONS_MORNING_BRIEF_T
 let lastWarningCheckAt = 0;
 let lastMorningBriefDate = "";
 let isRunningTick = false;
+
+function loadEnvFile(path, overrideLoadedValues) {
+  if (!existsSync(path)) return;
+  const lines = readFileSync(path, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+    if (!trimmedLine || trimmedLine.startsWith("#")) continue;
+    const separatorIndex = trimmedLine.indexOf("=");
+    if (separatorIndex === -1) continue;
+    const key = trimmedLine.slice(0, separatorIndex).trim();
+    const rawValue = trimmedLine.slice(separatorIndex + 1).trim();
+    if (!key || initialEnvKeys.has(key)) continue;
+    if (!overrideLoadedValues && process.env[key] !== undefined) continue;
+    process.env[key] = rawValue.replace(/^['"]|['"]$/g, "");
+  }
+}
 
 function normalizeAppUrl(value) {
   return value.replace(/\/+$/, "");
