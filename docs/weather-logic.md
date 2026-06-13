@@ -93,3 +93,16 @@ Hero aktualnej pogody używa uproszczonego moodu do wyboru ikony, tekstu i małe
 | `mild` | pozostałe przypadki |
 
 Warstwa efektów wizualnych jest ograniczona do subtelnych efektów informacyjnych: kropli przy lokalnym opadzie oraz błysku przy burzy. Mood hero jest heurystyką, a nie pełną klasyfikacją sterowaną kodem warunków IMGW Hybrid.
+
+## Podgląd Efektów w Development
+
+W trybie deweloperskim można wymusić samą nakładkę efektu na karcie pogody przez parametr URL. Nie zmienia to danych pogodowych, temperatury, opisu ani ikon.
+
+```text
+/?effect=rain
+/?effect=thunderstorm
+/?effect=storm
+/?effect=none
+```
+
+Ten mechanizm działa tylko przy `NODE_ENV=development`, np. podczas `npm run dev`. Produkcyjny build ignoruje te parametry i używa wyłącznie rzeczywistych danych pogodowych.
