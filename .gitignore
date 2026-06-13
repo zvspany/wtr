@@ -6,3 +6,5 @@ out
 npm-debug.log*
 .DS_Store
 tsconfig.tsbuildinfo
+data/*.sqlite
+data/*.sqlite-*
