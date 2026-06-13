@@ -73,10 +73,11 @@ Przed zakończeniem zmian uruchamiaj:
 
 ```bash
 npm run lint
+npm run typecheck
 npm run build
 ```
 
-Repozytorium nie ma obecnie osobnego skryptu testów, osobnego skryptu type-check ani formattera.
+Repozytorium nie ma obecnie skryptu testów ani formattera.
 
 ## Bezpieczeństwo Zależności
 
