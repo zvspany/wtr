@@ -4,7 +4,7 @@ import { fetchMeteoWarnings } from "@/lib/server-warnings";
 import { getPushSubscriptions, hasSentTomorrowBrief, markTomorrowBriefSent, removePushSubscription } from "@/lib/push-store";
 import { isWebPushConfigured, sendTomorrowBriefNotification } from "@/lib/push-service";
 import { buildTomorrowWeatherBrief } from "@/lib/weather-brief";
-import { DEFAULT_WIND_SPEED_UNIT } from "@/lib/weather-utils";
+import { DEFAULT_TEMPERATURE_UNIT, DEFAULT_WIND_SPEED_UNIT } from "@/lib/weather-utils";
 
 export const runtime = "nodejs";
 
@@ -77,6 +77,7 @@ export async function GET(request: Request) {
         countyTeryt: subscription.countyTeryt,
         locationName: subscription.locationName ?? "wtr.",
         language: subscription.language,
+        temperatureUnit: subscription.temperatureUnit ?? DEFAULT_TEMPERATURE_UNIT,
         windSpeedUnit: subscription.windSpeedUnit ?? DEFAULT_WIND_SPEED_UNIT,
         now,
       });

@@ -14,6 +14,7 @@ export function FeaturedStationsSection({ stations }: { stations: SynopStation[]
   const { language, t } = useI18n();
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
   const selectStation = useWeatherStore((state) => state.selectStation);
+  const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const featured = featuredNames.flatMap((name) => stations.find((station) => station.name === name) ?? []);
   return (
     <section className="space-y-3">
@@ -33,7 +34,7 @@ export function FeaturedStationsSection({ stations }: { stations: SynopStation[]
             >
               <span className="min-w-0">
                 <span className="block truncate text-xs font-medium text-muted">{station.name}</span>
-                <span className="mt-1 block text-xl font-semibold tracking-tight">{formatTemperature(station.temperature, language)}</span>
+                <span className="mt-1 block text-xl font-semibold tracking-tight">{formatTemperature(station.temperature, language, temperatureUnit)}</span>
               </span>
               <WeatherIcon mood={getWeatherMoodFromData(station)} className="size-6 shrink-0 text-accent" />
             </button>

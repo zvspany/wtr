@@ -1,6 +1,6 @@
 import type { Language } from "@/lib/i18n";
 import type { Province } from "@/types/province";
-import type { WindSpeedUnit } from "@/types/units";
+import type { TemperatureUnit, WindSpeedUnit } from "@/types/units";
 
 interface VapidKeyResponse {
   configured: boolean;
@@ -20,6 +20,7 @@ interface SavePushSubscriptionOptions {
   longitude?: number | null;
   locationName?: string | null;
   countyTeryt?: string | null;
+  temperatureUnit?: TemperatureUnit;
   windSpeedUnit?: WindSpeedUnit;
 }
 
@@ -38,6 +39,7 @@ export async function savePushSubscription(subscription: PushSubscription, provi
       longitude: options.longitude ?? null,
       locationName: options.locationName ?? null,
       countyTeryt: options.countyTeryt ?? null,
+      temperatureUnit: options.temperatureUnit,
       windSpeedUnit: options.windSpeedUnit,
     }),
   });

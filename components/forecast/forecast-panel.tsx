@@ -60,6 +60,7 @@ function HourlySummaryMetric({ icon: Icon, label, value }: { icon: LucideIcon; l
 
 function HourlyForecastSummary({ hours }: { hours: HourlyForecast[] }) {
   const { language, t } = useI18n();
+  const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const minimumTemperature = getMinimum(hours.map((hour) => hour.temperature));
   const maximumTemperature = getMaximum(hours.map((hour) => hour.temperature));
@@ -68,7 +69,7 @@ function HourlyForecastSummary({ hours }: { hours: HourlyForecast[] }) {
   const maximumRainfallProbability = getMaximum(hours.map((hour) => hour.precipitationProbability));
   const temperatureRange = minimumTemperature === null || maximumTemperature === null
     ? "—"
-    : `${formatForecastTemperature(minimumTemperature, language)} / ${formatForecastTemperature(maximumTemperature, language)}`;
+    : `${formatForecastTemperature(minimumTemperature, language, temperatureUnit)} / ${formatForecastTemperature(maximumTemperature, language, temperatureUnit)}`;
 
   return (
     <div className="mt-auto hidden border-t border-border/70 pt-4 lg:block">
@@ -85,6 +86,7 @@ function HourlyForecastSummary({ hours }: { hours: HourlyForecast[] }) {
 
 function DailyForecastRow({ day, index, onSelect }: { day: DailyForecast; index: number; onSelect: (day: DailyForecast) => void }) {
   const { language, locale, t } = useI18n();
+  const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const label = formatDay(day.date, locale, t("forecast.today"), index);
   return (
     <motion.li
@@ -106,7 +108,7 @@ function DailyForecastRow({ day, index, onSelect }: { day: DailyForecast; index:
           <span className="truncate text-xs text-muted">{getForecastCondition(day.weatherCode, language)} · {formatForecastRainfall(day.precipitation, language)}</span>
         </div>
         <span className="hidden items-center gap-1 text-xs text-accent sm:flex"><Droplets className="size-3" />{day.precipitationProbability === null ? "—" : `${day.precipitationProbability}%`}</span>
-        <p className="whitespace-nowrap text-sm"><strong>{formatForecastTemperature(day.temperatureMax, language)}</strong><span className="ml-2 text-muted">{formatForecastTemperature(day.temperatureMin, language)}</span></p>
+        <p className="whitespace-nowrap text-sm"><strong>{formatForecastTemperature(day.temperatureMax, language, temperatureUnit)}</strong><span className="ml-2 text-muted">{formatForecastTemperature(day.temperatureMin, language, temperatureUnit)}</span></p>
         <ChevronRight className="hidden size-4 text-muted sm:block" />
       </motion.button>
     </motion.li>
@@ -115,6 +117,7 @@ function DailyForecastRow({ day, index, onSelect }: { day: DailyForecast; index:
 
 export function ForecastPanel({ latitude, longitude, locationName }: { latitude?: number; longitude?: number; locationName: string }) {
   const { language, t } = useI18n();
+  const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const { data: forecast, isPending, isError, refetch } = useForecast(latitude, longitude);
   const [selectedDay, setSelectedDay] = useState<DailyForecast | null>(null);
@@ -161,12 +164,12 @@ export function ForecastPanel({ latitude, longitude, locationName }: { latitude?
                     >
                       <p className="text-xs font-medium text-muted">{formatHour(hour.time)}</p>
                       <ForecastIcon code={hour.weatherCode} className="mx-auto my-3 size-6 text-accent" />
-                      <p className="text-lg font-semibold tracking-tight">{formatForecastTemperature(hour.temperature, language)}</p>
+                      <p className="text-lg font-semibold tracking-tight">{formatForecastTemperature(hour.temperature, language, temperatureUnit)}</p>
                       <p className="mt-2 flex items-center justify-center gap-1 text-[0.66rem] text-accent"><Droplets className="size-3" />{hour.precipitationProbability === null ? "—" : `${hour.precipitationProbability}%`}</p>
                       <div className="mt-3 hidden space-y-1.5 border-t border-border/65 pt-3 text-[0.66rem] text-muted lg:block">
                         <p className="flex items-center justify-center gap-1" title={t("forecast.apparentTemperature")}>
                           <ThermometerSun className="size-3 text-accent" />
-                          {formatForecastTemperature(hour.feelsLike, language)}
+                          {formatForecastTemperature(hour.feelsLike, language, temperatureUnit)}
                         </p>
                         <p className="flex items-center justify-center gap-1" title={t("weather.wind")}>
                           <Wind className="size-3 text-accent" />

@@ -54,6 +54,7 @@ export function DayForecastModal({
   onClose: () => void;
 }) {
   const { language, locale, t } = useI18n();
+  const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const portalRoot = typeof document === "undefined" ? null : document.body;
@@ -131,8 +132,8 @@ export function DayForecastModal({
                       <p className="text-sm text-muted">{getForecastCondition(day.weatherCode, language)}</p>
                       <div className="mt-2 flex items-end gap-4">
                         <ForecastIcon code={day.weatherCode} className="mb-2 size-14 text-accent" />
-                        <p className="text-6xl font-semibold tracking-[-0.08em] sm:text-7xl">{formatForecastTemperature(day.temperatureMax, language)}</p>
-                        <p className="mb-2 text-2xl text-muted">{formatForecastTemperature(day.temperatureMin, language)}</p>
+                        <p className="text-6xl font-semibold tracking-[-0.08em] sm:text-7xl">{formatForecastTemperature(day.temperatureMax, language, temperatureUnit)}</p>
+                        <p className="mb-2 text-2xl text-muted">{formatForecastTemperature(day.temperatureMin, language, temperatureUnit)}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:min-w-[22rem]">
@@ -156,7 +157,7 @@ export function DayForecastModal({
                         >
                           <p className="text-xs font-medium text-muted">{formatHour(hour.time)}</p>
                           <ForecastIcon code={hour.weatherCode} className="mx-auto my-3 size-6 text-accent" />
-                          <p className="text-lg font-semibold tracking-tight">{formatForecastTemperature(hour.temperature, language)}</p>
+                          <p className="text-lg font-semibold tracking-tight">{formatForecastTemperature(hour.temperature, language, temperatureUnit)}</p>
                           <p className="mt-2 flex items-center justify-center gap-1 text-[0.66rem] text-accent">
                             <Droplets className="size-3" />
                             {hour.precipitationProbability === null ? "—" : `${hour.precipitationProbability}%`}
