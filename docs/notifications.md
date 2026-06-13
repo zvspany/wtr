@@ -42,7 +42,8 @@ Subskrypcja Web Push zapisuje:
 - czy aktywny jest brief poranny,
 - czy aktywny jest brief na jutro,
 - współrzędne i nazwę lokalizacji,
-- opcjonalny powiat TERYT.
+- opcjonalny powiat TERYT,
+- wybraną jednostkę wiatru dla briefów wysyłanych z serwera.
 
 Ostrzeżenia meteo są filtrowane po powiecie TERYT, jeśli lokalizacja go dostarcza. W przeciwnym razie używany jest fallback wojewódzki.
 

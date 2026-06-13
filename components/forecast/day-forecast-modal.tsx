@@ -15,6 +15,7 @@ import {
   formatForecastWind,
   getForecastCondition,
 } from "@/lib/forecast-utils";
+import { useWeatherStore } from "@/lib/store";
 import type { DailyForecast, ForecastSource, HourlyForecast } from "@/types/forecast";
 
 function formatHour(value: string | null) {
@@ -53,6 +54,7 @@ export function DayForecastModal({
   onClose: () => void;
 }) {
   const { language, locale, t } = useI18n();
+  const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const portalRoot = typeof document === "undefined" ? null : document.body;
   const maximumWind = useMemo(() => getMaximumWind(hours), [hours]);
@@ -135,7 +137,7 @@ export function DayForecastModal({
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:min-w-[22rem]">
                       <DayMetric icon={Droplets} label={t("forecast.precipitation")} value={formatForecastRainfall(day.precipitation, language)} />
-                      <DayMetric icon={Wind} label={t("forecast.maxWind")} value={formatForecastWind(maximumWind, language)} />
+                      <DayMetric icon={Wind} label={t("forecast.maxWind")} value={formatForecastWind(maximumWind, language, windSpeedUnit)} />
                       <DayMetric icon={Sunrise} label={t("forecast.sunrise")} value={formatHour(day.sunrise)} />
                       <DayMetric icon={Sunset} label={t("forecast.sunset")} value={formatHour(day.sunset)} />
                     </div>

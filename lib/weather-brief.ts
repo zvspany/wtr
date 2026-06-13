@@ -5,6 +5,8 @@ import type { HourlyForecast, WeatherForecast } from "@/types/forecast";
 import type { WeatherWarning } from "@/types/imgw";
 import type { Province } from "@/types/province";
 import { warningMatchesCounty } from "@/lib/warning-regions";
+import { DEFAULT_WIND_SPEED_UNIT, formatWindSpeed } from "@/lib/weather-utils";
+import type { WindSpeedUnit } from "@/types/units";
 
 export type WeatherBriefSeverity = "normal" | "attention" | "warning";
 
@@ -24,6 +26,7 @@ interface BuildWeatherBriefInput {
   countyTeryt?: string | null;
   locationName: string;
   language: Language;
+  windSpeedUnit?: WindSpeedUnit;
   now?: Date;
 }
 
@@ -35,14 +38,6 @@ function formatNumber(value: number, language: Language, digits = 0) {
 
 function formatTemperature(value: number, language: Language) {
   return `${formatNumber(value, language)}°C`;
-}
-
-function formatWind(value: number, language: Language) {
-  return language === "pl" ? `${formatNumber(value, language, 1)} m/s` : `${formatNumber(value, language, 1)} m/s`;
-}
-
-function formatWindKmh(value: number, language: Language) {
-  return `${formatNumber(value * 3.6, language)} km/h`;
 }
 
 function formatRainfall(value: number, language: Language) {
@@ -207,7 +202,7 @@ function getTomorrowCondition(hours: HourlyForecast[], rainfallTotal: number | n
   return language === "pl" ? "bez istotnych opadów" : "no significant precipitation";
 }
 
-export function buildWeatherBrief({ forecast, warnings, province, countyTeryt, locationName, language, now = new Date() }: BuildWeatherBriefInput): WeatherBrief | null {
+export function buildWeatherBrief({ forecast, warnings, province, countyTeryt, locationName, language, windSpeedUnit = DEFAULT_WIND_SPEED_UNIT, now = new Date() }: BuildWeatherBriefInput): WeatherBrief | null {
   const hours = getUpcomingHours(forecast.hourly, now, 24);
   if (!hours.length) return null;
 
@@ -271,8 +266,8 @@ export function buildWeatherBrief({ forecast, warnings, province, countyTeryt, l
   }
   if (maximumWind !== null) {
     body.push(language === "pl"
-      ? `Wiatr maksymalnie do ${formatWind(maximumWind, language)}.`
-      : `Wind up to ${formatWind(maximumWind, language)}.`);
+      ? `Wiatr maksymalnie do ${formatWindSpeed(maximumWind, language, windSpeedUnit)}.`
+      : `Wind up to ${formatWindSpeed(maximumWind, language, windSpeedUnit)}.`);
   }
   if (conditionPeakHour) {
     body.push(language === "pl"
@@ -284,7 +279,7 @@ export function buildWeatherBrief({ forecast, warnings, province, countyTeryt, l
     `${locationName}:`,
     temperatureRange,
     maximumProbability !== null ? (language === "pl" ? `opad do ${maximumProbability}%` : `rain up to ${maximumProbability}%`) : null,
-    maximumWind !== null ? (language === "pl" ? `wiatr ${formatWind(maximumWind, language)}` : `wind ${formatWind(maximumWind, language)}`) : null,
+    maximumWind !== null ? (language === "pl" ? `wiatr ${formatWindSpeed(maximumWind, language, windSpeedUnit)}` : `wind ${formatWindSpeed(maximumWind, language, windSpeedUnit)}`) : null,
   ].filter(Boolean);
   const warningPrefix = topWarning
     ? language === "pl" ? `IMGW: ${topWarning.title || "ostrzeżenie"}. ` : `IMGW: ${topWarning.title || "warning"}. `
@@ -300,7 +295,7 @@ export function buildWeatherBrief({ forecast, warnings, province, countyTeryt, l
   };
 }
 
-export function buildTomorrowWeatherBrief({ forecast, warnings, province, countyTeryt, locationName, language, now = new Date() }: BuildWeatherBriefInput): WeatherBrief | null {
+export function buildTomorrowWeatherBrief({ forecast, warnings, province, countyTeryt, locationName, language, windSpeedUnit = DEFAULT_WIND_SPEED_UNIT, now = new Date() }: BuildWeatherBriefInput): WeatherBrief | null {
   const targetDateKey = getWarsawDateKey(now, 1);
   const hours = getForecastHoursForDate(forecast.hourly, targetDateKey);
   if (!hours.length) return null;
@@ -378,8 +373,8 @@ export function buildTomorrowWeatherBrief({ forecast, warnings, province, county
   }
   if (maximumWind !== null) {
     body.push(language === "pl"
-      ? `Wiatr maksymalnie do ${formatWindKmh(maximumWind, language)}.`
-      : `Wind up to ${formatWindKmh(maximumWind, language)}.`);
+      ? `Wiatr maksymalnie do ${formatWindSpeed(maximumWind, language, windSpeedUnit)}.`
+      : `Wind up to ${formatWindSpeed(maximumWind, language, windSpeedUnit)}.`);
   }
 
   const rainPushPart = (hasRainSignal || (rainfallTotal ?? 0) > 0.1) && rainfallTotal !== null
@@ -390,7 +385,7 @@ export function buildTomorrowWeatherBrief({ forecast, warnings, province, county
     temperatureRange,
     condition,
     rainPushPart,
-    maximumWind !== null ? (language === "pl" ? `wiatr ${formatWindKmh(maximumWind, language)}` : `wind ${formatWindKmh(maximumWind, language)}`) : null,
+    maximumWind !== null ? (language === "pl" ? `wiatr ${formatWindSpeed(maximumWind, language, windSpeedUnit)}` : `wind ${formatWindSpeed(maximumWind, language, windSpeedUnit)}`) : null,
   ].filter(Boolean);
   const warningPrefix = topWarning
     ? language === "pl" ? `IMGW: ${topWarning.title || "ostrzeżenie"}. ` : `IMGW: ${topWarning.title || "warning"}. `

@@ -4,6 +4,7 @@ import { fetchMeteoWarnings } from "@/lib/server-warnings";
 import { getPushSubscriptions, hasSentMorningBrief, markMorningBriefSent, removePushSubscription } from "@/lib/push-store";
 import { isWebPushConfigured, sendMorningBriefNotification } from "@/lib/push-service";
 import { buildWeatherBrief } from "@/lib/weather-brief";
+import { DEFAULT_WIND_SPEED_UNIT } from "@/lib/weather-utils";
 
 export const runtime = "nodejs";
 
@@ -66,6 +67,7 @@ export async function GET(request: Request) {
         countyTeryt: subscription.countyTeryt,
         locationName: subscription.locationName ?? "wtr.",
         language: subscription.language,
+        windSpeedUnit: subscription.windSpeedUnit ?? DEFAULT_WIND_SPEED_UNIT,
         now,
       });
       if (!brief) {
