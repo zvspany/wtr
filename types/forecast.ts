@@ -65,8 +65,12 @@ export interface DailyForecast {
 export interface WeatherForecast {
   latitude: number;
   longitude: number;
+  region: WeatherRegion;
   timezone: string;
   hourly: HourlyForecast[];
   daily: DailyForecast[];
   sources: ForecastSource[];
+  capabilities: WeatherCapabilities;
+  unavailableReasons: string[];
 }
+import type { WeatherCapabilities, WeatherRegion } from "@/types/weather-region";

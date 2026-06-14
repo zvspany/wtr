@@ -41,7 +41,7 @@ export async function GET(request: Request) {
   try {
     const now = Date.now();
     const warnings = (await fetchMeteoWarnings(AbortSignal.timeout(12_000))).filter((warning) => isRelevantWarning(warning, now));
-    const subscriptions = getPushSubscriptions().filter((subscription) => subscription.enabled);
+    const subscriptions = getPushSubscriptions().filter((subscription) => subscription.region === "PL" && subscription.enabled && subscription.province);
     const activeWarningIds = new Set(warnings.map((warning) => warning.id));
     let sent = 0;
     let skipped = 0;
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
 
     for (const subscription of subscriptions) {
       const matchingWarnings = warnings.filter((warning) => (
-        subscription.countyTeryt ? warningMatchesCounty(warning, subscription.countyTeryt) : warning.provinces.includes(subscription.province)
+        subscription.countyTeryt ? warningMatchesCounty(warning, subscription.countyTeryt) : subscription.province !== null && warning.provinces.includes(subscription.province)
       ));
       for (const warning of matchingWarnings) {
         if (hasSentWarning(subscription.endpoint, warning.id)) {
