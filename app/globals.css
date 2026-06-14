@@ -64,6 +64,14 @@ select {
   outline-offset: 3px;
 }
 
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @layer utilities {
   .glass {
     @apply border border-border/70 bg-surface shadow-soft;
