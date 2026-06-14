@@ -80,7 +80,14 @@ export function WeatherHero({ station, currentWeather, currentWeatherLoading = f
     : devEffectOverride === "rain" || devEffectOverride === "none"
       ? false
       : currentWeather?.condition === "thunderstorm";
-  const weatherDescription = getWeatherDescription(displayedStation, language, currentWeather?.condition, currentForecastWeatherCode);
+  const weatherDescription = getWeatherDescription(
+    displayedStation,
+    language,
+    currentWeather?.condition,
+    currentWeather?.weatherCode,
+    currentWeather?.cloudCover,
+    currentForecastWeatherCode,
+  );
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;
