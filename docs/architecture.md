@@ -22,7 +22,7 @@ Najważniejsze widoki:
 - `/` - dashboard pogody, wyszukiwarka lokalizacji, hero, prognoza, briefy i ostrzeżenia regionalne,
 - `/warnings` - pełny widok ostrzeżeń meteo i hydro,
 - `/hydro` - stacje hydrologiczne,
-- `/settings` - język, motyw, widoczność sekcji dashboardu, lokalizacja powiadomień i Web Push,
+- `/settings` - język, motyw, widoczność sekcji aplikacji i dashboardu, lokalizacja powiadomień i Web Push,
 - `/station/[id]` - szczegóły stacji,
 - `/offline` - fallback offline.
 
@@ -43,7 +43,8 @@ Zustand w `lib/store.ts` przechowuje trwałe preferencje użytkownika w `localSt
 - wybraną stację albo lokalizację,
 - ustawienia powiadomień,
 - tryb wyboru województwa dla alertów,
-- widoczność opcjonalnych sekcji dashboardu.
+- widoczność opcjonalnych sekcji dashboardu,
+- widoczność opcjonalnych sekcji aplikacji w nawigacji.
 
 Język interfejsu jest przechowywany osobno w `localStorage` pod kluczem `wtr:language`.
 
