@@ -81,7 +81,7 @@ export interface RawWarning {
   id?: string | null;
   opublikowano?: string | null;
   stopien?: string | null;
-  "stopień"?: string | null;
+  stopień?: string | null;
   nazwa_zdarzenia?: string | null;
   data_od?: string | null;
   data_do?: string | null;

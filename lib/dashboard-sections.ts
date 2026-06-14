@@ -20,19 +20,25 @@ export const DASHBOARD_SECTION_SETTINGS = [
   defaultVisible: boolean;
 }>;
 
-export type DashboardSectionId = typeof DASHBOARD_SECTION_SETTINGS[number]["id"];
+export type DashboardSectionId = (typeof DASHBOARD_SECTION_SETTINGS)[number]["id"];
 
 export type DashboardSectionVisibility = Record<DashboardSectionId, boolean>;
 
-export const DEFAULT_DASHBOARD_SECTION_VISIBILITY = DASHBOARD_SECTION_SETTINGS.reduce((visibility, section) => ({
-  ...visibility,
-  [section.id]: section.defaultVisible,
-}), {} as DashboardSectionVisibility);
+export const DEFAULT_DASHBOARD_SECTION_VISIBILITY = DASHBOARD_SECTION_SETTINGS.reduce(
+  (visibility, section) => ({
+    ...visibility,
+    [section.id]: section.defaultVisible,
+  }),
+  {} as DashboardSectionVisibility,
+);
 
 export function normalizeDashboardSectionVisibility(value: unknown): DashboardSectionVisibility {
-  const stored = value && typeof value === "object" ? value as Partial<Record<DashboardSectionId, unknown>> : {};
-  return DASHBOARD_SECTION_SETTINGS.reduce((visibility, section) => ({
-    ...visibility,
-    [section.id]: typeof stored[section.id] === "boolean" ? stored[section.id] : section.defaultVisible,
-  }), {} as DashboardSectionVisibility);
+  const stored = value && typeof value === "object" ? (value as Partial<Record<DashboardSectionId, unknown>>) : {};
+  return DASHBOARD_SECTION_SETTINGS.reduce(
+    (visibility, section) => ({
+      ...visibility,
+      [section.id]: typeof stored[section.id] === "boolean" ? stored[section.id] : section.defaultVisible,
+    }),
+    {} as DashboardSectionVisibility,
+  );
 }

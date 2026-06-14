@@ -33,13 +33,35 @@ export function DayForecastCharts({ hours }: { hours: HourlyForecast[] }) {
         <h3 className="text-sm font-semibold">{t("forecast.temperatureChart")}</h3>
         <p className="mt-1 text-xs leading-5 text-muted">{t("forecast.temperatureChartDescription")}</p>
         <div className="mt-4 h-56 min-w-0">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={INITIAL_CHART_DIMENSION}>
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+            minWidth={0}
+            minHeight={0}
+            initialDimension={INITIAL_CHART_DIMENSION}
+          >
             <ComposedChart data={rows} margin={{ left: -20, right: 8, top: 8 }}>
               <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" vertical={false} />
-              <XAxis dataKey="time" axisLine={false} tickLine={false} interval={3} tick={{ fill: "currentColor", fontSize: 11 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: "currentColor", fontSize: 11 }} unit={temperatureUnitLabel} />
+              <XAxis
+                dataKey="time"
+                axisLine={false}
+                tickLine={false}
+                interval={3}
+                tick={{ fill: "currentColor", fontSize: 11 }}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "currentColor", fontSize: 11 }}
+                unit={temperatureUnitLabel}
+              />
               <Tooltip
-                contentStyle={{ borderRadius: 14, border: `1px solid ${CHART_COLORS.tooltipBorder}`, background: CHART_COLORS.tooltipBackground, color: CHART_COLORS.tooltipText }}
+                contentStyle={{
+                  borderRadius: 14,
+                  border: `1px solid ${CHART_COLORS.tooltipBorder}`,
+                  background: CHART_COLORS.tooltipBackground,
+                  color: CHART_COLORS.tooltipText,
+                }}
                 formatter={(value) => [
                   typeof value === "number"
                     ? formatTemperatureValue(value, language, temperatureUnit)
@@ -47,8 +69,25 @@ export function DayForecastCharts({ hours }: { hours: HourlyForecast[] }) {
                 ]}
               />
               <Legend wrapperStyle={{ fontSize: "0.72rem" }} />
-              <Line type="monotone" dataKey="temperature" name={t("forecast.temperature")} stroke={CHART_COLORS.temperature} strokeWidth={3} dot={false} connectNulls />
-              <Line type="monotone" dataKey="feelsLike" name={t("forecast.apparentTemperature")} stroke={CHART_COLORS.feelsLike} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls />
+              <Line
+                type="monotone"
+                dataKey="temperature"
+                name={t("forecast.temperature")}
+                stroke={CHART_COLORS.temperature}
+                strokeWidth={3}
+                dot={false}
+                connectNulls
+              />
+              <Line
+                type="monotone"
+                dataKey="feelsLike"
+                name={t("forecast.apparentTemperature")}
+                stroke={CHART_COLORS.feelsLike}
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                dot={false}
+                connectNulls
+              />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -58,14 +97,45 @@ export function DayForecastCharts({ hours }: { hours: HourlyForecast[] }) {
         <h3 className="text-sm font-semibold">{t("forecast.rainfallChart")}</h3>
         <p className="mt-1 text-xs leading-5 text-muted">{t("forecast.rainfallChartDescription")}</p>
         <div className="mt-4 h-56 min-w-0">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={INITIAL_CHART_DIMENSION}>
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+            minWidth={0}
+            minHeight={0}
+            initialDimension={INITIAL_CHART_DIMENSION}
+          >
             <ComposedChart data={rows} margin={{ left: -20, right: -10, top: 8 }}>
               <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" vertical={false} />
-              <XAxis dataKey="time" axisLine={false} tickLine={false} interval={3} tick={{ fill: "currentColor", fontSize: 11 }} />
-              <YAxis yAxisId="rainfall" axisLine={false} tickLine={false} tick={{ fill: "currentColor", fontSize: 11 }} unit=" mm" />
-              <YAxis yAxisId="probability" orientation="right" domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "currentColor", fontSize: 11 }} unit="%" />
+              <XAxis
+                dataKey="time"
+                axisLine={false}
+                tickLine={false}
+                interval={3}
+                tick={{ fill: "currentColor", fontSize: 11 }}
+              />
+              <YAxis
+                yAxisId="rainfall"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "currentColor", fontSize: 11 }}
+                unit=" mm"
+              />
+              <YAxis
+                yAxisId="probability"
+                orientation="right"
+                domain={[0, 100]}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "currentColor", fontSize: 11 }}
+                unit="%"
+              />
               <Tooltip
-                contentStyle={{ borderRadius: 14, border: `1px solid ${CHART_COLORS.tooltipBorder}`, background: CHART_COLORS.tooltipBackground, color: CHART_COLORS.tooltipText }}
+                contentStyle={{
+                  borderRadius: 14,
+                  border: `1px solid ${CHART_COLORS.tooltipBorder}`,
+                  background: CHART_COLORS.tooltipBackground,
+                  color: CHART_COLORS.tooltipText,
+                }}
                 formatter={(value, name) => [
                   name === t("forecast.precipitation")
                     ? formatForecastRainfall(typeof value === "number" ? value : null, language)
@@ -74,8 +144,23 @@ export function DayForecastCharts({ hours }: { hours: HourlyForecast[] }) {
                 ]}
               />
               <Legend wrapperStyle={{ fontSize: "0.72rem" }} />
-              <Bar yAxisId="rainfall" dataKey="precipitation" name={t("forecast.precipitation")} fill={CHART_COLORS.rainfall} radius={[5, 5, 0, 0]} />
-              <Line yAxisId="probability" type="monotone" dataKey="precipitationProbability" name={t("forecast.precipitationProbability")} stroke={CHART_COLORS.probability} strokeWidth={2} dot={false} connectNulls />
+              <Bar
+                yAxisId="rainfall"
+                dataKey="precipitation"
+                name={t("forecast.precipitation")}
+                fill={CHART_COLORS.rainfall}
+                radius={[5, 5, 0, 0]}
+              />
+              <Line
+                yAxisId="probability"
+                type="monotone"
+                dataKey="precipitationProbability"
+                name={t("forecast.precipitationProbability")}
+                stroke={CHART_COLORS.probability}
+                strokeWidth={2}
+                dot={false}
+                connectNulls
+              />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

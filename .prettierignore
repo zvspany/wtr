@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+coverage
+data
+*.sqlite
+*.sqlite-*
+tsconfig.tsbuildinfo
+next-env.d.ts

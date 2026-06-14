@@ -1,9 +1,11 @@
 export function isImgwNoProductsResponse(value: unknown) {
   if (!value || typeof value !== "object") return false;
   const response = value as { status?: unknown; message?: unknown };
-  return response.status === false
-    && typeof response.message === "string"
-    && response.message.toLocaleLowerCase("en-US").includes("no products were found");
+  return (
+    response.status === false &&
+    typeof response.message === "string" &&
+    response.message.toLocaleLowerCase("en-US").includes("no products were found")
+  );
 }
 
 export async function readImgwResponseBody(response: Response) {

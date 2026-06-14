@@ -5,8 +5,18 @@ import { persist } from "zustand/middleware";
 import type { SelectedLocation } from "@/types/location";
 import type { Province } from "@/types/province";
 import type { TemperatureUnit, WindSpeedUnit } from "@/types/units";
-import { DEFAULT_APP_SECTION_VISIBILITY, normalizeAppSectionVisibility, type AppSectionId, type AppSectionVisibility } from "@/lib/app-sections";
-import { DEFAULT_DASHBOARD_SECTION_VISIBILITY, normalizeDashboardSectionVisibility, type DashboardSectionId, type DashboardSectionVisibility } from "@/lib/dashboard-sections";
+import {
+  DEFAULT_APP_SECTION_VISIBILITY,
+  normalizeAppSectionVisibility,
+  type AppSectionId,
+  type AppSectionVisibility,
+} from "@/lib/app-sections";
+import {
+  DEFAULT_DASHBOARD_SECTION_VISIBILITY,
+  normalizeDashboardSectionVisibility,
+  type DashboardSectionId,
+  type DashboardSectionVisibility,
+} from "@/lib/dashboard-sections";
 import { DEFAULT_TEMPERATURE_UNIT, DEFAULT_WIND_SPEED_UNIT } from "@/lib/weather-utils";
 import type { WeatherRegion } from "@/types/weather-region";
 import { getWeatherRegionForCountryCode } from "@/types/weather-region";
@@ -70,18 +80,23 @@ export const useWeatherStore = create<WeatherStore>()(
       setWarningNotificationProvince: (province) => set({ warningNotificationProvince: province }),
       setTemperatureUnit: (unit) => set({ temperatureUnit: unit }),
       setWindSpeedUnit: (unit) => set({ windSpeedUnit: unit }),
-      setDashboardSectionVisible: (section, visible) => set((state) => ({
-        dashboardSections: { ...state.dashboardSections, [section]: visible },
-      })),
-      setAppSectionVisible: (section, visible) => set((state) => ({
-        appSections: { ...state.appSections, [section]: visible },
-      })),
+      setDashboardSectionVisible: (section, visible) =>
+        set((state) => ({
+          dashboardSections: { ...state.dashboardSections, [section]: visible },
+        })),
+      setAppSectionVisible: (section, visible) =>
+        set((state) => ({
+          appSections: { ...state.appSections, [section]: visible },
+        })),
     }),
     {
       name: "wtr:preferences",
       migrate: (persisted) => {
         const state = persisted as Partial<WeatherStore> | undefined;
-        const location = state?.selectedLocation as (Partial<SelectedLocation> & { region?: WeatherRegion }) | null | undefined;
+        const location = state?.selectedLocation as
+          | (Partial<SelectedLocation> & { region?: WeatherRegion })
+          | null
+          | undefined;
         if (!state) return persisted;
         const dashboardSections = normalizeDashboardSectionVisibility(state.dashboardSections);
         const appSections = normalizeAppSectionVisibility(state.appSections);

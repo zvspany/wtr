@@ -66,16 +66,18 @@ function normalizeOpenMeteoHourly(series: RawForecastSeries = {}): HourlyForecas
   return asArray(series.time).flatMap((_, index) => {
     const time = readString(series, "time", index);
     if (!time) return [];
-    return [{
-      time,
-      temperature: readNumber(series, "temperature_2m", index),
-      feelsLike: readNumber(series, "apparent_temperature", index),
-      precipitationProbability: readNumber(series, "precipitation_probability", index),
-      precipitation: readNumber(series, "precipitation", index),
-      weatherCode: readNumber(series, "weather_code", index),
-      windSpeed: readNumber(series, "wind_speed_10m", index),
-      source: "open-meteo" as const,
-    }];
+    return [
+      {
+        time,
+        temperature: readNumber(series, "temperature_2m", index),
+        feelsLike: readNumber(series, "apparent_temperature", index),
+        precipitationProbability: readNumber(series, "precipitation_probability", index),
+        precipitation: readNumber(series, "precipitation", index),
+        weatherCode: readNumber(series, "weather_code", index),
+        windSpeed: readNumber(series, "wind_speed_10m", index),
+        source: "open-meteo" as const,
+      },
+    ];
   });
 }
 
@@ -83,24 +85,27 @@ function normalizeOpenMeteoDaily(series: RawForecastSeries = {}): DailyForecast[
   return asArray(series.time).flatMap((_, index) => {
     const date = readString(series, "time", index);
     if (!date) return [];
-    return [{
-      date,
-      temperatureMax: readNumber(series, "temperature_2m_max", index),
-      temperatureMin: readNumber(series, "temperature_2m_min", index),
-      precipitationProbability: readNumber(series, "precipitation_probability_max", index),
-      precipitation: readNumber(series, "precipitation_sum", index),
-      weatherCode: readNumber(series, "weather_code", index),
-      sunrise: readString(series, "sunrise", index),
-      sunset: readString(series, "sunset", index),
-      sources: ["open-meteo" as const],
-    }];
+    return [
+      {
+        date,
+        temperatureMax: readNumber(series, "temperature_2m_max", index),
+        temperatureMin: readNumber(series, "temperature_2m_min", index),
+        precipitationProbability: readNumber(series, "precipitation_probability_max", index),
+        precipitation: readNumber(series, "precipitation_sum", index),
+        weatherCode: readNumber(series, "weather_code", index),
+        sunrise: readString(series, "sunrise", index),
+        sunset: readString(series, "sunset", index),
+        sources: ["open-meteo" as const],
+      },
+    ];
   });
 }
 
 function normalizeOpenMeteoForecast(raw: RawWeatherForecast, region: WeatherRegion): WeatherForecast {
   const latitude = Number(raw.latitude);
   const longitude = Number(raw.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("Forecast service returned invalid coordinates.");
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
+    throw new Error("Forecast service returned invalid coordinates.");
   return {
     latitude,
     longitude,
@@ -169,9 +174,11 @@ function getWeatherCodePriority(code: number | null) {
 
 function getRepresentativeWeatherCode(hours: HourlyForecast[], fallback: number | null) {
   if (!hours.length) return fallback;
-  return hours.reduce((selected, hour) => (
-    getWeatherCodePriority(hour.weatherCode) > getWeatherCodePriority(selected) ? hour.weatherCode : selected
-  ), null as number | null);
+  return hours.reduce(
+    (selected, hour) =>
+      getWeatherCodePriority(hour.weatherCode) > getWeatherCodePriority(selected) ? hour.weatherCode : selected,
+    null as number | null,
+  );
 }
 
 function getSources(hours: HourlyForecast[], fallback: ForecastSource[]) {
@@ -183,16 +190,32 @@ function summarizeDay(day: DailyForecast, hours: HourlyForecast[]): DailyForecas
   const dayHours = hours.filter((hour) => hour.time.startsWith(`${day.date}T`));
   return {
     ...day,
-    temperatureMax: getMaximum(dayHours.map((hour) => hour.temperature), day.temperatureMax),
-    temperatureMin: getMinimum(dayHours.map((hour) => hour.temperature), day.temperatureMin),
-    precipitationProbability: getMaximum(dayHours.map((hour) => hour.precipitationProbability), day.precipitationProbability),
-    precipitation: getTotal(dayHours.map((hour) => hour.precipitation), day.precipitation),
+    temperatureMax: getMaximum(
+      dayHours.map((hour) => hour.temperature),
+      day.temperatureMax,
+    ),
+    temperatureMin: getMinimum(
+      dayHours.map((hour) => hour.temperature),
+      day.temperatureMin,
+    ),
+    precipitationProbability: getMaximum(
+      dayHours.map((hour) => hour.precipitationProbability),
+      day.precipitationProbability,
+    ),
+    precipitation: getTotal(
+      dayHours.map((hour) => hour.precipitation),
+      day.precipitation,
+    ),
     weatherCode: getRepresentativeWeatherCode(dayHours, day.weatherCode),
     sources: getSources(dayHours, day.sources),
   };
 }
 
-export function mergeForecastSources(openMeteoPayload: RawWeatherForecast, imgwPayload?: RawImgwForecastResponse | null, region: WeatherRegion = "PL"): WeatherForecast {
+export function mergeForecastSources(
+  openMeteoPayload: RawWeatherForecast,
+  imgwPayload?: RawImgwForecastResponse | null,
+  region: WeatherRegion = "PL",
+): WeatherForecast {
   const openMeteoForecast = normalizeOpenMeteoForecast(openMeteoPayload, region);
   const imgwHours = normalizeImgwHourly(imgwPayload);
   let hasImgwHours = false;

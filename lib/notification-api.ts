@@ -28,7 +28,12 @@ interface SavePushSubscriptionOptions {
   windSpeedUnit?: WindSpeedUnit;
 }
 
-export async function savePushSubscription(subscription: PushSubscription, province: Province | null, language: Language, options: SavePushSubscriptionOptions = {}) {
+export async function savePushSubscription(
+  subscription: PushSubscription,
+  province: Province | null,
+  language: Language,
+  options: SavePushSubscriptionOptions = {},
+) {
   const response = await fetch("/api/notifications/subscriptions", {
     method: "POST",
     headers: { "content-type": "application/json" },

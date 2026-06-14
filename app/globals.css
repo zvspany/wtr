@@ -128,11 +128,8 @@ select {
 @media (min-width: 640px) {
   @layer utilities {
     .modal-safe-area {
-      padding:
-        calc(1rem + env(safe-area-inset-top))
-        calc(1rem + env(safe-area-inset-right))
-        calc(1rem + env(safe-area-inset-bottom))
-        calc(1rem + env(safe-area-inset-left));
+      padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
+        calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
     }
   }
 }
@@ -140,11 +137,8 @@ select {
 @media (min-width: 1024px) {
   @layer utilities {
     .modal-safe-area {
-      padding:
-        calc(2rem + env(safe-area-inset-top))
-        calc(2rem + env(safe-area-inset-right))
-        calc(2rem + env(safe-area-inset-bottom))
-        calc(2rem + env(safe-area-inset-left));
+      padding: calc(2rem + env(safe-area-inset-top)) calc(2rem + env(safe-area-inset-right))
+        calc(2rem + env(safe-area-inset-bottom)) calc(2rem + env(safe-area-inset-left));
     }
   }
 }

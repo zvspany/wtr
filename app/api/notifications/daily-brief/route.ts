@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { fetchServerForecast } from "@/lib/server-forecast";
 import { fetchMeteoWarnings } from "@/lib/server-warnings";
-import { getPushSubscriptions, hasSentMorningBrief, markMorningBriefSent, removePushSubscription } from "@/lib/push-store";
+import {
+  getPushSubscriptions,
+  hasSentMorningBrief,
+  markMorningBriefSent,
+  removePushSubscription,
+} from "@/lib/push-store";
 import { isWebPushConfigured, sendMorningBriefNotification } from "@/lib/push-service";
 import { buildWeatherBrief } from "@/lib/weather-brief";
 import { DEFAULT_TEMPERATURE_UNIT, DEFAULT_WIND_SPEED_UNIT } from "@/lib/weather-utils";
@@ -49,18 +54,19 @@ export async function GET(request: Request) {
 
   const now = new Date();
   const briefTime = normalizeTime(process.env.NOTIFICATIONS_MORNING_BRIEF_TIME, DEFAULT_MORNING_BRIEF_TIME);
-  const subscriptions = getPushSubscriptions().filter((subscription) => (
-    subscription.morningBriefEnabled
-    && Number.isFinite(subscription.latitude)
-    && Number.isFinite(subscription.longitude)
-  ));
+  const subscriptions = getPushSubscriptions().filter(
+    (subscription) =>
+      subscription.morningBriefEnabled &&
+      Number.isFinite(subscription.latitude) &&
+      Number.isFinite(subscription.longitude),
+  );
   let warningsUnavailable = false;
   const hasPolishSubscriptions = subscriptions.some((subscription) => subscription.region === "PL");
   const warnings = hasPolishSubscriptions
     ? await fetchMeteoWarnings(AbortSignal.timeout(12_000)).catch(() => {
-      warningsUnavailable = true;
-      return [];
-    })
+        warningsUnavailable = true;
+        return [];
+      })
     : [];
   let sent = 0;
   let skipped = 0;
@@ -79,7 +85,11 @@ export async function GET(request: Request) {
     }
 
     try {
-      const forecast = await fetchServerForecast(subscription.latitude as number, subscription.longitude as number, subscription.region);
+      const forecast = await fetchServerForecast(
+        subscription.latitude as number,
+        subscription.longitude as number,
+        subscription.region,
+      );
       const brief = buildWeatherBrief({
         forecast,
         warnings: subscription.region === "PL" ? warnings : [],
@@ -100,7 +110,8 @@ export async function GET(request: Request) {
       sent += 1;
     } catch (error) {
       failed += 1;
-      const statusCode = typeof error === "object" && error !== null && "statusCode" in error ? Number(error.statusCode) : null;
+      const statusCode =
+        typeof error === "object" && error !== null && "statusCode" in error ? Number(error.statusCode) : null;
       if (statusCode === 404 || statusCode === 410) removePushSubscription(subscription.endpoint);
     }
   }

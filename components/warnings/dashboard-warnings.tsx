@@ -53,17 +53,25 @@ export function DashboardWarnings() {
     };
   }, []);
 
-  const province = isGlobalLocation ? null : getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
-  const regionLabel = selectedLocation?.countyTeryt ? selectedLocation.district ?? selectedLocation.name : province ? formatProvinceName(province, language) : null;
+  const province = isGlobalLocation
+    ? null
+    : getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
+  const regionLabel = selectedLocation?.countyTeryt
+    ? (selectedLocation.district ?? selectedLocation.name)
+    : province
+      ? formatProvinceName(province, language)
+      : null;
   const relevantWarnings = useMemo(() => {
     if (isGlobalLocation || !warnings || !province || now === null) return [];
 
     return warnings
       .filter((warning) => {
         const validTo = getTimestamp(warning.validTo);
-        return warning.kind === "meteo"
-          && warningMatchesLocalSelection(warning, province, selectedLocation)
-          && (validTo === null || validTo > now);
+        return (
+          warning.kind === "meteo" &&
+          warningMatchesLocalSelection(warning, province, selectedLocation) &&
+          (validTo === null || validTo > now)
+        );
       })
       .sort((a, b) => compareDashboardWarnings(a, b, now));
   }, [isGlobalLocation, now, province, selectedLocation, warnings]);
@@ -87,12 +95,8 @@ export function DashboardWarnings() {
             <AlertTriangle className="size-4" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-warning">
-              IMGW · {regionLabel}
-            </p>
-            <h2 className="mt-1 text-base font-semibold text-foreground">
-              {t("warnings.dashboard.title")}
-            </h2>
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-warning">IMGW · {regionLabel}</p>
+            <h2 className="mt-1 text-base font-semibold text-foreground">{t("warnings.dashboard.title")}</h2>
           </div>
         </div>
         <Link
@@ -109,13 +113,11 @@ export function DashboardWarnings() {
           const active = isWarningActive(warning, now);
           const validityLabel = active
             ? warning.validTo && t("warnings.dashboard.validUntil", { date: formatDateTime(warning.validTo, language) })
-            : warning.validFrom && t("warnings.dashboard.validFrom", { date: formatDateTime(warning.validFrom, language) });
+            : warning.validFrom &&
+              t("warnings.dashboard.validFrom", { date: formatDateTime(warning.validFrom, language) });
 
           return (
-            <article
-              key={warning.id}
-              className="rounded-card border border-warning/20 bg-surface px-3.5 py-3"
-            >
+            <article key={warning.id} className="rounded-card border border-warning/20 bg-surface px-3.5 py-3">
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-warning">
                 {t(active ? "warnings.dashboard.active" : "warnings.dashboard.upcoming")}
                 {warning.level !== null && ` · ${t("warnings.level", { level: warning.level })}`}

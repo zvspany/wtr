@@ -27,44 +27,78 @@ export function DashboardPage() {
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
   const dashboardSections = useWeatherStore((state) => state.dashboardSections);
-  const selectedStation = stations?.find((station) => station.id === selectedStationId)
-    ?? stations?.find((station) => station.name === DEFAULT_STATION_NAME)
-    ?? stations?.[0];
+  const selectedStation =
+    stations?.find((station) => station.id === selectedStationId) ??
+    stations?.find((station) => station.name === DEFAULT_STATION_NAME) ??
+    stations?.[0];
   const activeLocation = selectedLocation;
   const activeRegion = activeLocation?.region ?? "PL";
   const stationPosition = selectedStation
     ? locateSynopStations(stations ?? [], positions).find((station) => station.id === selectedStation.id)
     : null;
-  const hasActiveLocationCoordinates = Number.isFinite(activeLocation?.latitude) && Number.isFinite(activeLocation?.longitude);
+  const hasActiveLocationCoordinates =
+    Number.isFinite(activeLocation?.latitude) && Number.isFinite(activeLocation?.longitude);
   const forecastLatitude = hasActiveLocationCoordinates ? activeLocation?.latitude : stationPosition?.latitude;
   const forecastLongitude = hasActiveLocationCoordinates ? activeLocation?.longitude : stationPosition?.longitude;
-  const forecastLocationName = hasActiveLocationCoordinates ? activeLocation?.name ?? selectedStation?.name : selectedStation?.name;
-  const { data: currentWeather, isPending: isCurrentWeatherPending } = useCurrentWeather(forecastLatitude, forecastLongitude, activeRegion);
+  const forecastLocationName = hasActiveLocationCoordinates
+    ? (activeLocation?.name ?? selectedStation?.name)
+    : selectedStation?.name;
+  const { data: currentWeather, isPending: isCurrentWeatherPending } = useCurrentWeather(
+    forecastLatitude,
+    forecastLongitude,
+    activeRegion,
+  );
   const { data: forecast } = useForecast(forecastLatitude, forecastLongitude, activeRegion);
-  const currentForecastWeatherCode = forecast ? getUpcomingHourlyForecast(forecast.hourly, 1)[0]?.weatherCode ?? null : null;
-  const isCurrentWeatherLoading = Number.isFinite(forecastLatitude) && Number.isFinite(forecastLongitude) && isCurrentWeatherPending;
+  const currentForecastWeatherCode = forecast
+    ? (getUpcomingHourlyForecast(forecast.hourly, 1)[0]?.weatherCode ?? null)
+    : null;
+  const isCurrentWeatherLoading =
+    Number.isFinite(forecastLatitude) && Number.isFinite(forecastLongitude) && isCurrentWeatherPending;
   if (isPending) return <PageLoadingSkeleton />;
-  if (isError || !stations?.length || !selectedStation) return <ErrorState onRetry={() => refetch()} description={t("dashboard.error")} />;
+  if (isError || !stations?.length || !selectedStation)
+    return <ErrorState onRetry={() => refetch()} description={t("dashboard.error")} />;
 
-  const heroStation: SynopStation = activeLocation?.region === "GLOBAL" ? {
-    id: `global:${activeLocation.latitude},${activeLocation.longitude}`,
-    name: activeLocation.name,
-    measuredAt: null,
-    temperature: null,
-    windSpeed: null,
-    windDirection: null,
-    humidity: null,
-    rainfall: null,
-    pressure: null,
-  } : selectedStation;
+  const heroStation: SynopStation =
+    activeLocation?.region === "GLOBAL"
+      ? {
+          id: `global:${activeLocation.latitude},${activeLocation.longitude}`,
+          name: activeLocation.name,
+          measuredAt: null,
+          temperature: null,
+          windSpeed: null,
+          windDirection: null,
+          humidity: null,
+          rainfall: null,
+          pressure: null,
+        }
+      : selectedStation;
 
   return (
     <div className="space-y-10">
       <LocationSearch stations={stations} positions={positions} />
-      <WeatherHero station={heroStation} currentWeather={currentWeather} currentWeatherLoading={isCurrentWeatherLoading} currentForecastWeatherCode={currentForecastWeatherCode} locationName={activeLocation?.name} distanceKm={activeLocation?.distanceKm} />
+      <WeatherHero
+        station={heroStation}
+        currentWeather={currentWeather}
+        currentWeatherLoading={isCurrentWeatherLoading}
+        currentForecastWeatherCode={currentForecastWeatherCode}
+        locationName={activeLocation?.name}
+        distanceKm={activeLocation?.distanceKm}
+      />
       <DashboardWarnings />
-      {dashboardSections.weatherBrief && <WeatherBriefCard latitude={forecastLatitude} longitude={forecastLongitude} region={activeRegion} locationName={forecastLocationName ?? selectedStation.name} />}
-      <ForecastPanel latitude={forecastLatitude} longitude={forecastLongitude} region={activeRegion} locationName={forecastLocationName ?? selectedStation.name} />
+      {dashboardSections.weatherBrief && (
+        <WeatherBriefCard
+          latitude={forecastLatitude}
+          longitude={forecastLongitude}
+          region={activeRegion}
+          locationName={forecastLocationName ?? selectedStation.name}
+        />
+      )}
+      <ForecastPanel
+        latitude={forecastLatitude}
+        longitude={forecastLongitude}
+        region={activeRegion}
+        locationName={forecastLocationName ?? selectedStation.name}
+      />
       <FavoritesSection stations={stations} />
       {dashboardSections.featuredStations && <FeaturedStationsSection stations={stations} />}
     </div>

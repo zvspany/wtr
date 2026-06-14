@@ -1,8 +1,4 @@
-import {
-  normalizeHydroStation,
-  normalizeSynopStation,
-  normalizeWarning,
-} from "@/lib/weather-utils";
+import { normalizeHydroStation, normalizeSynopStation, normalizeWarning } from "@/lib/weather-utils";
 import type {
   HydroStation,
   MeteoStationPosition,
@@ -66,7 +62,7 @@ export async function fetchWarnings(signal?: AbortSignal): Promise<WeatherWarnin
     fetchWarningsByKind("meteo", signal),
     fetchWarningsByKind("hydro", signal),
   ]);
-  const warnings = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+  const warnings = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
   if (results.every((result) => result.status === "rejected")) {
     throw new Error("Nie udało się pobrać ostrzeżeń IMGW.");
   }

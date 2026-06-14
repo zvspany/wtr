@@ -91,17 +91,17 @@ IMGW Hybrid dostarcza m.in. opad 10-minutowy. Ten parametr jest prezentowany odd
 
 Prognoza godzinowa i dzienna rozpoznaje:
 
-| Stan | Opis w interfejsie |
-| --- | --- |
-| `clear` | Bezchmurnie |
+| Stan           | Opis w interfejsie     |
+| -------------- | ---------------------- |
+| `clear`        | Bezchmurnie            |
 | `partlyCloudy` | Częściowe zachmurzenie |
-| `cloudy` | Pochmurno |
-| `fog` | Mgła |
-| `drizzle` | Mżawka |
-| `rain` | Opady deszczu |
-| `snow` | Opady śniegu |
-| `thunderstorm` | Burza |
-| `unknown` | Brak opisu |
+| `cloudy`       | Pochmurno              |
+| `fog`          | Mgła                   |
+| `drizzle`      | Mżawka                 |
+| `rain`         | Opady deszczu          |
+| `snow`         | Opady śniegu           |
+| `thunderstorm` | Burza                  |
+| `unknown`      | Brak opisu             |
 
 Bieżąca analiza IMGW Hybrid rozpoznaje bezpośrednio opad deszczu, śnieg i burzę. Dashboard hero używa opisu warunków w następującym priorytecie:
 
@@ -114,11 +114,11 @@ Bieżąca analiza IMGW Hybrid rozpoznaje bezpośrednio opad deszczu, śnieg i bu
 
 Pole `Cloud` z IMGW Hybrid jest używane jako opis nieba:
 
-| Cloud | Opis w hero |
-| --- | --- |
-| `>= 75` | Pochmurno |
-| `>= 25` | Częściowe zachmurzenie |
-| `< 25` | brak osobnego opisu zachmurzenia |
+| Cloud   | Opis w hero                      |
+| ------- | -------------------------------- |
+| `>= 75` | Pochmurno                        |
+| `>= 25` | Częściowe zachmurzenie           |
+| `< 25`  | brak osobnego opisu zachmurzenia |
 
 Jednostki temperatury i wiatru wybierane w `/settings` dotyczą prezentacji w UI, briefach i powiadomieniach. Dane źródłowe oraz progi logiki pogody pozostają liczone w `°C` i `m/s`.
 
@@ -126,14 +126,14 @@ Jednostki temperatury i wiatru wybierane w `/settings` dotyczą prezentacji w UI
 
 Hero aktualnej pogody używa uproszczonego moodu do wyboru ikony, tekstu i małego akcentu stanu.
 
-| Mood | Reguła |
-| --- | --- |
-| `night` | godzina przed `06:00` lub od `21:00` |
-| `wind` | wiatr od `8 m/s` |
-| `cold` | temperatura do `3°C` |
-| `cloudy` | wilgotność od `80%` |
-| `warm` | temperatura od `20°C` |
-| `mild` | pozostałe przypadki |
+| Mood     | Reguła                               |
+| -------- | ------------------------------------ |
+| `night`  | godzina przed `06:00` lub od `21:00` |
+| `wind`   | wiatr od `8 m/s`                     |
+| `cold`   | temperatura do `3°C`                 |
+| `cloudy` | wilgotność od `80%`                  |
+| `warm`   | temperatura od `20°C`                |
+| `mild`   | pozostałe przypadki                  |
 
 Warstwa efektów wizualnych jest ograniczona do subtelnych efektów informacyjnych: kropli przy lokalnym opadzie oraz błysku przy burzy. Mood hero jest heurystyką, a nie pełną klasyfikacją sterowaną kodem warunków IMGW Hybrid.
 

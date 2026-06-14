@@ -26,6 +26,12 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" },
     });
   } catch {
-    return NextResponse.json({ error: region === "PL" ? "IMGW Hybrid service is unavailable." : "Open-Meteo current conditions are unavailable." }, { status: 502 });
+    return NextResponse.json(
+      {
+        error:
+          region === "PL" ? "IMGW Hybrid service is unavailable." : "Open-Meteo current conditions are unavailable.",
+      },
+      { status: 502 },
+    );
   }
 }

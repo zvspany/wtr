@@ -14,8 +14,15 @@ export function FavoritesSection({ stations }: { stations: SynopStation[] }) {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-2 text-sm font-semibold"><Heart className="size-4 fill-rose-500 text-rose-500" />{t("favorites.title")}</div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{favorites.map((station, index) => <StationCard key={station.id} station={station} index={index} />)}</div>
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        <Heart className="size-4 fill-rose-500 text-rose-500" />
+        {t("favorites.title")}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {favorites.map((station, index) => (
+          <StationCard key={station.id} station={station} index={index} />
+        ))}
+      </div>
     </section>
   );
 }

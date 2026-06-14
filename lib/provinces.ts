@@ -85,22 +85,22 @@ const provinceByStationId: Record<string, Province> = {
 };
 
 const provinceLabels: Record<Province, Record<Language, string>> = {
-  "dolnośląskie": { pl: "dolnośląskie", en: "Lower Silesian" },
+  dolnośląskie: { pl: "dolnośląskie", en: "Lower Silesian" },
   "kujawsko-pomorskie": { pl: "kujawsko-pomorskie", en: "Kuyavian-Pomeranian" },
-  "lubelskie": { pl: "lubelskie", en: "Lublin" },
-  "lubuskie": { pl: "lubuskie", en: "Lubusz" },
-  "łódzkie": { pl: "łódzkie", en: "Łódź" },
-  "małopolskie": { pl: "małopolskie", en: "Lesser Poland" },
-  "mazowieckie": { pl: "mazowieckie", en: "Masovian" },
-  "opolskie": { pl: "opolskie", en: "Opole" },
-  "podkarpackie": { pl: "podkarpackie", en: "Subcarpathian" },
-  "podlaskie": { pl: "podlaskie", en: "Podlaskie" },
-  "pomorskie": { pl: "pomorskie", en: "Pomeranian" },
-  "śląskie": { pl: "śląskie", en: "Silesian" },
-  "świętokrzyskie": { pl: "świętokrzyskie", en: "Świętokrzyskie" },
+  lubelskie: { pl: "lubelskie", en: "Lublin" },
+  lubuskie: { pl: "lubuskie", en: "Lubusz" },
+  łódzkie: { pl: "łódzkie", en: "Łódź" },
+  małopolskie: { pl: "małopolskie", en: "Lesser Poland" },
+  mazowieckie: { pl: "mazowieckie", en: "Masovian" },
+  opolskie: { pl: "opolskie", en: "Opole" },
+  podkarpackie: { pl: "podkarpackie", en: "Subcarpathian" },
+  podlaskie: { pl: "podlaskie", en: "Podlaskie" },
+  pomorskie: { pl: "pomorskie", en: "Pomeranian" },
+  śląskie: { pl: "śląskie", en: "Silesian" },
+  świętokrzyskie: { pl: "świętokrzyskie", en: "Świętokrzyskie" },
   "warmińsko-mazurskie": { pl: "warmińsko-mazurskie", en: "Warmian-Masurian" },
-  "wielkopolskie": { pl: "wielkopolskie", en: "Greater Poland" },
-  "zachodniopomorskie": { pl: "zachodniopomorskie", en: "West Pomeranian" },
+  wielkopolskie: { pl: "wielkopolskie", en: "Greater Poland" },
+  zachodniopomorskie: { pl: "zachodniopomorskie", en: "West Pomeranian" },
 };
 
 export const PROVINCES = Object.keys(provinceLabels) as Province[];
@@ -123,11 +123,11 @@ export function getProvinceFromTeryt(code: string) {
 }
 
 export function getProvinceForStation(stationId: string | null) {
-  return stationId ? provinceByStationId[stationId] ?? null : null;
+  return stationId ? (provinceByStationId[stationId] ?? null) : null;
 }
 
 export function normalizeProvinceName(value: string | null | undefined) {
-  return value ? provinceBySimplifiedName[simplifyProvinceName(value)] ?? null : null;
+  return value ? (provinceBySimplifiedName[simplifyProvinceName(value)] ?? null) : null;
 }
 
 export function getProvinceForSelection(locationProvince: string | null | undefined, stationId: string | null) {
