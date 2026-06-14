@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bell, BellRing, ChevronDown, Clock3, Languages, MapPinned, Palette, Settings, Smartphone, Thermometer, Wind } from "lucide-react";
+import { Bell, BellRing, ChevronDown, Clock3, Languages, LayoutDashboard, MapPinned, Palette, Settings, Smartphone, Thermometer, Wind } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
+import { DASHBOARD_SECTION_SETTINGS } from "@/lib/dashboard-sections";
 import { useI18n } from "@/lib/i18n";
 import { locateSynopStations } from "@/lib/location-utils";
 import { decodeBase64UrlKey, deletePushSubscription, fetchVapidPublicKey, savePushSubscription, sendTestPushNotification } from "@/lib/notification-api";
@@ -131,6 +132,7 @@ export function SettingsPage() {
   const manualProvince = useWeatherStore((state) => state.warningNotificationProvince);
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
+  const dashboardSections = useWeatherStore((state) => state.dashboardSections);
   const setNotificationsEnabled = useWeatherStore((state) => state.setWarningNotificationsEnabled);
   const setMorningBriefEnabled = useWeatherStore((state) => state.setMorningBriefNotificationsEnabled);
   const setTomorrowBriefEnabled = useWeatherStore((state) => state.setTomorrowBriefNotificationsEnabled);
@@ -138,6 +140,7 @@ export function SettingsPage() {
   const setManualProvince = useWeatherStore((state) => state.setWarningNotificationProvince);
   const setTemperatureUnit = useWeatherStore((state) => state.setTemperatureUnit);
   const setWindSpeedUnit = useWeatherStore((state) => state.setWindSpeedUnit);
+  const setDashboardSectionVisible = useWeatherStore((state) => state.setDashboardSectionVisible);
 
   const selectedStation = stations?.find((station) => station.id === selectedStationId)
     ?? stations?.find((station) => station.id === DEFAULT_STATION_ID)
@@ -433,6 +436,31 @@ export function SettingsPage() {
             ))}
           </div>
         </SettingsRow>
+      </Card>
+
+      <Card className="p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <div className="rounded-control border border-border/70 bg-surface-muted/70 p-2 text-accent">
+            <LayoutDashboard className="size-4" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold">{t("settings.dashboardSections.title")}</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">{t("settings.dashboardSections.description")}</p>
+          </div>
+        </div>
+
+        <div className="mt-2">
+          {DASHBOARD_SECTION_SETTINGS.map((section) => (
+            <NotificationSwitchLabel
+              key={section.id}
+              icon={LayoutDashboard}
+              title={t(section.titleKey)}
+              description={t(section.descriptionKey)}
+              checked={dashboardSections[section.id]}
+              onChange={(checked) => setDashboardSectionVisible(section.id, checked)}
+            />
+          ))}
+        </div>
       </Card>
 
       <Card className="p-4 sm:p-5">
