@@ -54,12 +54,24 @@ export async function GET(request: Request) {
 
   const now = new Date();
   const briefTime = normalizeTime(process.env.NOTIFICATIONS_MORNING_BRIEF_TIME, DEFAULT_MORNING_BRIEF_TIME);
-  const subscriptions = getPushSubscriptions().filter(
+  const allSubscriptions = getPushSubscriptions();
+  const subscriptions = allSubscriptions.filter(
     (subscription) =>
       subscription.morningBriefEnabled &&
       Number.isFinite(subscription.latitude) &&
       Number.isFinite(subscription.longitude),
   );
+  const skippedReasons = {
+    disabled: allSubscriptions.filter((subscription) => !subscription.morningBriefEnabled).length,
+    missingLocation: allSubscriptions.filter(
+      (subscription) =>
+        subscription.morningBriefEnabled &&
+        (!Number.isFinite(subscription.latitude) || !Number.isFinite(subscription.longitude)),
+    ).length,
+    beforeTime: 0,
+    alreadySent: 0,
+    noBrief: 0,
+  };
   let warningsUnavailable = false;
   const hasPolishSubscriptions = subscriptions.some((subscription) => subscription.region === "PL");
   const warnings = hasPolishSubscriptions
@@ -76,11 +88,13 @@ export async function GET(request: Request) {
     const localTime = getLocalDateParts(subscription.timezone, now);
     if (localTime.time < briefTime) {
       skipped += 1;
+      skippedReasons.beforeTime += 1;
       continue;
     }
     const dateKey = localTime.dateKey;
     if (hasSentMorningBrief(subscription.endpoint, dateKey)) {
       skipped += 1;
+      skippedReasons.alreadySent += 1;
       continue;
     }
 
@@ -103,6 +117,7 @@ export async function GET(request: Request) {
       });
       if (!brief) {
         skipped += 1;
+        skippedReasons.noBrief += 1;
         continue;
       }
       await sendMorningBriefNotification(subscription, brief);
@@ -119,10 +134,12 @@ export async function GET(request: Request) {
   return NextResponse.json({
     ok: true,
     time: briefTime,
-    subscriptions: subscriptions.length,
+    subscriptions: allSubscriptions.length,
+    eligibleSubscriptions: subscriptions.length,
     warningsUnavailable,
     sent,
     skipped,
+    skippedReasons,
     failed,
   });
 }
