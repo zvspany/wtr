@@ -7,6 +7,8 @@ const ACTIVE_CACHES = new Set([SHELL_CACHE, RUNTIME_CACHE, API_CACHE]);
 
 const SHELL = [
   "/",
+  "/warnings",
+  "/hydro",
   "/settings",
   "/offline",
   "/manifest.json",
