@@ -801,7 +801,9 @@ export function SettingsPage() {
               </Button>
             </div>
 
-            <p className="mt-4 text-xs leading-5 text-muted">{t("settings.notifications.implementationNote")}</p>
+            {t("settings.notifications.implementationNote") && (
+              <p className="mt-4 text-xs leading-5 text-muted">{t("settings.notifications.implementationNote")}</p>
+            )}
           </div>
         </div>
       </Card>

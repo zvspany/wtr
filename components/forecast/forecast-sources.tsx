@@ -32,7 +32,7 @@ export function ForecastSources({ sources }: { sources: ForecastSource[] }) {
       >
         Open-Meteo <ExternalLink className="size-3" />
       </a>
-      . {t(hasImgw ? "forecast.sourceCombinedDescription" : "forecast.sourceFallbackDescription")}
+      .
     </p>
   );
 }
