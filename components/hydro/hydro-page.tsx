@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, Waves } from "lucide-react";
+import { Search, Waves, WifiOff } from "lucide-react";
+import { useConnectionStatus } from "@/components/layout/connection-status-provider";
+import { OfflineDataNotice } from "@/components/states/offline-data-notice";
 import { useHydroStations } from "@/hooks/use-hydro";
 import { HydroStationCard } from "@/components/hydro/hydro-station-card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,8 @@ const PAGE_SIZE = 48;
 
 export function HydroPage() {
   const { locale, t } = useI18n();
-  const { data: stations, isPending, isError, refetch } = useHydroStations();
+  const { data: stations, fetchedAt, isPending, isError, refetch } = useHydroStations();
+  const { isUnverified } = useConnectionStatus();
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const filteredStations = useMemo(
@@ -27,7 +30,16 @@ export function HydroPage() {
   );
 
   if (isPending) return <PageLoadingSkeleton />;
-  if (isError) return <ErrorState onRetry={() => refetch()} description={t("hydro.error")} />;
+  if (isError)
+    return isUnverified ? (
+      <EmptyState
+        icon={WifiOff}
+        title={t("hydro.offlineUnavailableTitle")}
+        description={t("hydro.offlineUnavailableDescription")}
+      />
+    ) : (
+      <ErrorState onRetry={() => refetch()} description={t("hydro.error")} />
+    );
   return (
     <div className="space-y-5">
       <div>
@@ -35,6 +47,13 @@ export function HydroPage() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{t("hydro.title")}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{t("hydro.description")}</p>
       </div>
+      {isUnverified && stations?.length ? (
+        <OfflineDataNotice
+          title={t("hydro.offlineTitle")}
+          description={t("hydro.offlineDescription")}
+          fetchedAt={fetchedAt}
+        />
+      ) : null}
       <label className="glass relative block rounded-panel p-3">
         <span className="sr-only">{t("hydro.searchLabel")}</span>
         <Search className="pointer-events-none absolute left-6 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -55,7 +74,15 @@ export function HydroPage() {
         })}
       </p>
       {!filteredStations.length ? (
-        <EmptyState icon={Waves} title={t("stations.emptyTitle")} description={t("hydro.emptyDescription")} />
+        isUnverified && !stations?.length ? (
+          <EmptyState
+            icon={WifiOff}
+            title={t("hydro.offlineUnavailableTitle")}
+            description={t("hydro.offlineUnavailableDescription")}
+          />
+        ) : (
+          <EmptyState icon={Waves} title={t("stations.emptyTitle")} description={t("hydro.emptyDescription")} />
+        )
       ) : (
         <>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

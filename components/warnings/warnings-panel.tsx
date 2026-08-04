@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Map, MapPinned } from "lucide-react";
+import { Map, MapPinned, WifiOff } from "lucide-react";
 import { useConnectionStatus } from "@/components/layout/connection-status-provider";
 import { OfflineDataNotice } from "@/components/states/offline-data-notice";
 import { useWarnings } from "@/hooks/use-warnings";
@@ -53,10 +53,35 @@ export function WarningsPanel() {
     );
   }
   if (isPending) return <PageLoadingSkeleton />;
-  if (isError) return <ErrorState onRetry={() => refetch()} description={t("warnings.error")} />;
+  if (isError)
+    return isUnverified ? (
+      <EmptyState
+        icon={WifiOff}
+        title={t("warnings.offlineUnavailableTitle")}
+        description={t("warnings.offlineUnavailableDescription")}
+      />
+    ) : (
+      <ErrorState onRetry={() => refetch()} description={t("warnings.error")} />
+    );
   const visibleWarnings = now === null ? warnings : warnings?.filter((warning) => isWarningUnexpired(warning, now));
-  if (!visibleWarnings?.length)
-    return <EmptyState title={t("warnings.emptyTitle")} description={t("warnings.emptyDescription")} />;
+  if (!visibleWarnings?.length) {
+    if (!isUnverified)
+      return <EmptyState title={t("warnings.emptyTitle")} description={t("warnings.emptyDescription")} />;
+    return (
+      <div className="space-y-4">
+        <OfflineDataNotice
+          title={t("warnings.offlineTitle")}
+          description={t("warnings.offlineDescription")}
+          fetchedAt={fetchedAt}
+        />
+        <EmptyState
+          icon={WifiOff}
+          title={t("warnings.offlineEmptyTitle")}
+          description={t("warnings.offlineEmptyDescription")}
+        />
+      </div>
+    );
+  }
 
   const province = getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
   const offlineNotice = isUnverified ? (

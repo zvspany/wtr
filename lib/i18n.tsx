@@ -310,6 +310,12 @@ const translations = {
     "warnings.offlineTitle": "Nie można potwierdzić aktualności ostrzeżeń",
     "warnings.offlineDescription":
       "Pokazujemy zapisane komunikaty. Po odzyskaniu połączenia sprawdzimy je ponownie w IMGW.",
+    "warnings.offlineUnavailableTitle": "Brak zapisanych ostrzeżeń",
+    "warnings.offlineUnavailableDescription":
+      "Ta strona wymaga wcześniejszego pobrania danych. Połącz się z internetem i otwórz ją ponownie.",
+    "warnings.offlineEmptyTitle": "Brak zapisanych ważnych ostrzeżeń",
+    "warnings.offlineEmptyDescription":
+      "W zapisanych danych nie ma nadal ważnych komunikatów. Aktualny stan sprawdzimy po odzyskaniu połączenia.",
     "warnings.dashboard.validUntil": "Do {date}",
     "warnings.dashboard.validFrom": "Od {date}",
     "warnings.dashboard.more": "+{count} kolejne ostrzeżenia",
@@ -323,6 +329,11 @@ const translations = {
     "hydro.results": "Znaleziono {total} stacji. Wyświetlono {visible}.",
     "hydro.emptyDescription": "Zmień wyszukiwaną nazwę stacji, rzeki lub województwa.",
     "hydro.more": "Pokaż więcej stacji",
+    "hydro.offlineTitle": "Pomiary hydro mogą być nieaktualne",
+    "hydro.offlineDescription": "Pokazujemy ostatnio pobrane pomiary IMGW.",
+    "hydro.offlineUnavailableTitle": "Brak zapisanych pomiarów hydro",
+    "hydro.offlineUnavailableDescription":
+      "Ta strona wymaga wcześniejszego pobrania danych. Połącz się z internetem i otwórz ją ponownie.",
     "hydro.riverUnavailable": "Rzeka: brak danych",
     "hydro.level": "Poziom",
     "hydro.water": "Woda",
@@ -639,6 +650,12 @@ const translations = {
     "warnings.offlineTitle": "Warning status cannot be confirmed",
     "warnings.offlineDescription":
       "Saved notices are shown below. They will be checked with IMGW when the connection returns.",
+    "warnings.offlineUnavailableTitle": "No saved warnings",
+    "warnings.offlineUnavailableDescription":
+      "This page needs previously downloaded data. Connect to the internet and open it again.",
+    "warnings.offlineEmptyTitle": "No saved warnings remain valid",
+    "warnings.offlineEmptyDescription":
+      "The saved data contains no notices that are still valid. The current status will be checked when the connection returns.",
     "warnings.dashboard.validUntil": "Until {date}",
     "warnings.dashboard.validFrom": "From {date}",
     "warnings.dashboard.more": "+{count} more warnings",
@@ -652,6 +669,11 @@ const translations = {
     "hydro.results": "Found {total} stations. Showing {visible}.",
     "hydro.emptyDescription": "Adjust the station, river or province name in your search.",
     "hydro.more": "Show more stations",
+    "hydro.offlineTitle": "Hydro readings may be out of date",
+    "hydro.offlineDescription": "The most recently downloaded IMGW readings are shown below.",
+    "hydro.offlineUnavailableTitle": "No saved hydro readings",
+    "hydro.offlineUnavailableDescription":
+      "This page needs previously downloaded data. Connect to the internet and open it again.",
     "hydro.riverUnavailable": "River: no data",
     "hydro.level": "Level",
     "hydro.water": "Water",
