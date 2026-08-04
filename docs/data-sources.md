@@ -63,6 +63,8 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 | Wyszukiwanie miejscowości           | 24 godziny, `stale-while-revalidate=7 dni` |
 | Reverse geocoding                   | 24 godziny, `stale-while-revalidate=7 dni` |
 
+Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
+
 Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather` i `/api/forecast`, aby ostatnio pobrane dane były dostępne przy problemach z siecią.
 
 ## Ograniczenia Źródeł

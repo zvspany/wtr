@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   });
 
   try {
-    const response = await fetch(`${IMGW_HYBRID_URL}?${params}`, { next: { revalidate: 120 } });
+    const response = await fetch(`${IMGW_HYBRID_URL}?${params}`, { cache: "no-store" });
     if (!response.ok) return NextResponse.json({ error: "IMGW Hybrid service is unavailable." }, { status: 502 });
     return NextResponse.json(await response.json(), {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" },
