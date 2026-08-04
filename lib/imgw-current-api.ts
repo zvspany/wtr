@@ -1,3 +1,4 @@
+import { createResourceSnapshot } from "@/lib/data-freshness";
 import { toNumber } from "@/lib/weather-utils";
 import type { ImgwCurrentWeather, RawImgwHybridWeatherResponse, RawImgwHybridWeatherRow } from "@/types/imgw-current";
 import type { WeatherRegion } from "@/types/weather-region";
@@ -152,5 +153,5 @@ export async function fetchCurrentWeather(
   const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), region });
   const response = await fetch(`/api/current-weather?${params}`, { signal });
   if (!response.ok) throw new Error("Nie udało się pobrać bieżących warunków pogodowych.");
-  return (await response.json()) as ImgwCurrentWeather | null;
+  return createResourceSnapshot(response, (await response.json()) as ImgwCurrentWeather | null);
 }

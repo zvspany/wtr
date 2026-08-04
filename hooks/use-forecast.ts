@@ -6,7 +6,7 @@ import { QUERY_GC_TIME } from "@/lib/constants";
 import type { WeatherRegion } from "@/types/weather-region";
 
 export function useForecast(latitude?: number, longitude?: number, region: WeatherRegion = "PL") {
-  return useQuery({
+  const query = useQuery({
     queryKey: ["forecast", region, latitude, longitude],
     queryFn: ({ signal }) => fetchForecast(latitude as number, longitude as number, region, signal),
     enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
@@ -14,4 +14,10 @@ export function useForecast(latitude?: number, longitude?: number, region: Weath
     gcTime: QUERY_GC_TIME,
     retry: 2,
   });
+  return {
+    ...query,
+    data: query.data?.data,
+    fetchedAt: query.data?.fetchedAt ?? null,
+    responseSource: query.data?.responseSource ?? null,
+  };
 }

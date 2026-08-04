@@ -357,6 +357,16 @@ export function formatDateTime(
   }).format(date);
 }
 
+export function formatTime(value: string | null, language: Language = "pl", fallback = "") {
+  if (!value) return fallback;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return fallback;
+  return new Intl.DateTimeFormat(locales[language], {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 export function calculateFeelsLike(temperature: number | null, humidity: number | null, windSpeed: number | null) {
   if (temperature === null) return null;
   if (temperature <= 10 && windSpeed !== null && windSpeed > 1.34) {

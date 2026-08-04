@@ -6,6 +6,7 @@ import { AlertTriangle, Droplets, Gauge, MapPin, Navigation, Umbrella, Wind } fr
 import {
   calculateFeelsLike,
   formatDateTime,
+  formatTime,
   formatDistance,
   formatHumidity,
   formatPressure,
@@ -35,6 +36,7 @@ function readDevWeatherEffectOverride(): DevWeatherEffectOverride | null {
 export function WeatherHero({
   station,
   currentWeather,
+  fetchedAt,
   currentWeatherLoading = false,
   currentForecastWeatherCode,
   locationName,
@@ -42,6 +44,7 @@ export function WeatherHero({
 }: {
   station: SynopStation;
   currentWeather?: ImgwCurrentWeather | null;
+  fetchedAt?: string | null;
   currentWeatherLoading?: boolean;
   currentForecastWeatherCode?: number | null;
   locationName?: string;
@@ -55,6 +58,7 @@ export function WeatherHero({
   const distanceUnit = useWeatherStore((state) => state.distanceUnit);
   const [devEffectOverride, setDevEffectOverride] = useState<DevWeatherEffectOverride | null>(null);
   const displayedLocationName = locationName ?? station.name;
+  const lastUpdatedAt = fetchedAt ?? currentWeather?.fetchedAt ?? null;
   const hasGlobalModel = currentWeather?.coverage === "global-model";
   const hasFullHybridAnalysis = currentWeather?.coverage === "full" || currentWeather?.coverage === "hourly";
   const hasPartialHybridAnalysis = currentWeather?.coverage === "precipitation-only";
@@ -188,6 +192,11 @@ export function WeatherHero({
               {hasGlobalModel ? t("weather.modelUpdate") : t("weather.measurement")}{" "}
               {formatDateTime(displayedStation.measuredAt, language)}
             </p>
+            {lastUpdatedAt && (
+              <p className="mt-1 text-xs text-muted">
+                {t("weather.lastUpdated", { time: formatTime(lastUpdatedAt, language) })}
+              </p>
+            )}
           </div>
           <WeatherIcon
             mood={mood}

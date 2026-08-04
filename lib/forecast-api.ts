@@ -1,3 +1,4 @@
+import { createResourceSnapshot } from "@/lib/data-freshness";
 import type { DailyForecast, ForecastSource, HourlyForecast, WeatherForecast } from "@/types/forecast";
 import type { WeatherRegion } from "@/types/weather-region";
 import { getWeatherCapabilities } from "@/types/weather-region";
@@ -90,5 +91,5 @@ export async function fetchForecast(latitude: number, longitude: number, region:
   const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), region });
   const response = await fetch(`/api/forecast?${params}`, { signal });
   if (!response.ok) throw new Error("Unable to load forecast.");
-  return normalizeForecast((await response.json()) as Partial<WeatherForecast>);
+  return createResourceSnapshot(response, normalizeForecast((await response.json()) as Partial<WeatherForecast>));
 }

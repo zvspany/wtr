@@ -59,17 +59,31 @@ async function cacheFirst(request) {
 async function networkFirst(request, cacheName) {
   try {
     const response = await fetch(request);
-    await putInCache(cacheName, request, response);
-    return response;
+    const fetchedAt = new Date().toISOString();
+    const cachedResponse = withWeatherMetadata(response, fetchedAt, "cache");
+    await putInCache(cacheName, request, cachedResponse);
+    return withWeatherMetadata(response, fetchedAt, "network");
   } catch {
-    return (
-      (await caches.match(request)) ||
-      new Response(JSON.stringify({ error: "Offline." }), {
-        status: 503,
-        headers: { "Content-Type": "application/json" },
-      })
-    );
+    const cached = await caches.match(request);
+    if (cached) {
+      return withWeatherMetadata(cached, cached.headers.get("x-wtr-fetched-at"), "cache");
+    }
+    return new Response(JSON.stringify({ error: "Offline." }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
   }
+}
+
+function withWeatherMetadata(response, fetchedAt, responseSource) {
+  const headers = new Headers(response.headers);
+  if (fetchedAt) headers.set("x-wtr-fetched-at", fetchedAt);
+  headers.set("x-wtr-response-source", responseSource);
+  return new Response(response.clone().body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 async function handleNavigation(request) {

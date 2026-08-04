@@ -49,11 +49,11 @@ export function DashboardPage() {
   const forecastLocationName = hasActiveLocationCoordinates
     ? (activeLocation?.name ?? selectedStation?.name)
     : selectedStation?.name;
-  const { data: currentWeather, isPending: isCurrentWeatherPending } = useCurrentWeather(
-    forecastLatitude,
-    forecastLongitude,
-    activeRegion,
-  );
+  const {
+    data: currentWeather,
+    fetchedAt: currentWeatherFetchedAt,
+    isPending: isCurrentWeatherPending,
+  } = useCurrentWeather(forecastLatitude, forecastLongitude, activeRegion);
   const { data: forecast } = useForecast(forecastLatitude, forecastLongitude, activeRegion);
   const currentForecastWeatherCode = forecast
     ? (getUpcomingHourlyForecast(forecast.hourly, 1)[0]?.weatherCode ?? null)
@@ -113,6 +113,7 @@ export function DashboardPage() {
       <WeatherHero
         station={heroStation}
         currentWeather={currentWeather}
+        fetchedAt={currentWeatherFetchedAt}
         currentWeatherLoading={isCurrentWeatherLoading}
         currentForecastWeatherCode={currentForecastWeatherCode}
         locationName={activeLocation?.name}

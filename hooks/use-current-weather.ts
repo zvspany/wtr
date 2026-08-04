@@ -8,7 +8,7 @@ import type { WeatherRegion } from "@/types/weather-region";
 const CURRENT_WEATHER_STALE_TIME = 2 * 60 * 1000;
 
 export function useCurrentWeather(latitude?: number, longitude?: number, region: WeatherRegion = "PL") {
-  return useQuery({
+  const query = useQuery({
     queryKey: ["current-weather", region, latitude, longitude],
     queryFn: ({ signal }) => fetchCurrentWeather(latitude as number, longitude as number, region, signal),
     staleTime: CURRENT_WEATHER_STALE_TIME,
@@ -16,4 +16,10 @@ export function useCurrentWeather(latitude?: number, longitude?: number, region:
     retry: 1,
     enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
   });
+  return {
+    ...query,
+    data: query.data?.data,
+    fetchedAt: query.data?.fetchedAt ?? null,
+    responseSource: query.data?.responseSource ?? null,
+  };
 }
