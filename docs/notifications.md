@@ -98,7 +98,8 @@ Worker:
 - co 5 minut odpytuje endpointy briefów,
 - endpoint `/api/notifications/daily-brief` wysyła po 07:00 lokalnego czasu zapisanego w subskrypcji,
 - endpoint `/api/notifications/tomorrow-brief` wysyła po 18:00 lokalnego czasu zapisanego w subskrypcji,
-- nie blokuje jednego harmonogramu błędem drugiego.
+- uruchamia należne zadania równolegle, więc wolne sprawdzanie IMGW nie blokuje briefu porannego ani wieczornego,
+- ogranicza czas pojedynczego wywołania endpointu i ponawia niewysłane briefy przy kolejnych przebiegach.
 
 Endpointy harmonogramu nie uruchamiają się same bez workera albo zewnętrznego crona.
 

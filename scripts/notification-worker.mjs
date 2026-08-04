@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { getDueNotificationJobs, runNotificationJobsConcurrently } from "./notification-worker-scheduler.mjs";
 
 const DEFAULT_APP_URL = "http://127.0.0.1:3000";
 const DEFAULT_WARNING_INTERVAL_MINUTES = 5;
@@ -7,6 +8,7 @@ const DEFAULT_MORNING_BRIEF_TIME = "07:00";
 const DEFAULT_TOMORROW_BRIEF_TIME = "18:00";
 const LOOP_INTERVAL_MS = 30_000;
 const HEARTBEAT_INTERVAL_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 60_000;
 
 const initialEnvKeys = new Set(Object.keys(process.env));
 loadEnvFile(".env", false);
@@ -31,10 +33,12 @@ const tomorrowBriefTime = normalizeTime(
   DEFAULT_TOMORROW_BRIEF_TIME,
 );
 
-let lastWarningCheckAt = 0;
-let lastMorningBriefCheckAt = 0;
-let lastTomorrowBriefCheckAt = 0;
-let lastHeartbeatAt = 0;
+const lastRunAt = {
+  heartbeat: 0,
+  warnings: 0,
+  morningBrief: 0,
+  tomorrowBrief: 0,
+};
 let isRunningTick = false;
 
 function loadEnvFile(path, overrideLoadedValues) {
@@ -67,13 +71,23 @@ function normalizeTime(value, fallback) {
 }
 
 async function callNotificationEndpoint(path, init = {}) {
-  const response = await fetch(`${appUrl}${path}`, {
-    ...init,
-    headers: {
-      ...(init.headers ?? {}),
-      ...(cronSecret ? { authorization: `Bearer ${cronSecret}` } : {}),
-    },
-  });
+  let response;
+  try {
+    response = await fetch(`${appUrl}${path}`, {
+      ...init,
+      cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: {
+        ...(init.headers ?? {}),
+        ...(cronSecret ? { authorization: `Bearer ${cronSecret}` } : {}),
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new Error(`${path} timed out after ${REQUEST_TIMEOUT_MS / 1_000} seconds.`, { cause: error });
+    }
+    throw error;
+  }
   const body = await response.text();
   if (!response.ok) throw new Error(`${path} returned ${response.status}: ${body}`);
   return body;
@@ -108,25 +122,16 @@ async function tick() {
   const briefIntervalMs = briefIntervalMinutes * 60_000;
 
   try {
-    if (now - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
-      lastHeartbeatAt = now;
-      await callNotificationEndpointSafely("/api/notifications/heartbeat", { method: "POST" });
-    }
+    const jobs = getDueNotificationJobs({
+      now,
+      lastRunAt,
+      heartbeatIntervalMs: HEARTBEAT_INTERVAL_MS,
+      warningIntervalMs,
+      briefIntervalMs,
+    });
+    for (const job of jobs) lastRunAt[job.key] = now;
 
-    if (now - lastWarningCheckAt >= warningIntervalMs) {
-      lastWarningCheckAt = now;
-      await callNotificationEndpointSafely("/api/notifications/check");
-    }
-
-    if (now - lastMorningBriefCheckAt >= briefIntervalMs) {
-      lastMorningBriefCheckAt = now;
-      await callNotificationEndpointSafely("/api/notifications/daily-brief");
-    }
-
-    if (now - lastTomorrowBriefCheckAt >= briefIntervalMs) {
-      lastTomorrowBriefCheckAt = now;
-      await callNotificationEndpointSafely("/api/notifications/tomorrow-brief");
-    }
+    await runNotificationJobsConcurrently(jobs, callNotificationEndpointSafely);
   } catch (error) {
     console.error(formatWorkerError(error));
   } finally {

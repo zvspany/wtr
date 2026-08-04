@@ -8,6 +8,7 @@ import type { WarningPushSubscription } from "@/types/notifications";
 const VAPID_PUBLIC_KEY = process.env.WEB_PUSH_VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.WEB_PUSH_VAPID_PRIVATE_KEY;
 const VAPID_SUBJECT = process.env.WEB_PUSH_VAPID_SUBJECT ?? "mailto:alerts@wtr.local";
+const WEB_PUSH_TIMEOUT_MS = 15_000;
 
 let configured = false;
 
@@ -75,7 +76,9 @@ function buildWarningPayload(preference: WarningPushSubscription, warning: Weath
 export async function sendWarningNotification(preference: WarningPushSubscription, warning: WeatherWarning) {
   ensureWebPushConfigured();
   const payload = JSON.stringify(buildWarningPayload(preference, warning));
-  await webPush.sendNotification(preference.subscription as PushSubscription, payload);
+  await webPush.sendNotification(preference.subscription as PushSubscription, payload, {
+    timeout: WEB_PUSH_TIMEOUT_MS,
+  });
 }
 
 export async function sendTestNotification(preference: WarningPushSubscription) {
@@ -91,7 +94,9 @@ export async function sendTestNotification(preference: WarningPushSubscription) 
         : `Notifications are active for: ${location}.`,
     url: "/settings",
   });
-  await webPush.sendNotification(preference.subscription as PushSubscription, payload);
+  await webPush.sendNotification(preference.subscription as PushSubscription, payload, {
+    timeout: WEB_PUSH_TIMEOUT_MS,
+  });
 }
 
 export async function sendMorningBriefNotification(preference: WarningPushSubscription, brief: WeatherBrief) {
@@ -101,7 +106,9 @@ export async function sendMorningBriefNotification(preference: WarningPushSubscr
     body: brief.pushBody,
     url: "/",
   });
-  await webPush.sendNotification(preference.subscription as PushSubscription, payload);
+  await webPush.sendNotification(preference.subscription as PushSubscription, payload, {
+    timeout: WEB_PUSH_TIMEOUT_MS,
+  });
 }
 
 export async function sendTomorrowBriefNotification(preference: WarningPushSubscription, brief: WeatherBrief) {
@@ -111,5 +118,7 @@ export async function sendTomorrowBriefNotification(preference: WarningPushSubsc
     body: brief.pushBody,
     url: "/",
   });
-  await webPush.sendNotification(preference.subscription as PushSubscription, payload);
+  await webPush.sendNotification(preference.subscription as PushSubscription, payload, {
+    timeout: WEB_PUSH_TIMEOUT_MS,
+  });
 }
