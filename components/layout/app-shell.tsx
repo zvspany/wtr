@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { CloudSun, Droplets, Settings, TriangleAlert, WifiOff } from "lucide-react";
+import { CloudSun, Droplets, RefreshCw, ServerOff, Settings, TriangleAlert, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { isAppNavItemVisible } from "@/lib/app-sections";
 import { NAV_ITEMS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { InstallPWAButton } from "@/components/ui/install-pwa-button";
+import { useConnectionStatus } from "@/components/layout/connection-status-provider";
 import { useI18n } from "@/lib/i18n";
 import { useWeatherStore } from "@/lib/store";
 
@@ -24,18 +24,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
   const appSections = useWeatherStore((state) => state.appSections);
   const visibleNavItems = NAV_ITEMS.filter((item) => isAppNavItemVisible(item.href, appSections));
-  const [isOffline, setIsOffline] = useState(false);
-
-  useEffect(() => {
-    const updateConnectionStatus = () => setIsOffline(!navigator.onLine);
-    updateConnectionStatus();
-    window.addEventListener("online", updateConnectionStatus);
-    window.addEventListener("offline", updateConnectionStatus);
-    return () => {
-      window.removeEventListener("online", updateConnectionStatus);
-      window.removeEventListener("offline", updateConnectionStatus);
-    };
-  }, []);
+  const { status } = useConnectionStatus();
+  const connectionBanner =
+    status === "offline"
+      ? { icon: WifiOff, label: t("offline.banner") }
+      : status === "server-unreachable"
+        ? { icon: ServerOff, label: t("offline.serverUnavailable") }
+        : status === "reconnecting"
+          ? { icon: RefreshCw, label: t("offline.reconnecting") }
+          : null;
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
@@ -69,11 +66,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      {isOffline && (
+      {connectionBanner && (
         <div className="border-b border-warning/25 bg-warning/10 px-4 py-2 text-sm font-medium text-warning sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-7xl items-center gap-2">
-            <WifiOff className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t("offline.banner")}</span>
+            <connectionBanner.icon
+              className={cn("size-4 shrink-0", status === "reconnecting" && "animate-spin")}
+              aria-hidden="true"
+            />
+            <span>{connectionBanner.label}</span>
           </div>
         </div>
       )}

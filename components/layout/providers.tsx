@@ -3,6 +3,7 @@
 import { useState, type PropsWithChildren } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ServiceWorkerRegister } from "@/components/layout/service-worker-register";
+import { ConnectionStatusProvider } from "@/components/layout/connection-status-provider";
 import { I18nProvider } from "@/lib/i18n";
 
 export function Providers({ children }: PropsWithChildren) {
@@ -10,8 +11,10 @@ export function Providers({ children }: PropsWithChildren) {
   return (
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
-        {children}
-        <ServiceWorkerRegister />
+        <ConnectionStatusProvider>
+          {children}
+          <ServiceWorkerRegister />
+        </ConnectionStatusProvider>
       </QueryClientProvider>
     </I18nProvider>
   );

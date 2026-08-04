@@ -329,6 +329,8 @@ const translations = {
       "wtr. nie może teraz pobrać aktualnych danych IMGW. Ostatnio odwiedzone widoki mogą być dostępne z pamięci urządzenia.",
     "offline.back": "Wróć do aplikacji",
     "offline.banner": "Brak połączenia · dane mogą być nieaktualne",
+    "offline.serverUnavailable": "Serwer wtr. jest niedostępny · dane mogą być nieaktualne",
+    "offline.reconnecting": "Połączenie przywrócone · aktualizuję dane",
   },
   en: {
     "nav.weather": "Weather",
@@ -651,6 +653,8 @@ const translations = {
       "wtr. cannot fetch current IMGW data right now. Recently visited views may still be available from your device cache.",
     "offline.back": "Back to the app",
     "offline.banner": "Offline · data may be out of date",
+    "offline.serverUnavailable": "The wtr. server is unavailable · data may be out of date",
+    "offline.reconnecting": "Connection restored · refreshing data",
   },
 } as const;
 
