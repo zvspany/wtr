@@ -6,6 +6,7 @@ const DEFAULT_BRIEF_INTERVAL_MINUTES = 5;
 const DEFAULT_MORNING_BRIEF_TIME = "07:00";
 const DEFAULT_TOMORROW_BRIEF_TIME = "18:00";
 const LOOP_INTERVAL_MS = 30_000;
+const HEARTBEAT_INTERVAL_MS = 60_000;
 
 const initialEnvKeys = new Set(Object.keys(process.env));
 loadEnvFile(".env", false);
@@ -33,6 +34,7 @@ const tomorrowBriefTime = normalizeTime(
 let lastWarningCheckAt = 0;
 let lastMorningBriefCheckAt = 0;
 let lastTomorrowBriefCheckAt = 0;
+let lastHeartbeatAt = 0;
 let isRunningTick = false;
 
 function loadEnvFile(path, overrideLoadedValues) {
@@ -64,18 +66,22 @@ function normalizeTime(value, fallback) {
   return /^\d{2}:\d{2}$/.test(value) ? value : fallback;
 }
 
-async function callNotificationEndpoint(path) {
+async function callNotificationEndpoint(path, init = {}) {
   const response = await fetch(`${appUrl}${path}`, {
-    headers: cronSecret ? { authorization: `Bearer ${cronSecret}` } : {},
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      ...(cronSecret ? { authorization: `Bearer ${cronSecret}` } : {}),
+    },
   });
   const body = await response.text();
   if (!response.ok) throw new Error(`${path} returned ${response.status}: ${body}`);
   return body;
 }
 
-async function callNotificationEndpointSafely(path) {
+async function callNotificationEndpointSafely(path, init) {
   try {
-    await callNotificationEndpoint(path);
+    await callNotificationEndpoint(path, init);
     return true;
   } catch (error) {
     console.error(formatWorkerError(error));
@@ -102,6 +108,11 @@ async function tick() {
   const briefIntervalMs = briefIntervalMinutes * 60_000;
 
   try {
+    if (now - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+      lastHeartbeatAt = now;
+      await callNotificationEndpointSafely("/api/notifications/heartbeat", { method: "POST" });
+    }
+
     if (now - lastWarningCheckAt >= warningIntervalMs) {
       lastWarningCheckAt = now;
       await callNotificationEndpointSafely("/api/notifications/check");

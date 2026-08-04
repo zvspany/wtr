@@ -93,6 +93,7 @@ NOTIFICATIONS_TOMORROW_BRIEF_TIME=18:00
 
 Worker:
 
+- co minutę zapisuje heartbeat używany przez diagnostykę w `/settings`,
 - sprawdza nowe ostrzeżenia co 5 minut,
 - co 5 minut odpytuje endpointy briefów,
 - endpoint `/api/notifications/daily-brief` wysyła po 07:00 lokalnego czasu zapisanego w subskrypcji,
@@ -110,11 +111,24 @@ Endpointy briefów zwracają diagnostykę JSON z polami `subscriptions`, `eligib
 - `alreadySent` - brief dla tej lokalnej daty został już oznaczony jako wysłany,
 - `noBrief` - prognoza nie pozwoliła zbudować treści briefu.
 
+## Diagnostyka
+
+SQLite przechowuje pojedynczy heartbeat workera oraz ostatnią próbę, sukces, awarię i wynik każdego zadania harmonogramu. Nie jest tworzony nieograniczony dziennik przebiegów.
+
+W `/settings` urządzenie może odczytać:
+
+- czy heartbeat workera jest nie starszy niż 2 minuty,
+- czas ostatniego poprawnego sprawdzenia ostrzeżeń,
+- ostatni brief poranny i wieczorny wysłany na endpoint Web Push tego urządzenia.
+
+Endpoint `/api/notifications/status` wymaga istniejącego endpointu subskrypcji i nie zwraca historii innych urządzeń.
+
 ## Zewnętrzny Cron
 
 Jeśli nie używasz `npm run notifications:worker`, zewnętrzny cron powinien wywoływać:
 
 ```text
+POST /api/notifications/heartbeat
 GET /api/notifications/check
 GET /api/notifications/daily-brief
 GET /api/notifications/tomorrow-brief

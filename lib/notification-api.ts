@@ -1,4 +1,5 @@
 import type { Language } from "@/lib/i18n";
+import type { NotificationDiagnostics } from "@/types/notifications";
 import type { Province } from "@/types/province";
 import type { DistanceUnit, PrecipitationUnit, PressureUnit, TemperatureUnit, WindSpeedUnit } from "@/types/units";
 import type { WeatherRegion } from "@/types/weather-region";
@@ -79,6 +80,18 @@ export async function sendTestPushNotification(endpoint: string) {
     body: JSON.stringify({ endpoint }),
   });
   if (!response.ok) throw new Error("Unable to send test notification.");
+}
+
+export async function fetchNotificationDiagnostics(endpoint: string, signal?: AbortSignal) {
+  const response = await fetch("/api/notifications/status", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ endpoint }),
+    cache: "no-store",
+    signal,
+  });
+  if (!response.ok) throw new Error("Unable to load notification diagnostics.");
+  return response.json() as Promise<NotificationDiagnostics>;
 }
 
 export function decodeBase64UrlKey(value: string) {

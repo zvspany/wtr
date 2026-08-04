@@ -36,3 +36,27 @@ export interface WarningPushSubscription {
   createdAt: string;
   updatedAt: string;
 }
+
+export type NotificationJobType = "warnings" | "morning-brief" | "tomorrow-brief";
+export type NotificationWorkerHealth = "active" | "inactive" | "unknown";
+
+export interface NotificationJobStatus {
+  jobType: NotificationJobType;
+  lastAttemptAt: string | null;
+  lastSuccessAt: string | null;
+  lastFailureAt: string | null;
+  lastError: string | null;
+  lastResult: Record<string, unknown> | null;
+}
+
+export interface NotificationDiagnostics {
+  worker: {
+    health: NotificationWorkerHealth;
+    lastHeartbeatAt: string | null;
+  };
+  jobs: Record<NotificationJobType, NotificationJobStatus>;
+  device: {
+    lastMorningBriefAt: string | null;
+    lastTomorrowBriefAt: string | null;
+  };
+}

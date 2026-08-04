@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { NotificationDiagnosticsPanel } from "@/components/settings/notification-diagnostics";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { APP_SECTION_SETTINGS } from "@/lib/app-sections";
@@ -999,6 +1000,8 @@ export function SettingsPage() {
                   : t("settings.notifications.sendTest")}
               </Button>
             </div>
+
+            {notificationsEnabled && <NotificationDiagnosticsPanel />}
 
             {t("settings.notifications.implementationNote") && (
               <p className="mt-4 text-xs leading-5 text-muted">{t("settings.notifications.implementationNote")}</p>

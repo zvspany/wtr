@@ -2,6 +2,8 @@
 
 Wszystkie zewnętrzne źródła danych są wywoływane przez route handlery Next.js w `app/api`. Dzięki temu aplikacja ma jedno miejsce na walidację parametrów, cache, normalizację błędów i obsługę ograniczeń przeglądarki.
 
+`GET /api/health` zwraca niecache'owany stan dostępności aplikacji. Klient używa go do odróżnienia braku internetu od niedostępnego serwera i do odświeżenia danych po ponownym połączeniu.
+
 ## Dane Pogodowe i Lokalizacje
 
 | Metoda | Endpoint                                                                  | Przeznaczenie                                                                                                                                                                                                                           |
@@ -23,6 +25,8 @@ Endpointy powiadomień działają w runtime Node.js, bo korzystają z `web-push`
 | `POST`   | `/api/notifications/subscriptions`  | Zapisuje lub aktualizuje subskrypcję Web Push dla urządzenia. Przyjmuje region `PL`/`GLOBAL`, preferencje ostrzeżeń, briefu porannego, briefu wieczornego, lokalizację, język, województwo dla `PL` i opcjonalny powiat TERYT. |
 | `DELETE` | `/api/notifications/subscriptions`  | Usuwa subskrypcję Web Push po jej endpointcie.                                                                                                                                                                                 |
 | `POST`   | `/api/notifications/test`           | Wysyła powiadomienie testowe na wskazany endpoint subskrypcji.                                                                                                                                                                 |
+| `POST`   | `/api/notifications/status`         | Zwraca stan workera, ostatnie wykonania zadań i historię briefów wyłącznie dla przekazanego, istniejącego endpointu subskrypcji.                                                                                               |
+| `POST`   | `/api/notifications/heartbeat`      | Chroniony endpoint zapisu sygnału aktywności workera powiadomień.                                                                                                                                                              |
 | `GET`    | `/api/notifications/check`          | Endpoint harmonogramu sprawdzający nowe ostrzeżenia meteorologiczne IMGW i wysyłający Web Push do pasujących subskrypcji.                                                                                                      |
 | `GET`    | `/api/notifications/daily-brief`    | Endpoint harmonogramu wysyłający raz dziennie poranny brief dla subskrypcji z włączoną opcją i zapisaną lokalizacją.                                                                                                           |
 | `GET`    | `/api/notifications/tomorrow-brief` | Endpoint harmonogramu wysyłający wieczorny brief z prognozą na kolejny dzień.                                                                                                                                                  |
@@ -34,6 +38,7 @@ Endpointy harmonogramu:
 - `/api/notifications/check`
 - `/api/notifications/daily-brief`
 - `/api/notifications/tomorrow-brief`
+- `/api/notifications/heartbeat`
 
 w produkcji wymagają sekretu `NOTIFICATIONS_CRON_SECRET` przekazanego jednym z nagłówków:
 

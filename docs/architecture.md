@@ -63,6 +63,8 @@ Service worker:
 
 Rejestracja service workera działa w buildzie produkcyjnym.
 
+Stan subskrypcji Web Push, deduplikacja wysyłek, heartbeat workera i ostatnie wyniki zadań powiadomień są przechowywane w tym samym pliku SQLite wskazanym przez `WTR_DATABASE_PATH`.
+
 ## i18n
 
 Interfejs jest dostępny po polsku i angielsku. Teksty są w `lib/i18n.tsx`. Nazwy stacji i oryginalne treści IMGW nie są automatycznie tłumaczone.

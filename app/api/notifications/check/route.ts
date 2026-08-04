@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
+import { isNotificationCronAuthorized } from "@/lib/notification-cron-auth";
+import { getNotificationErrorMessage } from "@/lib/notification-diagnostics";
 import { fetchMeteoWarnings } from "@/lib/server-warnings";
 import {
   getPushSubscriptions,
   hasSentWarning,
   markWarningSent,
   pruneSentWarnings,
+  recordNotificationJobAttempt,
+  recordNotificationJobFailure,
+  recordNotificationJobSuccess,
   removePushSubscription,
 } from "@/lib/push-store";
 import { isWebPushConfigured, sendWarningNotification } from "@/lib/push-service";
@@ -24,23 +29,13 @@ function isRelevantWarning(warning: WeatherWarning, now: number) {
   return warning.kind === "meteo" && (validTo === null || validTo > now);
 }
 
-function isCronAuthorized(request: Request) {
-  const secret = process.env.NOTIFICATIONS_CRON_SECRET;
-  if (!secret) return process.env.NODE_ENV !== "production";
-  const authHeader = request.headers.get("authorization");
-  const secretHeader = request.headers.get("x-cron-secret");
-  return authHeader === `Bearer ${secret}` || secretHeader === secret;
-}
-
-function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unknown notification check error.";
-}
-
 export async function GET(request: Request) {
-  if (!isCronAuthorized(request)) {
+  if (!isNotificationCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+  recordNotificationJobAttempt("warnings");
   if (!isWebPushConfigured()) {
+    recordNotificationJobFailure("warnings", "Web Push is not configured.");
     return NextResponse.json({ error: "Web Push is not configured." }, { status: 503 });
   }
 
@@ -84,19 +79,23 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({
+    const result = {
       ok: true,
       subscriptions: subscriptions.length,
       warnings: warnings.length,
       sent,
       skipped,
       failed,
-    });
+    };
+    recordNotificationJobSuccess("warnings", result);
+    return NextResponse.json(result);
   } catch (error) {
+    const details = getNotificationErrorMessage(error);
+    recordNotificationJobFailure("warnings", details);
     return NextResponse.json(
       {
         error: "Unable to check IMGW meteorological warnings.",
-        details: getErrorMessage(error),
+        details,
       },
       { status: 502 },
     );
