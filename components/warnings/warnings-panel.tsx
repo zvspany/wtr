@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Map, MapPinned } from "lucide-react";
+import { useConnectionStatus } from "@/components/layout/connection-status-provider";
+import { OfflineDataNotice } from "@/components/states/offline-data-notice";
 import { useWarnings } from "@/hooks/use-warnings";
 import { WarningCard } from "@/components/warnings/warning-card";
 import { PageLoadingSkeleton } from "@/components/states/loading-skeleton";
@@ -11,6 +14,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatProvinceName, getProvinceForSelection } from "@/lib/provinces";
 import { useWeatherStore } from "@/lib/store";
 import { warningMatchesLocalSelection } from "@/lib/warning-regions";
+import { isWarningUnexpired } from "@/lib/warning-status";
 import type { WeatherWarning } from "@/types/imgw";
 
 function WarningGrid({ warnings, indexOffset = 0 }: { warnings: WeatherWarning[]; indexOffset?: number }) {
@@ -25,9 +29,21 @@ function WarningGrid({ warnings, indexOffset = 0 }: { warnings: WeatherWarning[]
 
 export function WarningsPanel() {
   const { language, t } = useI18n();
-  const { data: warnings, isPending, isError, refetch } = useWarnings();
+  const { data: warnings, fetchedAt, isPending, isError, refetch } = useWarnings();
+  const { isUnverified } = useConnectionStatus();
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setNow(Date.now()), 0);
+    const intervalId = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
   if (selectedLocation?.region === "GLOBAL") {
     return (
       <EmptyState
@@ -38,23 +54,40 @@ export function WarningsPanel() {
   }
   if (isPending) return <PageLoadingSkeleton />;
   if (isError) return <ErrorState onRetry={() => refetch()} description={t("warnings.error")} />;
-  if (!warnings?.length)
+  const visibleWarnings = now === null ? warnings : warnings?.filter((warning) => isWarningUnexpired(warning, now));
+  if (!visibleWarnings?.length)
     return <EmptyState title={t("warnings.emptyTitle")} description={t("warnings.emptyDescription")} />;
 
   const province = getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
-  if (!province) return <WarningGrid warnings={warnings} />;
+  const offlineNotice = isUnverified ? (
+    <OfflineDataNotice
+      title={t("warnings.offlineTitle")}
+      description={t("warnings.offlineDescription")}
+      fetchedAt={fetchedAt}
+    />
+  ) : null;
+  if (!province)
+    return (
+      <div className="space-y-4">
+        {offlineNotice}
+        <WarningGrid warnings={visibleWarnings} />
+      </div>
+    );
 
   const provinceLabel = formatProvinceName(province, language);
   const localLabel = selectedLocation?.countyTeryt
     ? (selectedLocation.district ?? selectedLocation.name)
     : provinceLabel;
-  const localWarnings = warnings.filter((warning) => warningMatchesLocalSelection(warning, province, selectedLocation));
-  const otherWarnings = warnings.filter(
+  const localWarnings = visibleWarnings.filter((warning) =>
+    warningMatchesLocalSelection(warning, province, selectedLocation),
+  );
+  const otherWarnings = visibleWarnings.filter(
     (warning) => !warningMatchesLocalSelection(warning, province, selectedLocation),
   );
 
   return (
     <div className="space-y-9">
+      {offlineNotice}
       <section className="space-y-4">
         <div>
           <p className="section-kicker flex items-center gap-2">

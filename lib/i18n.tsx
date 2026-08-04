@@ -306,6 +306,10 @@ const translations = {
     "warnings.dashboard.title": "Ostrzeżenia meteo dla Twojego regionu",
     "warnings.dashboard.active": "Aktywne ostrzeżenie",
     "warnings.dashboard.upcoming": "Nadchodzące ostrzeżenie",
+    "warnings.dashboard.unverified": "Niezweryfikowane ostrzeżenie",
+    "warnings.offlineTitle": "Nie można potwierdzić aktualności ostrzeżeń",
+    "warnings.offlineDescription":
+      "Pokazujemy zapisane komunikaty. Po odzyskaniu połączenia sprawdzimy je ponownie w IMGW.",
     "warnings.dashboard.validUntil": "Do {date}",
     "warnings.dashboard.validFrom": "Od {date}",
     "warnings.dashboard.more": "+{count} kolejne ostrzeżenia",
@@ -331,6 +335,7 @@ const translations = {
     "offline.banner": "Brak połączenia · dane mogą być nieaktualne",
     "offline.serverUnavailable": "Serwer wtr. jest niedostępny · dane mogą być nieaktualne",
     "offline.reconnecting": "Połączenie przywrócone · aktualizuję dane",
+    "offline.lastChecked": "Ostatnie poprawne sprawdzenie: {date}",
   },
   en: {
     "nav.weather": "Weather",
@@ -630,6 +635,10 @@ const translations = {
     "warnings.dashboard.title": "Weather warnings for your region",
     "warnings.dashboard.active": "Active warning",
     "warnings.dashboard.upcoming": "Upcoming warning",
+    "warnings.dashboard.unverified": "Unverified warning",
+    "warnings.offlineTitle": "Warning status cannot be confirmed",
+    "warnings.offlineDescription":
+      "Saved notices are shown below. They will be checked with IMGW when the connection returns.",
     "warnings.dashboard.validUntil": "Until {date}",
     "warnings.dashboard.validFrom": "From {date}",
     "warnings.dashboard.more": "+{count} more warnings",
@@ -655,6 +664,7 @@ const translations = {
     "offline.banner": "Offline · data may be out of date",
     "offline.serverUnavailable": "The wtr. server is unavailable · data may be out of date",
     "offline.reconnecting": "Connection restored · refreshing data",
+    "offline.lastChecked": "Last successful check: {date}",
   },
 } as const;
 

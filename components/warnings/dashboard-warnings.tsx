@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRight, CalendarClock } from "lucide-react";
+import { useConnectionStatus } from "@/components/layout/connection-status-provider";
+import { OfflineDataNotice } from "@/components/states/offline-data-notice";
 import { useWarnings } from "@/hooks/use-warnings";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
@@ -11,20 +13,10 @@ import { formatProvinceName, getProvinceForSelection } from "@/lib/provinces";
 import { useWeatherStore } from "@/lib/store";
 import { formatDateTime } from "@/lib/weather-utils";
 import { warningMatchesLocalSelection } from "@/lib/warning-regions";
+import { getWarningTimestamp, isWarningActive, isWarningUnexpired } from "@/lib/warning-status";
 import type { WeatherWarning } from "@/types/imgw";
 
 const MAX_VISIBLE_WARNINGS = 2;
-
-function getTimestamp(value: string | null) {
-  if (!value) return null;
-  const timestamp = new Date(value).getTime();
-  return Number.isNaN(timestamp) ? null : timestamp;
-}
-
-function isWarningActive(warning: WeatherWarning, now: number) {
-  const validFrom = getTimestamp(warning.validFrom);
-  return validFrom === null || validFrom <= now;
-}
 
 function compareDashboardWarnings(a: WeatherWarning, b: WeatherWarning, now: number) {
   const activeDifference = Number(isWarningActive(b, now)) - Number(isWarningActive(a, now));
@@ -33,11 +25,12 @@ function compareDashboardWarnings(a: WeatherWarning, b: WeatherWarning, now: num
   const levelDifference = (b.level ?? 0) - (a.level ?? 0);
   if (levelDifference) return levelDifference;
 
-  return (getTimestamp(a.validFrom) ?? 0) - (getTimestamp(b.validFrom) ?? 0);
+  return (getWarningTimestamp(a.validFrom) ?? 0) - (getWarningTimestamp(b.validFrom) ?? 0);
 }
 
 export function DashboardWarnings() {
-  const { data: warnings } = useWarnings();
+  const { data: warnings, fetchedAt } = useWarnings();
+  const { isUnverified } = useConnectionStatus();
   const { language, t } = useI18n();
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
@@ -66,11 +59,10 @@ export function DashboardWarnings() {
 
     return warnings
       .filter((warning) => {
-        const validTo = getTimestamp(warning.validTo);
         return (
           warning.kind === "meteo" &&
           warningMatchesLocalSelection(warning, province, selectedLocation) &&
-          (validTo === null || validTo > now)
+          isWarningUnexpired(warning, now)
         );
       })
       .sort((a, b) => compareDashboardWarnings(a, b, now));
@@ -108,6 +100,17 @@ export function DashboardWarnings() {
         </Link>
       </div>
 
+      {isUnverified && (
+        <div className="mt-4">
+          <OfflineDataNotice
+            compact
+            title={t("warnings.offlineTitle")}
+            description={t("warnings.offlineDescription")}
+            fetchedAt={fetchedAt}
+          />
+        </div>
+      )}
+
       <div className="mt-4 grid gap-2 md:grid-cols-2">
         {visibleWarnings.map((warning) => {
           const active = isWarningActive(warning, now);
@@ -119,7 +122,13 @@ export function DashboardWarnings() {
           return (
             <article key={warning.id} className="rounded-card border border-warning/20 bg-surface px-3.5 py-3">
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-warning">
-                {t(active ? "warnings.dashboard.active" : "warnings.dashboard.upcoming")}
+                {t(
+                  isUnverified
+                    ? "warnings.dashboard.unverified"
+                    : active
+                      ? "warnings.dashboard.active"
+                      : "warnings.dashboard.upcoming",
+                )}
                 {warning.level !== null && ` · ${t("warnings.level", { level: warning.level })}`}
               </p>
               <p className="mt-1 text-sm font-semibold text-foreground">
