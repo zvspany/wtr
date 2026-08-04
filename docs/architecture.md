@@ -56,6 +56,7 @@ Service worker:
 
 - cache'uje powłokę aplikacji,
 - obsługuje fallback `/offline` dla nawigacji i zapisuje udane nawigacje do cache,
+- pozostawia nową wersję w stanie oczekiwania i aktywuje ją dopiero po potwierdzeniu aktualizacji w interfejsie,
 - cache'uje statyczne assety Next.js, style, skrypty, fonty, obrazy, manifest i ikony,
 - cache'uje wybrane odpowiedzi API: `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`,
 - obsługuje zdarzenia `push` i kliknięcia w powiadomienia.
