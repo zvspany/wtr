@@ -359,7 +359,7 @@ const translations = {
     "forecast.condition.thunderstorm": "Burza",
     "forecast.condition.unknown": "Brak opisu",
     "stations.emptyTitle": "Brak pasujących stacji",
-    "station.all": "Wszystkie stacje",
+    "station.backToWeather": "Wróć do pogody",
     "station.label": "Stacja {name}",
     "station.parameters": "Aktualne parametry",
     "station.parametersDescription":
@@ -820,7 +820,7 @@ const translations = {
     "forecast.condition.thunderstorm": "Thunderstorm",
     "forecast.condition.unknown": "Description unavailable",
     "stations.emptyTitle": "No matching stations",
-    "station.all": "All stations",
+    "station.backToWeather": "Back to weather",
     "station.label": "Station {name}",
     "station.parameters": "Current parameters",
     "station.parametersDescription":

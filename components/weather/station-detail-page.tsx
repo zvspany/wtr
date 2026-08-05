@@ -32,7 +32,7 @@ export function StationDetailPage({ id }: { id: string }) {
           className="inline-flex items-center gap-2 rounded-control px-1 py-1 text-sm font-medium text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <ArrowLeft className="size-4" />
-          {t("station.all")}
+          {t("station.backToWeather")}
         </Link>
         <Button variant="glass" onClick={() => toggleFavorite(station.id)}>
           <Heart className={cn("size-4", favorite && "fill-rose-500 text-rose-500")} />
