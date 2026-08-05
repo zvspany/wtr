@@ -435,14 +435,14 @@ export function WeatherMapCanvas({
         const tooltip = document.createElement("span");
         tooltip.textContent = label;
         featureLayer.bindTooltip(tooltip, { direction: "top", sticky: true });
+        if (!onWarningAreaSelect) return;
+        featureLayer.on("click", () => onWarningAreaSelect(properties.id));
         featureLayer.once("add", () => {
           const element = (featureLayer as L.Path).getElement();
-          if (!element || !onWarningAreaSelect) return;
+          if (!element) return;
           element.setAttribute("role", "button");
           element.setAttribute("tabindex", "0");
           element.setAttribute("aria-label", label);
-          L.DomEvent.disableClickPropagation(element as HTMLElement);
-          element.addEventListener("click", () => onWarningAreaSelect(properties.id));
           element.addEventListener("keydown", (event) => {
             const keyboardEvent = event as KeyboardEvent;
             if (keyboardEvent.key !== "Enter" && keyboardEvent.key !== " ") return;
