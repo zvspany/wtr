@@ -509,7 +509,7 @@ export function WeatherMapPage({
         )}
       </div>
 
-      <div className="relative h-[51dvh] min-h-[400px] max-h-[430px] overflow-hidden rounded-panel border border-border/70 bg-surface shadow-card sm:h-[62dvh] sm:min-h-[500px] sm:max-h-[720px]">
+      <div className="relative h-[clamp(600px,80dvh,840px)] overflow-hidden rounded-panel border border-border/70 bg-surface shadow-card sm:h-[62dvh] sm:min-h-[500px] sm:max-h-[720px]">
         {data && (
           <LazyWeatherMapCanvas
             dataset={data}
