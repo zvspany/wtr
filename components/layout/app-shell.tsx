@@ -23,6 +23,7 @@ const iconsByHref: Record<string, LucideIcon> = {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const isMapPage = pathname === "/map";
   const { t } = useI18n();
   const appSections = normalizeAppSectionVisibility(useWeatherStore((state) => state.appSections));
   const visibleNavItems = NAV_ITEMS.filter((item) => isAppNavItemVisible(item.href, appSections));
@@ -37,8 +38,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           : null;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background">
-      <header className="app-header-safe sticky top-0 z-40 border-b border-border/70 bg-surface">
+    <div className={cn("min-h-screen overflow-x-hidden bg-background", isMapPage && "app-shell-map")}>
+      <header
+        className={cn(
+          "app-header-safe sticky top-0 z-40 border-b border-border/70 bg-surface",
+          isMapPage && "hidden md:block",
+        )}
+      >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <Link
             href="/"
@@ -84,7 +90,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       {connectionBanner && (
-        <div className="border-b border-warning/25 bg-warning/10 px-4 py-2 text-sm font-medium text-warning sm:px-6 lg:px-8">
+        <div
+          className={cn(
+            "border-b border-warning/25 bg-warning/10 px-4 py-2 text-sm font-medium text-warning sm:px-6 lg:px-8",
+            isMapPage && "map-connection-banner",
+          )}
+        >
           <div className="mx-auto flex max-w-7xl items-center gap-2">
             <connectionBanner.icon
               className={cn("size-4 shrink-0", status === "reconnecting" && "animate-spin")}
@@ -94,7 +105,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
-      <main className="app-main-safe mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-8 lg:px-8">{children}</main>
+      <main
+        className={cn(
+          "app-main-safe",
+          isMapPage
+            ? "app-main-map-safe md:mx-auto md:max-w-7xl md:px-6 md:pt-8 lg:px-8"
+            : "mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-8 lg:px-8",
+        )}
+      >
+        {children}
+      </main>
       <nav
         aria-label={t("nav.mobile")}
         className="mobile-nav-safe fixed z-50 flex justify-around rounded-panel border border-border/70 bg-surface p-1.5 shadow-card md:hidden"

@@ -79,6 +79,8 @@ Geometrie warstwy ostrzeżeń pobiera `/api/map/warning-areas`. `lib/weather-war
 
 Współdzielony renderer rozróżnia tryby `markers`, `image-overlay`, `tile` i `geojson`. Warstwa pomiarowa wybiera etykiety na podstawie aktualnego obszaru, skali i kolizji ekranowych, dzięki czemu nie renderuje wszystkich stacji jednocześnie. Markery są dostępne z klawiatury i prowadzą do `/station/meteo/[id]`; powrót zachowuje wybrany produkt mapy. Kafelki satelitarne i PERUN są podwójnie buforowane, aby poprzednia klatka pozostała widoczna do załadowania kolejnej. Każdy kafelkowy dataset przekazuje rendererowi własną rozdzielczość natywną. Stan warstwy i produktu jest zapisany w adresie `/map?layer=...&product=...`; warstwa ostrzeżeń zapisuje także `filter=...`. Dane pobierają hooki TanStack Query przez właściwy route handler.
 
+Na ekranach mobilnych `/map` korzysta z immersyjnego wariantu `AppShell`: mapa wypełnia przestrzeń między obszarami bezpiecznymi systemu i dolną nawigacją, a wybór warstwy, produktu, czasu oraz legendy działa jako nakładka. Na desktopie pozostaje standardowy nagłówek strony i panel kontrolek nad mapą.
+
 ## Zasady Integracji
 
 - Dane zewnętrzne przechodzą przez route handlery Next.js.

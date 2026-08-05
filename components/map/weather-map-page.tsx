@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ChevronRight,
   Crosshair,
   Info,
   Layers3,
@@ -14,6 +15,8 @@ import {
   SkipForward,
   SlidersHorizontal,
 } from "lucide-react";
+import { MapLayerSheet } from "@/components/map/map-layer-sheet";
+import { MapProductSelector } from "@/components/map/map-product-selector";
 import { LazyWeatherMapCanvas } from "@/components/map/lazy-weather-map-canvas";
 import { WarningDetailsSheet } from "@/components/map/warning-details-sheet";
 import { useConnectionStatus } from "@/components/layout/connection-status-provider";
@@ -137,6 +140,8 @@ export function WeatherMapPage({
   const [selectedTimestamp, setSelectedTimestamp] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showLegend, setShowLegend] = useState(true);
+  const [showMapInfo, setShowMapInfo] = useState(false);
+  const [showLayerPicker, setShowLayerPicker] = useState(false);
   const activeLayerTabRef = useRef<HTMLButtonElement>(null);
   const [showOpacityControl, setShowOpacityControl] = useState(false);
   const [layerOpacity, setLayerOpacity] = useState<Record<WeatherMapLayerId, number>>({
@@ -260,6 +265,7 @@ export function WeatherMapPage({
           : layer === "warnings"
             ? getWarningMapProduct(warningProduct)
             : getLightningProduct("perun");
+  const layerDefinition = WEATHER_MAP_LAYERS.find((candidate) => candidate.id === layer) ?? WEATHER_MAP_LAYERS[0];
   const products =
     layer === "current"
       ? CURRENT_OBSERVATION_PRODUCTS
@@ -328,6 +334,7 @@ export function WeatherMapPage({
   );
 
   const closeWarningDetails = useCallback(() => setSelectedWarningAreaId(null), []);
+  const closeLayerPicker = useCallback(() => setShowLayerPicker(false), []);
   const selectWarningArea = useCallback((areaId: string) => {
     setSelectedWarningReferenceTime(Date.now());
     setSelectedWarningAreaId(areaId);
@@ -376,6 +383,8 @@ export function WeatherMapPage({
               ? warningProduct
               : "perun";
     setSelectedWarningAreaId(null);
+    setShowMapInfo(false);
+    setShowOpacityControl(false);
     const filterParameter = nextLayer === "warnings" ? `&filter=${warningFilter}` : "";
     router.replace(`/map?layer=${nextLayer}&product=${nextProduct}${filterParameter}`, { scroll: false });
   };
@@ -396,6 +405,7 @@ export function WeatherMapPage({
     }
     setSelectedTimestamp(null);
     setIsPlaying(false);
+    setShowMapInfo(false);
     const filterParameter = layer === "warnings" ? "&filter=all" : "";
     router.replace(`/map?layer=${layer}&product=${nextProduct}${filterParameter}`, { scroll: false });
   };
@@ -414,8 +424,8 @@ export function WeatherMapPage({
   };
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="h-full md:space-y-5">
+      <header className="hidden flex-col gap-3 md:flex md:flex-row md:items-end md:justify-between">
         <div>
           <p className="section-kicker">{t("map.section")}</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{t("map.title")}</h1>
@@ -430,22 +440,24 @@ export function WeatherMapPage({
       </header>
 
       {coverageMessage && (
-        <div className="flex items-start gap-2 rounded-card border border-warning/25 bg-warning/10 px-4 py-3 text-sm leading-6 text-warning">
+        <div className="hidden items-start gap-2 rounded-card border border-warning/25 bg-warning/10 px-4 py-3 text-sm leading-6 text-warning md:flex">
           <Info className="mt-1 size-4 shrink-0" aria-hidden="true" />
           <p>{coverageMessage}</p>
         </div>
       )}
 
       {layer === "warnings" && isUnverified && warningData && (
-        <OfflineDataNotice
-          title={t("map.warnings.offline.title")}
-          description={t("map.warnings.offline.description")}
-          fetchedAt={warningsQuery.fetchedAt}
-          compact
-        />
+        <div className="hidden md:block">
+          <OfflineDataNotice
+            title={t("map.warnings.offline.title")}
+            description={t("map.warnings.offline.description")}
+            fetchedAt={warningsQuery.fetchedAt}
+            compact
+          />
+        </div>
       )}
 
-      <div className="flex flex-col gap-4 border-y border-border/70 py-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="hidden flex-col gap-4 border-y border-border/70 py-4 md:flex lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-sm font-medium text-muted">
             <Layers3 className="size-4" aria-hidden="true" />
@@ -481,35 +493,12 @@ export function WeatherMapPage({
         {products.length > 1 && layer !== "warnings" && (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="mr-1 text-sm font-medium text-muted">{t("map.product")}</span>
-            <div
-              className="flex min-w-0 flex-wrap rounded-control border border-border/70 bg-surface p-1"
-              role="radiogroup"
-              aria-label={t("map.product")}
-            >
-              {products.map((candidate) => {
-                const active = product === candidate.id;
-                return (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => selectProduct(candidate.id)}
-                    className={cn(
-                      "rounded-control px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                      active ? "bg-foreground text-background" : "text-muted hover:text-foreground",
-                    )}
-                  >
-                    {t(candidate.titleKey)}
-                  </button>
-                );
-              })}
-            </div>
+            <MapProductSelector products={products} activeProduct={product} onSelect={selectProduct} />
           </div>
         )}
       </div>
 
-      <div className="relative h-[clamp(600px,80dvh,840px)] overflow-hidden rounded-panel border border-border/70 bg-surface shadow-card sm:h-[62dvh] sm:min-h-[500px] sm:max-h-[720px]">
+      <div className="relative h-full min-h-0 overflow-hidden rounded-panel border border-border/70 bg-surface shadow-card md:h-[62dvh] md:min-h-[500px] md:max-h-[720px]">
         {data && (
           <LazyWeatherMapCanvas
             dataset={data}
@@ -520,6 +509,11 @@ export function WeatherMapPage({
             language={language}
             temperatureUnit={temperatureUnit}
             windSpeedUnit={windSpeedUnit}
+            className={cn(
+              "weather-map-immersive",
+              (data.layer === "warnings" || (frames.length > 0 && products.length > 1)) &&
+                "weather-map-immersive--tall-controls",
+            )}
             onObservationSelect={data.layer === "current" ? openMeteoStation : undefined}
             getObservationDetailsLabel={data.layer === "current" ? getObservationDetailsLabel : undefined}
             selectedWarningAreaId={data.layer === "warnings" ? selectedWarningAreaId : undefined}
@@ -527,6 +521,19 @@ export function WeatherMapPage({
             getWarningAreaDetailsLabel={data.layer === "warnings" ? getWarningAreaDetailsLabel : undefined}
           />
         )}
+
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={showLayerPicker}
+          aria-label={`${t("map.layer")}: ${t(layerDefinition.titleKey)}`}
+          onClick={() => setShowLayerPicker(true)}
+          className="absolute left-3 top-3 z-[500] flex h-11 max-w-[calc(100%-10.75rem)] items-center gap-2 rounded-control border border-foreground/15 bg-foreground/90 px-3 text-sm font-semibold text-background shadow-card backdrop-blur-sm transition hover:bg-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+        >
+          <Layers3 className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{t(layerDefinition.titleKey)}</span>
+          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        </button>
 
         {isMapPending && !data && (
           <div className="absolute inset-0 grid place-items-center bg-surface">
@@ -571,15 +578,32 @@ export function WeatherMapPage({
               aria-label={showOpacityControl ? t("map.opacity.hide") : t("map.opacity.show")}
               aria-expanded={showOpacityControl}
               aria-controls="map-opacity-control"
-              onClick={() => setShowOpacityControl((visible) => !visible)}
+              onClick={() => {
+                setShowOpacityControl((visible) => !visible);
+                setShowMapInfo(false);
+              }}
             >
               <SlidersHorizontal className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="icon"
+              className="size-10 bg-surface/95 md:hidden"
+              aria-label={showMapInfo ? t("map.info.hide") : t("map.info.show")}
+              aria-expanded={showMapInfo}
+              aria-controls="map-mobile-information"
+              onClick={() => {
+                setShowMapInfo((visible) => !visible);
+                setShowOpacityControl(false);
+              }}
+            >
+              <Info className="size-4" aria-hidden="true" />
             </Button>
             {(data.legendUrl || data.layer === "warnings") && (
               <Button
                 type="button"
                 variant="icon"
-                className="size-10 bg-surface/95"
+                className="hidden size-10 bg-surface/95 md:inline-flex"
                 aria-label={showLegend ? t("map.legend.hide") : t("map.legend.show")}
                 onClick={() => setShowLegend((visible) => !visible)}
               >
@@ -615,8 +639,92 @@ export function WeatherMapPage({
           </div>
         )}
 
+        {data && showMapInfo && (
+          <div
+            id="map-mobile-information"
+            className="weather-scrollbar absolute left-3 right-3 top-16 z-[550] max-h-[55%] overflow-y-auto rounded-card border border-border/70 bg-surface/95 p-4 text-sm shadow-card backdrop-blur-sm md:hidden"
+          >
+            <p className="font-semibold text-foreground">{t(productDefinition.titleKey)}</p>
+            <p className="mt-1 leading-5 text-muted">{t(productDefinition.descriptionKey)}</p>
+
+            {coverageMessage && (
+              <div className="mt-3 flex items-start gap-2 border-t border-border/70 pt-3 text-warning">
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <p>{coverageMessage}</p>
+              </div>
+            )}
+
+            {layer === "warnings" && isUnverified && warningData && (
+              <p className="mt-3 border-t border-border/70 pt-3 text-warning">
+                {t("map.warnings.offline.description")}
+              </p>
+            )}
+
+            {data.legendUrl && (
+              <div className="mt-3 border-t border-border/70 pt-3">
+                <p className="text-xs font-semibold text-muted">{t("map.legend.title")}</p>
+                <div
+                  role="img"
+                  aria-label={
+                    data.unit
+                      ? t("map.legend.label", { product: t(productDefinition.titleKey), unit: data.unit })
+                      : t("map.legend.labelNoUnit", { product: t(productDefinition.titleKey) })
+                  }
+                  className={cn(
+                    "mt-2 bg-contain bg-left bg-no-repeat",
+                    data.layer === "radar" ? "h-40 w-7" : "h-24 w-full bg-white",
+                  )}
+                  style={{ backgroundImage: `url(${data.legendUrl})` }}
+                />
+              </div>
+            )}
+
+            {data.layer === "warnings" && (
+              <div className="mt-3 border-t border-border/70 pt-3">
+                <p className="font-semibold">{t("map.warnings.legend.title")}</p>
+                <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-muted">
+                  {([1, 2, 3] as const).map((level) => (
+                    <span key={level} className="flex items-center gap-2">
+                      <span
+                        className="size-3 rounded-sm"
+                        style={{ backgroundColor: `hsl(var(--warning-level-${level}))` }}
+                        aria-hidden="true"
+                      />
+                      {t("warnings.level", { level })}
+                    </span>
+                  ))}
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="size-3 rounded-sm"
+                      style={{ backgroundColor: "hsl(var(--warning-drought))" }}
+                      aria-hidden="true"
+                    />
+                    {t("warnings.drought")}
+                  </span>
+                  <span className="col-span-2 flex items-center gap-2">
+                    <span className="h-3 w-5 rounded-sm border border-dashed border-muted" aria-hidden="true" />
+                    {t("map.warnings.legend.upcoming")}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <p className="mt-3 border-t border-border/70 pt-3 text-xs text-muted">
+              {t("map.source")}:{" "}
+              <a
+                href={data.source.url}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground underline decoration-border underline-offset-4"
+              >
+                {data.source.name}
+              </a>
+            </p>
+          </div>
+        )}
+
         {data?.legendUrl && showLegend && (
-          <div className="absolute bottom-36 right-3 z-[500] rounded-card border border-border/70 bg-surface/95 p-2 shadow-soft sm:bottom-24">
+          <div className="absolute bottom-24 right-3 z-[500] hidden rounded-card border border-border/70 bg-surface/95 p-2 shadow-soft md:block">
             <div
               role="img"
               aria-label={
@@ -634,7 +742,7 @@ export function WeatherMapPage({
         )}
 
         {data?.layer === "warnings" && showLegend && (
-          <div className="absolute left-3 top-3 z-[500] rounded-card border border-border/70 bg-surface/95 p-3 text-xs shadow-card backdrop-blur-sm">
+          <div className="absolute left-3 top-3 z-[500] hidden rounded-card border border-border/70 bg-surface/95 p-3 text-xs shadow-card backdrop-blur-sm md:block">
             <p className="font-semibold">{t("map.warnings.legend.title")}</p>
             <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-muted">
               {([1, 2, 3] as const).map((level) => (
@@ -672,7 +780,7 @@ export function WeatherMapPage({
         )}
 
         {data?.layer === "current" && latestMeasurementTime && (
-          <div className="absolute bottom-3 left-3 z-[500] rounded-control border border-border/70 bg-surface/95 px-3 py-2 text-xs font-medium shadow-soft backdrop-blur-sm">
+          <div className="absolute bottom-20 left-3 z-[500] rounded-control border border-border/70 bg-surface/95 px-3 py-2 text-xs font-medium shadow-soft backdrop-blur-sm md:bottom-3">
             {t("map.current.latest", { date: latestMeasurementTime })}
           </div>
         )}
@@ -680,7 +788,7 @@ export function WeatherMapPage({
         {data?.layer === "warnings" && (
           <div className="absolute inset-x-3 bottom-3 z-[500] space-y-2">
             <div
-              className="weather-scrollbar flex gap-2 overflow-x-auto pb-1"
+              className="map-overlay-scroll flex gap-2 overflow-x-auto pb-1"
               role="radiogroup"
               aria-label={t("map.warnings.filter")}
             >
@@ -738,63 +846,77 @@ export function WeatherMapPage({
           </div>
         )}
 
-        {data && frames.length > 0 && (
-          <div className="absolute inset-x-3 bottom-20 z-[500] rounded-card border border-border/70 bg-surface/95 p-3 shadow-card backdrop-blur-sm sm:bottom-3 sm:p-4">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Button
-                type="button"
-                variant="icon"
-                className="size-9 shrink-0"
-                disabled={frames.length < 2}
-                aria-label={isPlaying ? t("map.timeline.pause") : t("map.timeline.play")}
-                onClick={() => setIsPlaying((playing) => !playing)}
-              >
-                {isPlaying ? (
-                  <Pause className="size-4" aria-hidden="true" />
-                ) : (
-                  <Play className="size-4" aria-hidden="true" />
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="icon"
-                className="hidden size-9 shrink-0 sm:inline-flex"
-                disabled={selectedFrameIndex <= 0}
-                aria-label={t("map.timeline.previous")}
-                onClick={() => selectFrame(selectedFrameIndex - 1)}
-              >
-                <SkipBack className="size-4" aria-hidden="true" />
-              </Button>
-              <input
-                type="range"
-                min={0}
-                max={Math.max(0, frames.length - 1)}
-                value={selectedFrameIndex}
-                onChange={(event) => {
-                  setIsPlaying(false);
-                  selectFrame(Number(event.target.value));
-                }}
-                className="min-w-0 flex-1 accent-accent"
-                aria-label={t("map.timeline.label")}
-              />
-              <Button
-                type="button"
-                variant="icon"
-                className="hidden size-9 shrink-0 sm:inline-flex"
-                disabled={selectedFrameIndex >= frames.length - 1}
-                aria-label={t("map.timeline.next")}
-                onClick={() => selectFrame(selectedFrameIndex + 1)}
-              >
-                <SkipForward className="size-4" aria-hidden="true" />
-              </Button>
-              <div className="w-[5.5rem] shrink-0 text-right sm:w-28">
-                <p className="text-xs font-semibold sm:text-sm">{frameTime ?? t("map.noTime")}</p>
-                <p className="mt-0.5 text-[0.65rem] text-muted">
-                  {data.unit ??
-                    (data.layer === "satellite" ? t("map.satellite.sourceShort") : t("map.lightning.sourceShort"))}
-                </p>
+        {data && data.layer !== "warnings" && (frames.length > 0 || products.length > 1) && (
+          <div className="absolute inset-x-3 bottom-3 z-[500] space-y-2">
+            {frames.length > 0 && (
+              <div className="rounded-card border border-border/70 bg-surface/95 p-3 shadow-card backdrop-blur-sm md:p-4">
+                <div className="flex items-center gap-2 md:gap-3">
+                  <Button
+                    type="button"
+                    variant="icon"
+                    className="size-9 shrink-0"
+                    disabled={frames.length < 2}
+                    aria-label={isPlaying ? t("map.timeline.pause") : t("map.timeline.play")}
+                    onClick={() => setIsPlaying((playing) => !playing)}
+                  >
+                    {isPlaying ? (
+                      <Pause className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Play className="size-4" aria-hidden="true" />
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="icon"
+                    className="hidden size-9 shrink-0 md:inline-flex"
+                    disabled={selectedFrameIndex <= 0}
+                    aria-label={t("map.timeline.previous")}
+                    onClick={() => selectFrame(selectedFrameIndex - 1)}
+                  >
+                    <SkipBack className="size-4" aria-hidden="true" />
+                  </Button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, frames.length - 1)}
+                    value={selectedFrameIndex}
+                    onChange={(event) => {
+                      setIsPlaying(false);
+                      selectFrame(Number(event.target.value));
+                    }}
+                    className="min-w-0 flex-1 accent-accent"
+                    aria-label={t("map.timeline.label")}
+                  />
+                  <Button
+                    type="button"
+                    variant="icon"
+                    className="hidden size-9 shrink-0 md:inline-flex"
+                    disabled={selectedFrameIndex >= frames.length - 1}
+                    aria-label={t("map.timeline.next")}
+                    onClick={() => selectFrame(selectedFrameIndex + 1)}
+                  >
+                    <SkipForward className="size-4" aria-hidden="true" />
+                  </Button>
+                  <div className="w-[5.5rem] shrink-0 text-right md:w-28">
+                    <p className="text-xs font-semibold md:text-sm">{frameTime ?? t("map.noTime")}</p>
+                    <p className="mt-0.5 text-[0.65rem] text-muted">
+                      {data.unit ??
+                        (data.layer === "satellite" ? t("map.satellite.sourceShort") : t("map.lightning.sourceShort"))}
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
+
+            {products.length > 1 && (
+              <MapProductSelector
+                products={products}
+                activeProduct={product}
+                variant="overlay"
+                className="mx-auto max-w-sm md:hidden"
+                onSelect={selectProduct}
+              />
+            )}
           </div>
         )}
       </div>
@@ -806,7 +928,9 @@ export function WeatherMapPage({
         onClose={closeWarningDetails}
       />
 
-      <div className="flex flex-col gap-2 text-sm leading-6 text-muted sm:flex-row sm:items-start sm:justify-between">
+      <MapLayerSheet open={showLayerPicker} activeLayer={layer} onSelect={selectLayer} onClose={closeLayerPicker} />
+
+      <div className="hidden flex-col gap-2 text-sm leading-6 text-muted md:flex md:flex-row md:items-start md:justify-between">
         <div>
           <p className="font-medium text-foreground">{t(productDefinition.titleKey)}</p>
           <p>{t(productDefinition.descriptionKey)}</p>
