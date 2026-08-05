@@ -264,6 +264,10 @@ export function WeatherMapCanvas({
             return !nearest || distance < nearest.distance ? { id: observation.id, distance } : nearest;
           }, null)?.id
         : null;
+    const { coldestId, hottestId } =
+      dataset.product === "temperature"
+        ? getTemperatureExtremeIds(dataset.observations)
+        : { coldestId: null, hottestId: null };
 
     const renderObservations = () => {
       const viewport = map.getSize();
@@ -290,14 +294,11 @@ export function WeatherMapCanvas({
             y: point.y,
             distanceFromCenter: point.distanceTo(viewportCenter),
             isPrimary: observation.id === primaryObservationId,
+            isPinned: observation.id === coldestId || observation.id === hottestId,
           },
         ];
       });
       const visibleObservations = selectCurrentObservationPoints(projected, viewport.x, map.getZoom(), dataset.product);
-      const { coldestId, hottestId } =
-        dataset.product === "temperature"
-          ? getTemperatureExtremeIds(visibleObservations)
-          : { coldestId: null, hottestId: null };
 
       layer.clearLayers();
       for (const observation of visibleObservations) {

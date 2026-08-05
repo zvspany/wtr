@@ -6,6 +6,7 @@ export interface ProjectedObservationPoint {
   y: number;
   distanceFromCenter: number;
   isPrimary: boolean;
+  isPinned: boolean;
 }
 
 interface TemperatureObservationPoint {
@@ -52,6 +53,7 @@ export function selectCurrentObservationPoints<T extends ProjectedObservationPoi
   const selected: T[] = [];
 
   const sorted = [...points].sort((left, right) => {
+    if (left.isPinned !== right.isPinned) return left.isPinned ? -1 : 1;
     if (left.isPrimary !== right.isPrimary) return left.isPrimary ? -1 : 1;
     const distanceDifference = left.distanceFromCenter - right.distanceFromCenter;
     return distanceDifference || left.id.localeCompare(right.id);
@@ -63,7 +65,7 @@ export function selectCurrentObservationPoints<T extends ProjectedObservationPoi
         Math.abs(point.x - selectedPoint.x) < horizontalSpacing &&
         Math.abs(point.y - selectedPoint.y) < verticalSpacing,
     );
-    if (overlaps) continue;
+    if (overlaps && !point.isPinned) continue;
     selected.push(point);
     if (selected.length >= markerLimit) break;
   }
