@@ -11,6 +11,7 @@ interface WeatherMapCanvasProps {
   center?: [number, number] | null;
   interactive?: boolean;
   focusRequest?: number;
+  opacity?: number;
   className?: string;
 }
 
@@ -20,16 +21,20 @@ export function WeatherMapCanvas({
   center = null,
   interactive = true,
   focusRequest = 0,
+  opacity,
   className,
 }: WeatherMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const imageOverlayRef = useRef<L.ImageOverlay | null>(null);
   const tileOverlayRef = useRef<L.TileLayer | null>(null);
+  const pendingTileOverlayRef = useRef<L.TileLayer | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const [[south, west], [north, east]] = dataset.bounds;
   const centerLatitude = center?.[0] ?? null;
   const centerLongitude = center?.[1] ?? null;
+  const layerOpacity = Math.min(1, Math.max(0, opacity ?? (dataset.layer === "radar" ? 0.82 : 1)));
+  const opacityRef = useRef(layerOpacity);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -76,6 +81,7 @@ export function WeatherMapCanvas({
       mapRef.current = null;
       imageOverlayRef.current = null;
       tileOverlayRef.current = null;
+      pendingTileOverlayRef.current = null;
       markerRef.current = null;
     };
   }, [dataset.layer, dataset.renderMode, east, interactive, north, south, west]);
@@ -116,16 +122,20 @@ export function WeatherMapCanvas({
       imageOverlayRef.current = null;
       tileOverlayRef.current?.remove();
       tileOverlayRef.current = null;
+      pendingTileOverlayRef.current?.remove();
+      pendingTileOverlayRef.current = null;
       return;
     }
 
     if (frame.renderMode === "image-overlay") {
       tileOverlayRef.current?.remove();
       tileOverlayRef.current = null;
+      pendingTileOverlayRef.current?.remove();
+      pendingTileOverlayRef.current = null;
       if (!imageOverlayRef.current) {
         imageOverlayRef.current = L.imageOverlay(frame.imageUrl, leafletBounds, {
           className: "weather-radar-overlay",
-          opacity: 0.82,
+          opacity: opacityRef.current,
         }).addTo(map);
       } else {
         imageOverlayRef.current.setBounds(leafletBounds);
@@ -138,6 +148,8 @@ export function WeatherMapCanvas({
 
     imageOverlayRef.current?.remove();
     imageOverlayRef.current = null;
+    pendingTileOverlayRef.current?.remove();
+    pendingTileOverlayRef.current = null;
     const previousLayer = tileOverlayRef.current;
     const nextLayer = L.tileLayer(frame.tileUrlTemplate, {
       attribution: dataset.source.attribution ?? "",
@@ -146,18 +158,20 @@ export function WeatherMapCanvas({
       maxNativeZoom: 6,
       maxZoom: 16,
       minNativeZoom: 4,
-      opacity: previousLayer ? 0 : 1,
+      opacity: previousLayer ? 0 : opacityRef.current,
       pane: "weatherSatellite",
       subdomains: "abcd",
     });
-    tileOverlayRef.current = nextLayer;
+    pendingTileOverlayRef.current = nextLayer;
     nextLayer.on("load", () => {
-      if (tileOverlayRef.current !== nextLayer) {
+      if (pendingTileOverlayRef.current !== nextLayer) {
         nextLayer.remove();
         return;
       }
-      nextLayer.setOpacity(1);
+      nextLayer.setOpacity(opacityRef.current);
       if (previousLayer && previousLayer !== nextLayer) previousLayer.remove();
+      tileOverlayRef.current = nextLayer;
+      pendingTileOverlayRef.current = null;
       markerRef.current?.bringToFront();
     });
     nextLayer.addTo(map);
@@ -166,6 +180,13 @@ export function WeatherMapCanvas({
       nextLayer.off("load");
     };
   }, [dataset.source.attribution, east, frame, north, south, west]);
+
+  useEffect(() => {
+    opacityRef.current = layerOpacity;
+    imageOverlayRef.current?.setOpacity(layerOpacity);
+    tileOverlayRef.current?.setOpacity(layerOpacity);
+    if (!tileOverlayRef.current) pendingTileOverlayRef.current?.setOpacity(layerOpacity);
+  }, [layerOpacity]);
 
   return <div ref={containerRef} className={cn("weather-map-canvas size-full", className)} />;
 }

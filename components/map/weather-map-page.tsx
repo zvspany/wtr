@@ -2,7 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Crosshair, Info, Layers3, Map as MapIcon, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import {
+  Crosshair,
+  Info,
+  Layers3,
+  Map as MapIcon,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  SlidersHorizontal,
+} from "lucide-react";
 import { LazyWeatherMapCanvas } from "@/components/map/lazy-weather-map-canvas";
 import { Button } from "@/components/ui/button";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
@@ -74,6 +85,11 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
   const [selectedTimestamp, setSelectedTimestamp] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showLegend, setShowLegend] = useState(true);
+  const [showOpacityControl, setShowOpacityControl] = useState(false);
+  const [layerOpacity, setLayerOpacity] = useState<Record<WeatherMapLayerId, number>>({
+    radar: 82,
+    satellite: 100,
+  });
   const [focusRequest, setFocusRequest] = useState(0);
   const radarQuery = useRadar(radarProduct, layer === "radar");
   const satelliteQuery = useSatellite(satelliteProduct, layer === "satellite");
@@ -112,6 +128,7 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
   const productDefinition = layer === "radar" ? getRadarProduct(radarProduct) : getSatelliteProduct(satelliteProduct);
   const products = layer === "radar" ? RADAR_PRODUCTS : SATELLITE_PRODUCTS;
   const frameTime = formatFrameTime(frame?.timestamp, locale);
+  const opacity = layerOpacity[layer];
   const coverageMessage =
     layer === "radar" && selectedLocation?.region === "GLOBAL"
       ? t("map.coverage.global")
@@ -249,7 +266,15 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
       </div>
 
       <div className="relative h-[51dvh] min-h-[400px] max-h-[430px] overflow-hidden rounded-panel border border-border/70 bg-surface shadow-card sm:h-[62dvh] sm:min-h-[500px] sm:max-h-[720px]">
-        {data && <LazyWeatherMapCanvas dataset={data} frame={frame} center={mapCenter} focusRequest={focusRequest} />}
+        {data && (
+          <LazyWeatherMapCanvas
+            dataset={data}
+            frame={frame}
+            center={mapCenter}
+            focusRequest={focusRequest}
+            opacity={opacity / 100}
+          />
+        )}
 
         {activeQuery.isPending && !data && (
           <div className="absolute inset-0 grid place-items-center bg-surface">
@@ -291,11 +316,48 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
               type="button"
               variant="icon"
               className="size-10 bg-surface/95"
+              aria-label={showOpacityControl ? t("map.opacity.hide") : t("map.opacity.show")}
+              aria-expanded={showOpacityControl}
+              aria-controls="map-opacity-control"
+              onClick={() => setShowOpacityControl((visible) => !visible)}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="icon"
+              className="size-10 bg-surface/95"
               aria-label={showLegend ? t("map.legend.hide") : t("map.legend.show")}
               onClick={() => setShowLegend((visible) => !visible)}
             >
               <Info className="size-4" aria-hidden="true" />
             </Button>
+          </div>
+        )}
+
+        {data && showOpacityControl && (
+          <div
+            id="map-opacity-control"
+            className="absolute right-3 top-16 z-[500] w-56 rounded-card border border-border/70 bg-surface/95 p-3 shadow-card backdrop-blur-sm"
+          >
+            <div className="flex items-center justify-between gap-4 text-xs font-medium">
+              <label htmlFor="map-layer-opacity">{t("map.opacity.title")}</label>
+              <span className="tabular-nums text-muted">{opacity}%</span>
+            </div>
+            <input
+              id="map-layer-opacity"
+              type="range"
+              min={10}
+              max={100}
+              step={1}
+              value={opacity}
+              onChange={(event) => {
+                const nextOpacity = Number(event.target.value);
+                setLayerOpacity((current) => ({ ...current, [layer]: nextOpacity }));
+              }}
+              className="mt-3 w-full accent-accent"
+              aria-label={t("map.opacity.label")}
+            />
           </div>
         )}
 
@@ -310,9 +372,7 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
               }
               className={cn(
                 "bg-contain bg-center bg-no-repeat",
-                data.layer === "radar"
-                  ? "h-40 w-7 sm:h-64 sm:w-10"
-                  : "h-24 w-48 bg-white p-2 sm:h-32 sm:w-64",
+                data.layer === "radar" ? "h-40 w-7 sm:h-64 sm:w-10" : "h-24 w-48 bg-white p-2 sm:h-32 sm:w-64",
               )}
               style={{ backgroundImage: `url(${data.legendUrl})` }}
             />
