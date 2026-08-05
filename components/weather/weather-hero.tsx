@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, Droplets, Gauge, MapPin, Navigation, Umbrella, Wind } from "lucide-react";
+import { AlertTriangle, Droplets, Gauge, Heart, MapPin, Navigation, Umbrella, Wind } from "lucide-react";
 import {
   calculateFeelsLike,
   formatDateTime,
@@ -20,8 +20,10 @@ import type { SynopStation } from "@/types/imgw";
 import type { ImgwCurrentWeather } from "@/types/imgw-current";
 import { WeatherIcon } from "@/components/weather/weather-icon";
 import { WeatherEffects } from "@/components/weather/weather-effects";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { useWeatherStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 type DevWeatherEffectOverride = "rain" | "thunderstorm" | "none";
 
@@ -41,6 +43,7 @@ export function WeatherHero({
   currentForecastWeatherCode,
   locationName,
   distanceKm,
+  showFavoriteButton = false,
 }: {
   station: SynopStation;
   currentWeather?: ImgwCurrentWeather | null;
@@ -49,6 +52,7 @@ export function WeatherHero({
   currentForecastWeatherCode?: number | null;
   locationName?: string;
   distanceKm?: number | null;
+  showFavoriteButton?: boolean;
 }) {
   const { language, t } = useI18n();
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
@@ -56,7 +60,10 @@ export function WeatherHero({
   const precipitationUnit = useWeatherStore((state) => state.precipitationUnit);
   const pressureUnit = useWeatherStore((state) => state.pressureUnit);
   const distanceUnit = useWeatherStore((state) => state.distanceUnit);
+  const favorites = useWeatherStore((state) => state.favorites);
+  const toggleFavorite = useWeatherStore((state) => state.toggleFavorite);
   const [devEffectOverride, setDevEffectOverride] = useState<DevWeatherEffectOverride | null>(null);
+  const favorite = favorites.includes(station.id);
   const displayedLocationName = locationName ?? station.name;
   const lastUpdatedAt = fetchedAt ?? currentWeather?.fetchedAt ?? null;
   const hasGlobalModel = currentWeather?.coverage === "global-model";
@@ -146,40 +153,58 @@ export function WeatherHero({
     >
       <WeatherEffects precipitation10m={effectPrecipitation10m} thunderstorm={effectThunderstorm} />
       <div className="relative z-10">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5 text-sm font-medium text-muted">
-              <MapPin className="size-4" />
-              {displayedLocationName}
-            </span>
-          </div>
-          <div className="mt-2 space-y-1 text-xs text-muted">
-            <p>
-              {currentWeatherLoading
-                ? t("location.heroHybridLoading", { station: station.name })
-                : hasGlobalModel
-                  ? t("location.heroGlobalModelSource", { location: displayedLocationName })
-                  : hasFullHybridAnalysis
-                    ? t("location.heroHybridSource", { location: displayedLocationName })
-                    : hasPartialHybridAnalysis
-                      ? t("location.heroHybridPartial", { station: station.name, distance: formattedDistance })
-                      : locationName
-                        ? t("location.heroStationFallbackWithDistance", {
-                            station: station.name,
-                            distance: formattedDistance,
-                          })
-                        : t("location.heroStationFallback", { station: station.name })}
-            </p>
-            {hasFullHybridAnalysis && locationName && (
-              <p>{t("location.heroNearestStation", { station: station.name, distance: formattedDistance })}</p>
-            )}
-            {hasDistantFallback && (
-              <p className="flex items-start gap-1.5 text-warning">
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                {t("location.heroDistantFallback")}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-muted">
+                <MapPin className="size-4" />
+                {displayedLocationName}
+              </span>
+            </div>
+            <div className="mt-2 space-y-1 text-xs text-muted">
+              <p>
+                {currentWeatherLoading
+                  ? t("location.heroHybridLoading", { station: station.name })
+                  : hasGlobalModel
+                    ? t("location.heroGlobalModelSource", { location: displayedLocationName })
+                    : hasFullHybridAnalysis
+                      ? t("location.heroHybridSource", { location: displayedLocationName })
+                      : hasPartialHybridAnalysis
+                        ? t("location.heroHybridPartial", { station: station.name, distance: formattedDistance })
+                        : locationName
+                          ? t("location.heroStationFallbackWithDistance", {
+                              station: station.name,
+                              distance: formattedDistance,
+                            })
+                          : t("location.heroStationFallback", { station: station.name })}
               </p>
-            )}
+              {hasFullHybridAnalysis && locationName && (
+                <p>{t("location.heroNearestStation", { station: station.name, distance: formattedDistance })}</p>
+              )}
+              {hasDistantFallback && (
+                <p className="flex items-start gap-1.5 text-warning">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  {t("location.heroDistantFallback")}
+                </p>
+              )}
+            </div>
           </div>
+          {showFavoriteButton && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="size-10 shrink-0 p-0"
+              aria-label={
+                favorite
+                  ? t("favorites.removeStation", { name: station.name })
+                  : t("favorites.addStation", { name: station.name })
+              }
+              title={favorite ? t("favorites.remove") : t("favorites.add")}
+              onClick={() => toggleFavorite(station.id)}
+            >
+              <Heart className={cn("size-5", favorite && "fill-rose-500 text-rose-500")} />
+            </Button>
+          )}
         </div>
         <div className="mt-8 flex items-end justify-between gap-3 sm:mt-10">
           <div>

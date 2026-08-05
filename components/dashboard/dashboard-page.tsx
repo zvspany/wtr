@@ -123,6 +123,7 @@ export function DashboardPage() {
         currentForecastWeatherCode={currentForecastWeatherCode}
         locationName={activeLocation?.name}
         distanceKm={activeLocation?.distanceKm}
+        showFavoriteButton={activeRegion === "PL"}
       />
       {dashboardSectionOrder.map(renderDashboardSection)}
     </div>
