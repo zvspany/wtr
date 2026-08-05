@@ -8,6 +8,29 @@ export interface ProjectedObservationPoint {
   isPrimary: boolean;
 }
 
+interface TemperatureObservationPoint {
+  id: string;
+  temperature: number | null;
+}
+
+export function getTemperatureExtremeIds(points: TemperatureObservationPoint[]) {
+  const measuredPoints = points.filter(
+    (point): point is TemperatureObservationPoint & { temperature: number } => point.temperature !== null,
+  );
+  if (measuredPoints.length < 2) return { coldestId: null, hottestId: null };
+
+  const coldest = measuredPoints.reduce((current, point) =>
+    point.temperature < current.temperature ? point : current,
+  );
+  const hottest = measuredPoints.reduce((current, point) =>
+    point.temperature > current.temperature ? point : current,
+  );
+
+  return coldest.temperature === hottest.temperature
+    ? { coldestId: null, hottestId: null }
+    : { coldestId: coldest.id, hottestId: hottest.id };
+}
+
 function getMarkerLimit(viewportWidth: number, zoom: number) {
   const mobile = viewportWidth < 640;
   if (zoom <= 6) return mobile ? 10 : 20;

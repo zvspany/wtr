@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { selectCurrentObservationPoints } from "@/lib/weather-map-observations";
+import { getTemperatureExtremeIds, selectCurrentObservationPoints } from "@/lib/weather-map-observations";
 
 describe("current observation marker selection", () => {
   it("keeps the primary point and removes colliding labels", () => {
@@ -29,5 +29,22 @@ describe("current observation marker selection", () => {
     const selected = selectCurrentObservationPoints(points, 390, 6, "wind");
 
     expect(selected.length).toBeLessThanOrEqual(10);
+  });
+
+  it("identifies the coldest and hottest visible temperature markers", () => {
+    expect(
+      getTemperatureExtremeIds([
+        { id: "middle", temperature: 18 },
+        { id: "coldest", temperature: 12 },
+        { id: "hottest", temperature: 25 },
+      ]),
+    ).toEqual({ coldestId: "coldest", hottestId: "hottest" });
+
+    expect(
+      getTemperatureExtremeIds([
+        { id: "first", temperature: 18 },
+        { id: "second", temperature: 18 },
+      ]),
+    ).toEqual({ coldestId: null, hottestId: null });
   });
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import L from "leaflet";
-import { selectCurrentObservationPoints } from "@/lib/weather-map-observations";
+import { getTemperatureExtremeIds, selectCurrentObservationPoints } from "@/lib/weather-map-observations";
 import { cn } from "@/lib/utils";
 import { formatTemperature, formatWindSpeed } from "@/lib/weather-utils";
 import type { Language } from "@/lib/i18n";
@@ -34,21 +34,21 @@ function createObservationIcon(
   temperatureUnit: TemperatureUnit,
   windSpeedUnit: WindSpeedUnit,
   isPrimary: boolean,
+  temperatureExtreme: "coldest" | "hottest" | null,
 ) {
   const root = document.createElement("div");
   const value =
     product === "temperature"
       ? formatTemperature(observation.temperature, language, temperatureUnit)
       : formatWindSpeed(observation.windSpeed, language, windSpeedUnit);
-  const emphasized =
-    product === "temperature"
-      ? (observation.temperature ?? Number.NEGATIVE_INFINITY) >= 30
-      : (observation.windSpeed ?? 0) >= 10;
+  const emphasized = product === "wind" && (observation.windSpeed ?? 0) >= 10;
   root.className = cn(
     "weather-observation-marker",
     product === "temperature" ? "weather-observation-marker--temperature" : "weather-observation-marker--wind",
     emphasized && "weather-observation-marker--emphasized",
     isPrimary && "weather-observation-marker--primary",
+    temperatureExtreme === "coldest" && "weather-observation-marker--coldest",
+    temperatureExtreme === "hottest" && "weather-observation-marker--hottest",
   );
   root.title = `${observation.name}: ${value}`;
 
@@ -294,6 +294,10 @@ export function WeatherMapCanvas({
         ];
       });
       const visibleObservations = selectCurrentObservationPoints(projected, viewport.x, map.getZoom(), dataset.product);
+      const { coldestId, hottestId } =
+        dataset.product === "temperature"
+          ? getTemperatureExtremeIds(visibleObservations)
+          : { coldestId: null, hottestId: null };
 
       layer.clearLayers();
       for (const observation of visibleObservations) {
@@ -313,6 +317,7 @@ export function WeatherMapCanvas({
             temperatureUnit,
             windSpeedUnit,
             observation.isPrimary,
+            observation.id === coldestId ? "coldest" : observation.id === hottestId ? "hottest" : null,
           ),
           keyboard: false,
           opacity: opacityRef.current,
