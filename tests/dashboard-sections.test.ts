@@ -12,6 +12,7 @@ describe("dashboard sections", () => {
       "forecast",
       "weatherBrief",
       "warnings",
+      "radarMap",
       "favorites",
       "featuredStations",
     ]);
@@ -25,6 +26,7 @@ describe("dashboard sections", () => {
     expect(normalizeDashboardSectionVisibility({ weatherBrief: false })).toEqual({
       warnings: true,
       weatherBrief: false,
+      radarMap: true,
       forecast: true,
       favorites: true,
       featuredStations: false,

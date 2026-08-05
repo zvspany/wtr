@@ -8,6 +8,7 @@ export const QUERY_GC_TIME = 60 * 60 * 1000;
 
 export const NAV_ITEMS = [
   { href: "/", labelKey: "nav.weather" },
+  { href: "/map", labelKey: "nav.map" },
   { href: "/warnings", labelKey: "nav.warnings" },
   { href: "/hydro", labelKey: "nav.hydro" },
   { href: "/settings", labelKey: "nav.settings" },

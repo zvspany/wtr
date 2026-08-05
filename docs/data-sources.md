@@ -15,10 +15,22 @@
 | Ostrzeżenia hydrologiczne     | `https://danepubliczne.imgw.pl/api/data/warningshydro` |
 | Dane meteorologiczne          | `https://danepubliczne.imgw.pl/api/data/meteo/`        |
 | Lista produktów               | `https://danepubliczne.imgw.pl/api/data/product`       |
+| Lista obrazów radaru          | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
 
 IMGW jest traktowane jako źródło bieżących pomiarów, hydro i ostrzeżeń. Prognoza modelowa jest w interfejsie rozdzielona od pomiarów.
 
 IMGW jest używane tylko dla lokalizacji w Polsce. Dla lokalizacji globalnych oficjalne ostrzeżenia IMGW, dane hydrologiczne IMGW, TERYT i powiatowe filtrowanie ostrzeżeń są niedostępne.
+
+### Radar IMGW
+
+Widok `/map` korzysta z obrazów radarowych udostępnianych przez publiczny frontend `meteo.imgw.pl`. Aplikacja obsługuje dwa produkty w jednej warstwie `Radar`:
+
+- `SRI` - szacowane natężenie opadu przy powierzchni w `mm/h`, domyślny produkt dla użytkownika,
+- `CMAX` - maksymalna odbiciowość radarowa w całej kolumnie atmosfery w `dBZ`.
+
+CMAX nie jest bezpośrednim pomiarem natężenia deszczu przy powierzchni i nie jest prezentowany jako synonim SRI. Route handler `/api/map/radar` waliduje produkt, normalizuje listę klatek oraz wymusza HTTPS dla allowlistowanych hostów obrazów IMGW. Same obrazy są pobierane przez przeglądarkę bezpośrednio z IMGW, aby serwer aplikacji nie pośredniczył w transferze dużych plików.
+
+Mapa bazowa korzysta z kafli OpenStreetMap i pokazuje wymaganą atrybucję. Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę publicznego serwera kafli albo skonfigurować dedykowanego dostawcę.
 
 ## Open-Meteo
 
@@ -60,16 +72,18 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 | Modelowe warunki bieżące Open-Meteo | 120 sekund, `stale-while-revalidate=300`   |
 | Prognoza modelowa                   | 900 sekund, `stale-while-revalidate=1800`  |
 | Proxy IMGW `danepubliczne.imgw.pl`  | 300 sekund, `stale-while-revalidate=600`   |
+| Lista klatek radaru IMGW            | 60 sekund, `stale-while-revalidate=300`    |
 | Wyszukiwanie miejscowości           | 24 godziny, `stale-while-revalidate=7 dni` |
 | Reverse geocoding                   | 24 godziny, `stale-while-revalidate=7 dni` |
 
 Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
 
-Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather` i `/api/forecast`, aby ostatnio pobrane dane były dostępne przy problemach z siecią.
+Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast` i `/api/map/radar`, aby ostatnio pobrane metadane były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
 
 ## Ograniczenia Źródeł
 
 - Endpoint IMGW Hybrid jest częścią publicznego frontendu `meteo.imgw.pl`, ale nie jest opisany w stabilnej dokumentacji `danepubliczne.imgw.pl`.
+- Endpoint listy obrazów radaru także jest częścią publicznego frontendu `meteo.imgw.pl`, a nie stabilnie wersjonowanej dokumentacji API.
 - Publiczny endpoint synoptyczny IMGW zwraca najnowszy pomiar, a nie historię odczytów.
 - IMGW ALARO zwykle dostarcza krótszy horyzont godzinowy niż 7 dni; Open-Meteo uzupełnia dalszy zakres.
 - `wtr.` nie generuje fikcyjnych danych pogodowych.

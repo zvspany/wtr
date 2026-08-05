@@ -10,6 +10,7 @@ Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki 
 - Prognoza modelowa 7 dni: IMGW ALARO dla Polski oraz Open-Meteo jako globalny provider i fallback.
 - Globalne wyszukiwanie miejscowości oraz opcjonalny wybór lokalizacji GPS.
 - Ostrzeżenia IMGW dla Polski z filtrowaniem meteo po powiecie TERYT, gdy lokalizacja go dostarcza.
+- Interaktywna mapa radaru IMGW z produktami SRI i CMAX, legendą oraz animowaną osią czasu.
 - Powiadomienia Web Push o nowych ostrzeżeniach, porannym briefie dnia i wieczornym briefie na jutro.
 - Widoki dashboardu, prognozy szczegółowej dnia, ostrzeżeń, hydro, stacji i ustawień.
 - PWA z manifestem, własnym service workerem i podstawowym fallbackiem offline.
@@ -23,6 +24,7 @@ Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki 
 - Zustand
 - Framer Motion
 - Recharts
+- Leaflet
 - Lucide React
 - `web-push`
 - SQLite przez `better-sqlite3` dla trwałego magazynu subskrypcji Web Push

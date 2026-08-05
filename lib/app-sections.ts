@@ -2,6 +2,13 @@ import type { TranslationKey } from "@/lib/i18n";
 
 export const APP_SECTION_SETTINGS = [
   {
+    id: "map",
+    href: "/map",
+    titleKey: "settings.appSections.map.title",
+    descriptionKey: "settings.appSections.map.description",
+    defaultVisible: true,
+  },
+  {
     id: "warnings",
     href: "/warnings",
     titleKey: "settings.appSections.warnings.title",

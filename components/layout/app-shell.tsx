@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
-import { CloudSun, Droplets, RefreshCw, ServerOff, Settings, TriangleAlert, WifiOff } from "lucide-react";
+import { CloudSun, Droplets, Map, RefreshCw, ServerOff, Settings, TriangleAlert, WifiOff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { isAppNavItemVisible } from "@/lib/app-sections";
+import { isAppNavItemVisible, normalizeAppSectionVisibility } from "@/lib/app-sections";
 import { NAV_ITEMS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { InstallPWAButton } from "@/components/ui/install-pwa-button";
@@ -15,6 +15,7 @@ import { useWeatherStore } from "@/lib/store";
 
 const iconsByHref: Record<string, LucideIcon> = {
   "/": CloudSun,
+  "/map": Map,
   "/warnings": TriangleAlert,
   "/hydro": Droplets,
   "/settings": Settings,
@@ -23,7 +24,7 @@ const iconsByHref: Record<string, LucideIcon> = {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { t } = useI18n();
-  const appSections = useWeatherStore((state) => state.appSections);
+  const appSections = normalizeAppSectionVisibility(useWeatherStore((state) => state.appSections));
   const visibleNavItems = NAV_ITEMS.filter((item) => isAppNavItemVisible(item.href, appSections));
   const { status, isUnverified } = useConnectionStatus();
   const connectionBanner =

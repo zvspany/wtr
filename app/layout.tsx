@@ -4,6 +4,7 @@ import Script from "next/script";
 import { AppShell } from "@/components/layout/app-shell";
 import { Providers } from "@/components/layout/providers";
 import { APP_THEME_COLORS } from "@/lib/theme";
+import "leaflet/dist/leaflet.css";
 import "@/app/globals.css";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });

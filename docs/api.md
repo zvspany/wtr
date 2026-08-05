@@ -11,6 +11,7 @@ Wszystkie zewnętrzne źródła danych są wywoływane przez route handlery Next
 | `GET`  | `/api/current-weather?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}` | Zwraca znormalizowane bieżące warunki. Dla `PL` używa IMGW Hybrid, dla `GLOBAL` modelowych warunków Open-Meteo.                                                                                                                         |
 | `GET`  | `/api/forecast?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`        | Zwraca 7-dniową prognozę modelową dla współrzędnych. Dla `PL` łączy IMGW ALARO z Open-Meteo, dla `GLOBAL` używa Open-Meteo. Niepoprawne współrzędne zwracają `400`, awaria źródła `502`.                                                |
 | `GET`  | `/api/imgw-current?latitude={lat}&longitude={lon}`                        | Pobiera surową lokalną analizę IMGW Hybrid dla współrzędnych. Niepoprawne współrzędne zwracają `400`, awaria źródła `502`.                                                                                                              |
+| `GET`  | `/api/map/radar?product={sri\|cmax}`                                      | Zwraca znormalizowaną listę obrazów radaru IMGW, interwał, granice nakładki, legendę i metadane źródła. Nieobsługiwany produkt zwraca `400`, a awaria IMGW `502`.                                                                       |
 | `GET`  | `/api/imgw/{path}`                                                        | Proxy allowlistowanych endpointów IMGW `danepubliczne.imgw.pl`. Obsługuje kolekcje `synop`, `hydro`, `meteo`, `warningsmeteo`, `warningshydro`, `product` oraz szczegół `synop/id/{id}`. Nieobsługiwana ścieżka zwraca `404`.           |
 | `GET`  | `/api/locations/search?query={query}&language={pl\|en}`                   | Wyszukuje miejscowości globalnie przez Open-Meteo Geocoding. Wyniki zawierają `countryCode`, `admin1`, `admin2`, `timezone` i region `PL` albo `GLOBAL`. Zapytania krótsze niż 2 znaki albo dłuższe niż 80 znaków zwracają pustą listę. |
 | `GET`  | `/api/locations/reverse?latitude={lat}&longitude={lon}&language={pl\|en}` | Ustala nazwę miejsca dla pozycji GPS przez Nominatim / OpenStreetMap. Współrzędne są zaokrąglane do trzech miejsc po przecinku.                                                                                                         |
@@ -57,6 +58,7 @@ Jeśli `NOTIFICATIONS_CRON_SECRET` nie jest ustawiony, endpointy harmonogramu s�
 | `/api/current-weather`   | `s-maxage=120`, `stale-while-revalidate=300`      |
 | `/api/imgw-current`      | `s-maxage=120`, `stale-while-revalidate=300`      |
 | `/api/imgw/{path}`       | `s-maxage=300`, `stale-while-revalidate=600`      |
+| `/api/map/radar`         | `s-maxage=60`, `stale-while-revalidate=300`       |
 | `/api/locations/search`  | `s-maxage=86400`, `stale-while-revalidate=604800` |
 | `/api/locations/reverse` | `s-maxage=86400`, `stale-while-revalidate=604800` |
 

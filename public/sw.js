@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v7";
+const CACHE_VERSION = "v8";
 const CACHE_PREFIX = "wtr-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -7,6 +7,7 @@ const ACTIVE_CACHES = new Set([SHELL_CACHE, RUNTIME_CACHE, API_CACHE]);
 
 const SHELL = [
   "/",
+  "/map",
   "/warnings",
   "/hydro",
   "/settings",
@@ -34,7 +35,8 @@ function isWeatherApiRequest(url) {
     url.pathname.startsWith("/api/imgw/") ||
     url.pathname === "/api/imgw-current" ||
     url.pathname === "/api/current-weather" ||
-    url.pathname === "/api/forecast"
+    url.pathname === "/api/forecast" ||
+    url.pathname === "/api/map/radar"
   );
 }
 

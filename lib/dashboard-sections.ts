@@ -14,6 +14,12 @@ export const DASHBOARD_SECTION_SETTINGS = [
     defaultVisible: true,
   },
   {
+    id: "radarMap",
+    titleKey: "settings.dashboardSections.radarMap.title",
+    descriptionKey: "settings.dashboardSections.radarMap.description",
+    defaultVisible: true,
+  },
+  {
     id: "forecast",
     titleKey: "settings.dashboardSections.forecast.title",
     descriptionKey: "settings.dashboardSections.forecast.description",

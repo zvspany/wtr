@@ -28,7 +28,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { NotificationDiagnosticsPanel } from "@/components/settings/notification-diagnostics";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
-import { APP_SECTION_SETTINGS } from "@/lib/app-sections";
+import { APP_SECTION_SETTINGS, normalizeAppSectionVisibility } from "@/lib/app-sections";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
 import {
   DASHBOARD_SECTION_SETTINGS,
@@ -239,7 +239,7 @@ export function SettingsPage() {
   const distanceUnit = useWeatherStore((state) => state.distanceUnit);
   const dashboardSections = normalizeDashboardSectionVisibility(useWeatherStore((state) => state.dashboardSections));
   const dashboardSectionOrder = normalizeDashboardSectionOrder(useWeatherStore((state) => state.dashboardSectionOrder));
-  const appSections = useWeatherStore((state) => state.appSections);
+  const appSections = normalizeAppSectionVisibility(useWeatherStore((state) => state.appSections));
   const setNotificationsEnabled = useWeatherStore((state) => state.setWarningNotificationsEnabled);
   const setMorningBriefEnabled = useWeatherStore((state) => state.setMorningBriefNotificationsEnabled);
   const setTomorrowBriefEnabled = useWeatherStore((state) => state.setTomorrowBriefNotificationsEnabled);

@@ -18,6 +18,7 @@ import { getUpcomingHourlyForecast } from "@/lib/forecast-utils";
 import { locateSynopStations } from "@/lib/location-utils";
 import { DashboardWarnings } from "@/components/warnings/dashboard-warnings";
 import { WeatherBriefCard } from "@/components/dashboard/weather-brief-card";
+import { RadarMapCard } from "@/components/dashboard/radar-map-card";
 import type { SynopStation } from "@/types/imgw";
 import {
   normalizeDashboardSectionOrder,
@@ -101,6 +102,10 @@ export function DashboardPage() {
           region={activeRegion}
           locationName={forecastLocationName ?? selectedStation.name}
         />
+      );
+    if (sectionId === "radarMap")
+      return (
+        <RadarMapCard key={sectionId} latitude={forecastLatitude} longitude={forecastLongitude} region={activeRegion} />
       );
     if (sectionId === "favorites") return <FavoritesSection key={sectionId} stations={stations} />;
     if (sectionId === "featuredStations") return <FeaturedStationsSection key={sectionId} stations={stations} />;
