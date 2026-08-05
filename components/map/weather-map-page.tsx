@@ -40,6 +40,7 @@ import {
   getLightningProduct,
   getRadarProduct,
   getSatelliteProduct,
+  getTimelineNowPosition,
   getWarningMapProduct,
   isCurrentObservationProduct,
   isLightningProduct,
@@ -175,6 +176,7 @@ export function WeatherMapPage({
   const [selectedWarningAreaId, setSelectedWarningAreaId] = useState<string | null>(null);
   const [selectedWarningReferenceTime, setSelectedWarningReferenceTime] = useState(0);
   const [selectedTimestamp, setSelectedTimestamp] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showLegend, setShowLegend] = useState(true);
   const [showMapInfo, setShowMapInfo] = useState(false);
@@ -326,6 +328,7 @@ export function WeatherMapPage({
               ? WARNING_MAP_PRODUCTS
               : LIGHTNING_PRODUCTS;
   const frameTime = formatFrameTime(frame?.timestamp, locale);
+  const nowPosition = currentTime === null ? null : getTimelineNowPosition(frames, currentTime);
   const latestMeasurementTime =
     data?.layer === "current" ? formatFrameTime(data.latestMeasuredAt ?? undefined, locale) : null;
   const opacity = layerOpacity[layer];
@@ -397,6 +400,20 @@ export function WeatherMapPage({
   useEffect(() => {
     activeLayerTabRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }, [layer]);
+
+  useEffect(() => {
+    const updateCurrentTime = () => setCurrentTime(Date.now());
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") updateCurrentTime();
+    };
+    updateCurrentTime();
+    const timer = window.setInterval(updateCurrentTime, 60_000);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isPlaying || frames.length < 2) return;
@@ -975,18 +992,34 @@ export function WeatherMapPage({
                   >
                     <SkipBack className="size-4" aria-hidden="true" />
                   </Button>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(0, frames.length - 1)}
-                    value={selectedFrameIndex}
-                    onChange={(event) => {
-                      setIsPlaying(false);
-                      selectFrame(Number(event.target.value));
-                    }}
-                    className="min-w-0 flex-1 accent-accent"
-                    aria-label={t("map.timeline.label")}
-                  />
+                  <div className="relative min-w-0 flex-1 pt-4">
+                    {nowPosition !== null && (
+                      <div
+                        className="pointer-events-none absolute top-0 z-10"
+                        style={{ left: `calc(0.5rem + (100% - 1rem) * ${nowPosition / 100})` }}
+                      >
+                        <span className="absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap text-[0.6rem] font-semibold leading-none text-foreground">
+                          {t("map.timeline.now")}
+                        </span>
+                        <span
+                          className="absolute left-1/2 top-3 h-3 w-px -translate-x-1/2 bg-foreground/70"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    )}
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(0, frames.length - 1)}
+                      value={selectedFrameIndex}
+                      onChange={(event) => {
+                        setIsPlaying(false);
+                        selectFrame(Number(event.target.value));
+                      }}
+                      className="block w-full accent-accent"
+                      aria-label={t("map.timeline.label")}
+                    />
+                  </div>
                   <Button
                     type="button"
                     variant="icon"

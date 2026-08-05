@@ -10,6 +10,7 @@ import type {
   SatelliteDataset,
   SatelliteProductId,
   WeatherMapBounds,
+  WeatherMapFrame,
   WeatherMapImageFrame,
   WeatherMapLayerId,
   WeatherMapProductId,
@@ -212,6 +213,14 @@ export const WEATHER_MAP_LAYERS = [
 
 export function isWeatherMapLayer(value: unknown): value is WeatherMapLayerId {
   return WEATHER_MAP_LAYERS.some((layer) => layer.id === value);
+}
+
+export function getTimelineNowPosition(frames: WeatherMapFrame[], now: number) {
+  if (frames.length < 2 || !Number.isFinite(now)) return null;
+  const start = Date.parse(frames[0].timestamp);
+  const end = Date.parse(frames[frames.length - 1].timestamp);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || now < start || now > end) return null;
+  return ((now - start) / (end - start)) * 100;
 }
 
 export function isRadarProduct(value: unknown): value is RadarProductId {

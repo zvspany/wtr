@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createCurrentObservationDataset,
   CURRENT_OBSERVATION_BOUNDS,
+  getTimelineNowPosition,
   isCurrentObservationProduct,
   isLightningProduct,
   isRadarProduct,
@@ -22,6 +23,7 @@ import {
   resolveTemperatureModel,
   TEMPERATURE_MODEL_CONFIG,
 } from "@/lib/weather-map-temperature";
+import type { WeatherMapFrame } from "@/types/weather-map";
 
 describe("weather map radar data", () => {
   it("accepts only supported radar products", () => {
@@ -57,6 +59,18 @@ describe("weather map radar data", () => {
     expect(resolveTemperatureModel("auto", 48.2, 5)).toBe("alaro4k0");
     expect(resolveTemperatureModel("auto", 51.5, -0.1)).toBe("gfs0d25");
     expect(resolveTemperatureModel("gfs0d25", 52.23, 21.01)).toBe("gfs0d25");
+  });
+
+  it("positions the current time within the available map timeline", () => {
+    const frames = [
+      { timestamp: "2026-08-05T10:00:00.000Z" },
+      { timestamp: "2026-08-05T11:00:00.000Z" },
+      { timestamp: "2026-08-05T12:00:00.000Z" },
+    ] as WeatherMapFrame[];
+
+    expect(getTimelineNowPosition(frames, Date.parse("2026-08-05T10:30:00.000Z"))).toBe(25);
+    expect(getTimelineNowPosition(frames, Date.parse("2026-08-05T12:30:00.000Z"))).toBeNull();
+    expect(getTimelineNowPosition(frames.slice(0, 1), Date.parse("2026-08-05T10:00:00.000Z"))).toBeNull();
   });
 
   it("extracts forecast temperature tile frames for the resolved model", () => {
