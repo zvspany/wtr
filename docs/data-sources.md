@@ -82,6 +82,12 @@ Warstwa `Ostrzeżenia` łączy komunikaty z publicznych endpointów `warningsmet
 
 Filtry `Moje woj.` korzystają z województwa zapisanej lokalizacji. Pozostałe filtry działają na rodzaju zjawiska albo stopniu ostrzeżenia. Kliknięcie obszaru pokazuje wszystkie aktualne i nadchodzące komunikaty przypisane do tej geometrii, z zachowaniem najwyższego aktywnego stopnia jako koloru obszaru.
 
+### Granice administracyjne mapy
+
+Nakładka granic korzysta bezpośrednio z globalnych kafli wektorowych OpenStreetMap Shortbread. Renderer odczytuje liniowe obiekty `boundaries`: `admin_level=2` jako granice państw oraz `admin_level=4` jako województwa, stany i inne regiony pierwszego poziomu. Regiony są dorysowywane od skali kontynentalnej/krajowej, a przy większym oddaleniu pozostają czytelne granice państw.
+
+Nakładka stosuje pojedyncze linie bez obwódki i poświaty. Jest renderowana wyłącznie nad kryjącymi zobrazowaniami temperatury, radaru i satelity oraz pozostaje niezależna od suwaka pokrycia. Warstwy przezroczyste, takie jak PERUN, korzystają z granic widocznych już na mapie bazowej, dzięki czemu nie powstają podwójne ani świecące kontury. Atrybucja OpenStreetMap pozostaje widoczna na mapie.
+
 ## Open-Meteo
 
 Open-Meteo Forecast API (`https://api.open-meteo.com/v1/forecast`) dostarcza pełny 7-dniowy horyzont prognozy, prawdopodobieństwo opadu i fallback, jeśli IMGW ALARO nie odpowiada. Poza Polską dostarcza także modelowe warunki bieżące dla dashboardu.
@@ -134,7 +140,7 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 
 Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
 
-Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki temperatury, satelitarne i PERUN nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
+Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki temperatury, satelitarne, PERUN i granic Shortbread nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
 
 ## Ograniczenia Źródeł
 

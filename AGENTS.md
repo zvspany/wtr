@@ -67,6 +67,7 @@ Testy jednostkowe uruchamia `npm run test` przez Vitest, a `npm run test:watch` 
 - Ulubione stacje SYNOP zapisuj jako identyfikatory stacji, a ulubione miejscowości jako pełne `SelectedLocation`; wybór kafelka miejscowości ma przywracać jej współrzędne i region, nie tylko najbliższą stację IMGW.
 - Zachowuj mobile-first UI, dostępność klawiatury, `aria-label`, focus states oraz spokojny styl glassmorphism.
 - Pełnoekranowe warstwy interaktywne zamykaj przyciskiem i klawiszem `Escape`, blokuj przewijanie tła oraz przywracaj fokus po zamknięciu.
+- Mapa renderuje globalne granice państw (`admin_level=2`) i regionów pierwszego poziomu (`admin_level=4`) z kafli wektorowych OpenStreetMap Shortbread w osobnym nieinteraktywnym pane nad kryjącymi zobrazowaniami pogodowymi. Używaj pojedynczych linii bez obwódki i poświaty; suwak pokrycia nie może zmieniać ich widoczności. Nie dodawaj tej nakładki do przezroczystych warstw punktowych, takich jak PERUN.
 - Nie edytuj ręcznie `next-env.d.ts`; plik jest generowany przez Next.js.
 
 Obsługa błędów:

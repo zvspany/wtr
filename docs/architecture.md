@@ -81,6 +81,8 @@ Współdzielony renderer rozróżnia tryby `markers`, `image-overlay`, `tile` i 
 
 Na ekranach mobilnych `/map` korzysta z immersyjnego wariantu `AppShell`: mapa wypełnia przestrzeń między obszarami bezpiecznymi systemu i dolną nawigacją, a wybór warstwy, produktu, czasu oraz legendy działa jako nakładka. Na desktopie pozostaje standardowy nagłówek strony i panel kontrolek nad mapą.
 
+Globalne granice państw i regionów pierwszego poziomu są pobierane jako kafle wektorowe OpenStreetMap Shortbread i rysowane lokalnie przez nieinteraktywną warstwę Leaflet. Nakładka znajduje się nad kryjącymi zobrazowaniami temperatury, radaru i satelity, a jej pojedyncze linie pozostają niezależne od ustawienia pokrycia. Dla przezroczystego PERUN i warstw punktowych dodatkowa nakładka nie jest tworzona.
+
 ## Zasady Integracji
 
 - Dane zewnętrzne przechodzą przez route handlery Next.js.

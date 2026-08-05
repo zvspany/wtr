@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { AdministrativeBoundaryLayer } from "@/components/map/administrative-boundary-layer";
+import { needsAdministrativeBoundaryOverlay } from "@/lib/weather-map-boundaries";
 import { getTemperatureExtremeIds, selectCurrentObservationPoints } from "@/lib/weather-map-observations";
 import { fetchTemperaturePoint } from "@/lib/weather-map-api";
 import { cn } from "@/lib/utils";
@@ -137,6 +139,7 @@ export function WeatherMapCanvas({
   const pendingTileOverlayRef = useRef<L.TileLayer | null>(null);
   const observationLayerRef = useRef<L.LayerGroup | null>(null);
   const warningLayerRef = useRef<L.GeoJSON | null>(null);
+  const administrativeBoundaryLayerRef = useRef<AdministrativeBoundaryLayer | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const temperaturePointMarkerRef = useRef<L.CircleMarker | null>(null);
   const temperaturePopupRef = useRef<L.Popup | null>(null);
@@ -173,6 +176,10 @@ export function WeatherMapCanvas({
     const warningPane = map.createPane("weatherWarnings");
     warningPane.classList.add("weather-warning-pane");
     warningPane.style.zIndex = "400";
+    const administrativeBoundaryPane = map.createPane("weatherAdministrativeBoundaries");
+    administrativeBoundaryPane.classList.add("weather-administrative-boundary-pane");
+    administrativeBoundaryPane.style.zIndex = "430";
+    administrativeBoundaryPane.style.pointerEvents = "none";
     map.fitBounds(
       [
         [south, west],
@@ -201,6 +208,7 @@ export function WeatherMapCanvas({
       pendingTileOverlayRef.current = null;
       observationLayerRef.current = null;
       warningLayerRef.current = null;
+      administrativeBoundaryLayerRef.current = null;
       markerRef.current = null;
       temperaturePointMarkerRef.current = null;
       temperaturePopupRef.current = null;
@@ -224,6 +232,7 @@ export function WeatherMapCanvas({
           color: "hsl(var(--surface-raised))",
           fillColor: "hsl(var(--accent))",
           fillOpacity: 1,
+          pane: "weatherObservations",
         }).addTo(map);
       } else {
         markerRef.current.setLatLng(location);
@@ -570,6 +579,19 @@ export function WeatherMapCanvas({
       if (warningLayerRef.current === layer) warningLayerRef.current = null;
     };
   }, [dataset, getWarningAreaDetailsLabel, onWarningAreaSelect, selectedWarningAreaId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !needsAdministrativeBoundaryOverlay(dataset.layer)) return;
+    const layer = new AdministrativeBoundaryLayer(dataset.layer).addTo(map);
+    administrativeBoundaryLayerRef.current = layer;
+    markerRef.current?.bringToFront();
+
+    return () => {
+      layer.remove();
+      if (administrativeBoundaryLayerRef.current === layer) administrativeBoundaryLayerRef.current = null;
+    };
+  }, [dataset.layer]);
 
   useEffect(() => {
     opacityRef.current = layerOpacity;

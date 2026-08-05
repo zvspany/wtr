@@ -23,6 +23,7 @@ import {
   resolveTemperatureModel,
   TEMPERATURE_MODEL_CONFIG,
 } from "@/lib/weather-map-temperature";
+import { getAdministrativeBoundaryStyle, needsAdministrativeBoundaryOverlay } from "@/lib/weather-map-boundaries";
 import type { WeatherMapFrame } from "@/types/weather-map";
 
 describe("weather map radar data", () => {
@@ -71,6 +72,21 @@ describe("weather map radar data", () => {
     expect(getTimelineNowPosition(frames, Date.parse("2026-08-05T10:30:00.000Z"))).toBe(25);
     expect(getTimelineNowPosition(frames, Date.parse("2026-08-05T12:30:00.000Z"))).toBeNull();
     expect(getTimelineNowPosition(frames.slice(0, 1), Date.parse("2026-08-05T10:00:00.000Z"))).toBeNull();
+  });
+
+  it("styles global country and first-level region boundaries without a glow layer", () => {
+    expect(needsAdministrativeBoundaryOverlay("temperature")).toBe(true);
+    expect(needsAdministrativeBoundaryOverlay("satellite")).toBe(true);
+    expect(needsAdministrativeBoundaryOverlay("lightning")).toBe(false);
+    expect(getAdministrativeBoundaryStyle(2, "satellite")).toEqual({
+      color: "rgba(248, 250, 252, 0.88)",
+      width: 1.45,
+    });
+    expect(getAdministrativeBoundaryStyle("4", "temperature")).toEqual({
+      color: "rgba(17, 24, 39, 0.48)",
+      width: 0.85,
+    });
+    expect(getAdministrativeBoundaryStyle(6, "radar")).toBeNull();
   });
 
   it("extracts forecast temperature tile frames for the resolved model", () => {
