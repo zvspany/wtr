@@ -1,8 +1,14 @@
 import { createResourceSnapshot, getOldestFetchedAt } from "@/lib/data-freshness";
-import { normalizeHydroStation, normalizeSynopStation, normalizeWarning } from "@/lib/weather-utils";
+import {
+  normalizeHydroStation,
+  normalizeMeteoObservation,
+  normalizeSynopStation,
+  normalizeWarning,
+} from "@/lib/weather-utils";
 import type { ResourceSnapshot } from "@/types/data-freshness";
 import type {
   HydroStation,
+  MeteoObservation,
   MeteoStationPosition,
   RawHydroStation,
   RawMeteoStation,
@@ -46,14 +52,19 @@ export async function fetchHydroStations(signal?: AbortSignal): Promise<Resource
   };
 }
 
-export async function fetchMeteoStationPositions(signal?: AbortSignal): Promise<MeteoStationPosition[]> {
+export async function fetchMeteoObservations(signal?: AbortSignal): Promise<MeteoObservation[]> {
   const rows = await getJson<RawMeteoStation[]>("meteo", signal);
-  return rows.flatMap((row) => {
-    const latitude = Number(row.lat);
-    const longitude = Number(row.lon);
-    if (!row.nazwa_stacji?.trim() || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
-    return [{ name: row.nazwa_stacji, latitude, longitude }];
-  });
+  return rows
+    .map(normalizeMeteoObservation)
+    .filter((observation): observation is MeteoObservation => observation !== null);
+}
+
+export async function fetchMeteoStationPositions(signal?: AbortSignal): Promise<MeteoStationPosition[]> {
+  return (await fetchMeteoObservations(signal)).map(({ name, latitude, longitude }) => ({
+    name,
+    latitude,
+    longitude,
+  }));
 }
 
 async function fetchWarningsByKind(

@@ -1,11 +1,18 @@
-export type WeatherMapLayerId = "radar" | "satellite" | "lightning";
+import type { MeteoObservation } from "@/types/imgw";
 
-export type WeatherMapRenderMode = "image-overlay" | "tile" | "geojson";
+export type WeatherMapLayerId = "current" | "radar" | "satellite" | "lightning";
 
+export type WeatherMapRenderMode = "image-overlay" | "tile" | "markers" | "geojson";
+
+export type CurrentObservationProductId = "temperature" | "wind";
 export type RadarProductId = "sri" | "cmax";
 export type SatelliteProductId = "clouds" | "color" | "microphysics" | "water-vapor";
 export type LightningProductId = "perun";
-export type WeatherMapProductId = RadarProductId | SatelliteProductId | LightningProductId;
+export type WeatherMapProductId =
+  | CurrentObservationProductId
+  | RadarProductId
+  | SatelliteProductId
+  | LightningProductId;
 
 export type WeatherMapBounds = [[number, number], [number, number]];
 
@@ -80,4 +87,18 @@ export interface LightningDataset {
   source: WeatherMapSource;
 }
 
-export type WeatherMapDataset = RadarDataset | SatelliteDataset | LightningDataset;
+export interface CurrentObservationDataset {
+  layer: "current";
+  product: CurrentObservationProductId;
+  renderMode: "markers";
+  intervalMinutes: number;
+  unit: null;
+  bounds: WeatherMapBounds;
+  frames: [];
+  observations: MeteoObservation[];
+  latestMeasuredAt: string | null;
+  legendUrl: null;
+  source: WeatherMapSource;
+}
+
+export type WeatherMapDataset = RadarDataset | SatelliteDataset | LightningDataset | CurrentObservationDataset;

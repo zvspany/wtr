@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  createCurrentObservationDataset,
+  CURRENT_OBSERVATION_BOUNDS,
+  isCurrentObservationProduct,
   isLightningProduct,
   isRadarProduct,
   isSatelliteProduct,
@@ -22,6 +25,7 @@ describe("weather map radar data", () => {
 
   it("recognizes supported layers and satellite products", () => {
     expect(isWeatherMapLayer("radar")).toBe(true);
+    expect(isWeatherMapLayer("current")).toBe(true);
     expect(isWeatherMapLayer("satellite")).toBe(true);
     expect(isWeatherMapLayer("lightning")).toBe(true);
     expect(isWeatherMapLayer("warnings")).toBe(false);
@@ -32,6 +36,58 @@ describe("weather map radar data", () => {
     expect(isSatelliteProduct("mtg-wv-63")).toBe(false);
     expect(isLightningProduct("perun")).toBe(true);
     expect(isLightningProduct("lightning")).toBe(false);
+    expect(isCurrentObservationProduct("temperature")).toBe(true);
+    expect(isCurrentObservationProduct("wind")).toBe(true);
+    expect(isCurrentObservationProduct("pressure")).toBe(false);
+  });
+
+  it("keeps only recent measurements for the selected current product", () => {
+    const shared = {
+      name: "Station",
+      latitude: 52,
+      longitude: 21,
+      windSpeed: 3,
+      windDirection: 180,
+      windMeasuredAt: "2026-08-05T10:00:00.000Z",
+    };
+    const data = createCurrentObservationDataset(
+      [
+        {
+          ...shared,
+          id: "fresh",
+          temperature: 23,
+          temperatureMeasuredAt: "2026-08-05T10:00:00.000Z",
+        },
+        {
+          ...shared,
+          id: "recent",
+          temperature: 22,
+          temperatureMeasuredAt: "2026-08-05T08:30:00.000Z",
+        },
+        {
+          ...shared,
+          id: "stale",
+          temperature: 18,
+          temperatureMeasuredAt: "2026-08-05T07:30:00.000Z",
+        },
+        {
+          ...shared,
+          id: "missing",
+          temperature: null,
+          temperatureMeasuredAt: "2026-08-05T10:00:00.000Z",
+        },
+      ],
+      "temperature",
+    );
+
+    expect(data).toMatchObject({
+      layer: "current",
+      product: "temperature",
+      renderMode: "markers",
+      bounds: CURRENT_OBSERVATION_BOUNDS,
+      latestMeasuredAt: "2026-08-05T10:00:00.000Z",
+    });
+    expect(data.observations.map((observation) => observation.id)).toEqual(["fresh", "recent"]);
   });
 
   it("normalizes, sorts and deduplicates IMGW radar frames", () => {

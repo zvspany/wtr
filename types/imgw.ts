@@ -28,12 +28,27 @@ export interface RawMeteoStation {
   nazwa_stacji?: string | null;
   lon?: string | null;
   lat?: string | null;
+  temperatura_powietrza?: string | null;
+  temperatura_powietrza_data?: string | null;
+  wiatr_kierunek?: string | null;
+  wiatr_kierunek_data?: string | null;
+  wiatr_srednia_predkosc?: string | null;
+  wiatr_srednia_predkosc_data?: string | null;
 }
 
 export interface MeteoStationPosition {
   name: string;
   latitude: number;
   longitude: number;
+}
+
+export interface MeteoObservation extends MeteoStationPosition {
+  id: string;
+  temperature: number | null;
+  temperatureMeasuredAt: string | null;
+  windSpeed: number | null;
+  windDirection: number | null;
+  windMeasuredAt: string | null;
 }
 
 export interface RawHydroStation {

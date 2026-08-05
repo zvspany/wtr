@@ -23,6 +23,12 @@ IMGW jest traktowane jako źródło bieżących pomiarów, hydro i ostrzeżeń. 
 
 IMGW jest używane tylko dla lokalizacji w Polsce. Dla lokalizacji globalnych oficjalne ostrzeżenia IMGW, dane hydrologiczne IMGW, TERYT i powiatowe filtrowanie ostrzeżeń są niedostępne.
 
+### Bieżące pomiary na mapie
+
+Warstwa `Teraz` pobiera przez `/api/imgw/meteo` pomiary ze stacji meteorologicznych IMGW i udostępnia dwa produkty: temperaturę powietrza oraz średnią prędkość i kierunek wiatru. Wartości są obserwacjami punktowymi, a nie interpolowaną mapą warunków pomiędzy stacjami.
+
+UI odrzuca rekordy bez poprawnych współrzędnych, wartości albo czasu pomiaru. Dla wybranego produktu zachowuje pomiary nie starsze niż dwie godziny względem najnowszego rekordu w tej samej odpowiedzi. Etykiety są wybierane ponownie po przesunięciu i zmianie skali mapy z zachowaniem minimalnych odstępów oraz niższego limitu na urządzeniach mobilnych. Jednostki temperatury i wiatru respektują ustawienia użytkownika.
+
 ### Radar IMGW
 
 Widok `/map` korzysta z obrazów radarowych udostępnianych przez publiczny frontend `meteo.imgw.pl`. Aplikacja obsługuje dwa produkty w jednej warstwie `Radar`:
@@ -93,6 +99,7 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 | Modelowe warunki bieżące Open-Meteo | 120 sekund, `stale-while-revalidate=300`   |
 | Prognoza modelowa                   | 900 sekund, `stale-while-revalidate=1800`  |
 | Proxy IMGW `danepubliczne.imgw.pl`  | 300 sekund, `stale-while-revalidate=600`   |
+| Pomiary warstwy `Teraz`             | przez cache proxy IMGW                     |
 | Lista klatek radaru IMGW            | 60 sekund, `stale-while-revalidate=300`    |
 | Katalog klatek satelitarnych IMGW   | 60 sekund, `stale-while-revalidate=300`    |
 | Katalog klatek wyładowań PERUN      | 60 sekund, `stale-while-revalidate=300`    |

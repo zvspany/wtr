@@ -2,7 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { selectCurrentObservationPoints } from "@/lib/weather-map-observations";
 import { cn } from "@/lib/utils";
+import { formatTemperature, formatWindSpeed } from "@/lib/weather-utils";
+import type { Language } from "@/lib/i18n";
+import type { MeteoObservation } from "@/types/imgw";
+import type { TemperatureUnit, WindSpeedUnit } from "@/types/units";
 import type { WeatherMapDataset, WeatherMapFrame } from "@/types/weather-map";
 
 interface WeatherMapCanvasProps {
@@ -12,7 +17,60 @@ interface WeatherMapCanvasProps {
   interactive?: boolean;
   focusRequest?: number;
   opacity?: number;
+  language?: Language;
+  temperatureUnit?: TemperatureUnit;
+  windSpeedUnit?: WindSpeedUnit;
   className?: string;
+}
+
+function observationMeasuredAt(observation: MeteoObservation, product: "temperature" | "wind") {
+  return product === "temperature" ? observation.temperatureMeasuredAt : observation.windMeasuredAt;
+}
+
+function createObservationIcon(
+  observation: MeteoObservation,
+  product: "temperature" | "wind",
+  language: Language,
+  temperatureUnit: TemperatureUnit,
+  windSpeedUnit: WindSpeedUnit,
+  isPrimary: boolean,
+) {
+  const root = document.createElement("div");
+  const value =
+    product === "temperature"
+      ? formatTemperature(observation.temperature, language, temperatureUnit)
+      : formatWindSpeed(observation.windSpeed, language, windSpeedUnit);
+  const emphasized =
+    product === "temperature"
+      ? (observation.temperature ?? Number.NEGATIVE_INFINITY) >= 30
+      : (observation.windSpeed ?? 0) >= 10;
+  root.className = cn(
+    "weather-observation-marker",
+    product === "temperature" ? "weather-observation-marker--temperature" : "weather-observation-marker--wind",
+    emphasized && "weather-observation-marker--emphasized",
+    isPrimary && "weather-observation-marker--primary",
+  );
+  root.title = `${observation.name}: ${value}`;
+
+  const indicator = document.createElement("span");
+  indicator.className = "weather-observation-marker__indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  if (product === "wind" && observation.windDirection !== null) {
+    indicator.textContent = "↑";
+    indicator.style.transform = `rotate(${Math.round(observation.windDirection)}deg)`;
+  }
+
+  const label = document.createElement("span");
+  label.className = "weather-observation-marker__value";
+  label.textContent = value;
+  root.append(indicator, label);
+
+  return L.divIcon({
+    className: "weather-observation-icon",
+    html: root,
+    iconAnchor: [0, 0],
+    iconSize: [1, 1],
+  });
 }
 
 export function WeatherMapCanvas({
@@ -22,6 +80,9 @@ export function WeatherMapCanvas({
   interactive = true,
   focusRequest = 0,
   opacity,
+  language = "pl",
+  temperatureUnit = "c",
+  windSpeedUnit = "kmh",
   className,
 }: WeatherMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -29,6 +90,7 @@ export function WeatherMapCanvas({
   const imageOverlayRef = useRef<L.ImageOverlay | null>(null);
   const tileOverlayRef = useRef<L.TileLayer | null>(null);
   const pendingTileOverlayRef = useRef<L.TileLayer | null>(null);
+  const observationLayerRef = useRef<L.LayerGroup | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const [[south, west], [north, east]] = dataset.bounds;
   const centerLatitude = center?.[0] ?? null;
@@ -56,6 +118,9 @@ export function WeatherMapCanvas({
     tileOverlayPane.classList.add("weather-tile-overlay-pane");
     tileOverlayPane.style.zIndex = "210";
     tileOverlayPane.style.pointerEvents = "none";
+    const observationPane = map.createPane("weatherObservations");
+    observationPane.classList.add("weather-observation-pane");
+    observationPane.style.zIndex = "450";
     map.fitBounds(
       [
         [south, west],
@@ -82,6 +147,7 @@ export function WeatherMapCanvas({
       imageOverlayRef.current = null;
       tileOverlayRef.current = null;
       pendingTileOverlayRef.current = null;
+      observationLayerRef.current = null;
       markerRef.current = null;
     };
   }, [dataset.layer, dataset.renderMode, east, interactive, north, south, west]);
@@ -182,10 +248,105 @@ export function WeatherMapCanvas({
   }, [dataset, east, frame, north, south, west]);
 
   useEffect(() => {
+    const map = mapRef.current;
+    if (!map || dataset.renderMode !== "markers") return;
+    const layer = L.layerGroup().addTo(map);
+    observationLayerRef.current = layer;
+    const attribution = dataset.source.attribution;
+    if (attribution) map.attributionControl?.addAttribution(attribution);
+
+    const primaryObservationId =
+      centerLatitude !== null && centerLongitude !== null
+        ? dataset.observations.reduce<{ id: string; distance: number } | null>((nearest, observation) => {
+            const latitudeDistance = observation.latitude - centerLatitude;
+            const longitudeDistance = observation.longitude - centerLongitude;
+            const distance = latitudeDistance * latitudeDistance + longitudeDistance * longitudeDistance;
+            return !nearest || distance < nearest.distance ? { id: observation.id, distance } : nearest;
+          }, null)?.id
+        : null;
+
+    const renderObservations = () => {
+      const viewport = map.getSize();
+      const viewportCenter = viewport.divideBy(2);
+      const visibleBounds = map.getBounds().pad(0.08);
+      const horizontalMargin = dataset.product === "wind" ? 70 : 48;
+      const verticalMargin = 24;
+      const projected = dataset.observations.flatMap((observation) => {
+        const location = L.latLng(observation.latitude, observation.longitude);
+        if (!visibleBounds.contains(location)) return [];
+        const point = map.latLngToContainerPoint(location);
+        if (
+          point.x < horizontalMargin ||
+          point.x > viewport.x - horizontalMargin ||
+          point.y < verticalMargin ||
+          point.y > viewport.y - verticalMargin
+        ) {
+          return [];
+        }
+        return [
+          {
+            ...observation,
+            x: point.x,
+            y: point.y,
+            distanceFromCenter: point.distanceTo(viewportCenter),
+            isPrimary: observation.id === primaryObservationId,
+          },
+        ];
+      });
+      const visibleObservations = selectCurrentObservationPoints(projected, viewport.x, map.getZoom(), dataset.product);
+
+      layer.clearLayers();
+      for (const observation of visibleObservations) {
+        const measuredAt = observationMeasuredAt(observation, dataset.product);
+        const measurementTime = measuredAt
+          ? new Intl.DateTimeFormat(language === "pl" ? "pl-PL" : "en-GB", {
+              dateStyle: "short",
+              timeStyle: "short",
+              timeZone: "Europe/Warsaw",
+            }).format(new Date(measuredAt))
+          : null;
+        const marker = L.marker([observation.latitude, observation.longitude], {
+          icon: createObservationIcon(
+            observation,
+            dataset.product,
+            language,
+            temperatureUnit,
+            windSpeedUnit,
+            observation.isPrimary,
+          ),
+          keyboard: false,
+          opacity: opacityRef.current,
+          pane: "weatherObservations",
+          riseOnHover: true,
+          title: observation.name,
+        });
+        const tooltip = document.createElement("span");
+        tooltip.textContent = measurementTime ? `${observation.name} · ${measurementTime}` : observation.name;
+        marker.bindTooltip(tooltip, { direction: "top", offset: [0, -18] });
+        marker.addTo(layer);
+      }
+      markerRef.current?.bringToFront();
+    };
+
+    renderObservations();
+    map.on("moveend zoomend resize", renderObservations);
+
+    return () => {
+      map.off("moveend zoomend resize", renderObservations);
+      if (attribution) map.attributionControl?.removeAttribution(attribution);
+      layer.remove();
+      if (observationLayerRef.current === layer) observationLayerRef.current = null;
+    };
+  }, [centerLatitude, centerLongitude, dataset, language, temperatureUnit, windSpeedUnit]);
+
+  useEffect(() => {
     opacityRef.current = layerOpacity;
     imageOverlayRef.current?.setOpacity(layerOpacity);
     tileOverlayRef.current?.setOpacity(layerOpacity);
     if (!tileOverlayRef.current) pendingTileOverlayRef.current?.setOpacity(layerOpacity);
+    observationLayerRef.current?.eachLayer((observationLayer) => {
+      if (observationLayer instanceof L.Marker) observationLayer.setOpacity(layerOpacity);
+    });
   }, [layerOpacity]);
 
   return <div ref={containerRef} className={cn("weather-map-canvas size-full", className)} />;

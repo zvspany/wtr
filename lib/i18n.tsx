@@ -53,7 +53,7 @@ const translations = {
     "settings.appSections.description": "Wybierz, które dodatkowe widoki mają być widoczne w nawigacji.",
     "settings.appSections.map.title": "Mapa",
     "settings.appSections.map.description":
-      "Pokazuje radar opadów, zdjęcia satelitarne i wyładowania w głównej nawigacji.",
+      "Pokazuje aktualne pomiary, radar opadów, zdjęcia satelitarne i wyładowania w głównej nawigacji.",
     "settings.appSections.warnings.title": "Ostrzeżenia",
     "settings.appSections.warnings.description": "Pokazuje widok oficjalnych ostrzeżeń IMGW w głównej nawigacji.",
     "settings.appSections.hydro.title": "Hydro",
@@ -94,12 +94,20 @@ const translations = {
     "settings.units.distance.mi": "mi",
     "map.section": "Dane obserwacyjne",
     "map.title": "Mapa pogody",
-    "map.description": "Przeglądaj radar opadów, zdjęcia satelitarne i wyładowania wykryte przez IMGW.",
+    "map.description":
+      "Przeglądaj aktualne pomiary, radar opadów, zdjęcia satelitarne i wyładowania wykryte przez IMGW.",
     "map.layer": "Warstwa",
+    "map.layers.current": "Teraz",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satelita",
     "map.layers.lightning": "Wyładowania",
     "map.product": "Produkt",
+    "map.products.current.temperature.title": "Temperatura",
+    "map.products.current.temperature.description":
+      "Najnowsze dostępne pomiary temperatury powietrza ze stacji meteorologicznych IMGW.",
+    "map.products.current.wind.title": "Wiatr",
+    "map.products.current.wind.description":
+      "Najnowsze dostępne pomiary średniej prędkości i kierunku wiatru ze stacji meteorologicznych IMGW.",
     "map.products.sri.title": "Natężenie opadu",
     "map.products.sri.description":
       "SRI przedstawia szacowane natężenie opadu przy powierzchni w milimetrach na godzinę.",
@@ -123,13 +131,17 @@ const translations = {
       "Pokazuje wyładowania atmosferyczne wykryte przez system PERUN w pięciominutowych przedziałach. To obserwacja, nie prognoza ani ostrzeżenie.",
     "map.coverage.global":
       "Radar IMGW obejmuje Polskę i jej najbliższe otoczenie. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
+    "map.coverage.current":
+      "Aktualne pomiary stacji IMGW są dostępne dla Polski. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
     "map.coverage.satellite":
       "Wybrana lokalizacja znajduje się poza obszarem zobrazowań Meteosat udostępnianych przez IMGW.",
     "map.coverage.lightning":
       "System PERUN monitoruje wyładowania nad Polską i jej otoczeniem. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
-    "map.loading": "Pobieram obrazy mapy…",
+    "map.loading": "Pobieram dane mapy…",
+    "map.current.empty": "Brak świeżych pomiarów dla wybranego parametru.",
+    "map.current.latest": "Najnowszy pomiar: {date}",
     "map.error.title": "Warstwa jest chwilowo niedostępna",
-    "map.error.description": "Nie udało się pobrać aktualnych obrazów IMGW.",
+    "map.error.description": "Nie udało się pobrać aktualnych danych mapy IMGW.",
     "map.centerLocation": "Wyśrodkuj mapę na wybranej lokalizacji",
     "map.legend.show": "Pokaż legendę",
     "map.legend.hide": "Ukryj legendę",
@@ -480,7 +492,7 @@ const translations = {
     "settings.appSections.description": "Choose which additional views are visible in navigation.",
     "settings.appSections.map.title": "Map",
     "settings.appSections.map.description":
-      "Shows precipitation radar, satellite imagery and lightning in main navigation.",
+      "Shows current observations, precipitation radar, satellite imagery and lightning in main navigation.",
     "settings.appSections.warnings.title": "Warnings",
     "settings.appSections.warnings.description": "Shows the official IMGW warnings view in main navigation.",
     "settings.appSections.hydro.title": "Hydro",
@@ -520,12 +532,19 @@ const translations = {
     "settings.units.distance.mi": "mi",
     "map.section": "Observation data",
     "map.title": "Weather map",
-    "map.description": "Browse precipitation radar, satellite imagery and lightning detected by IMGW.",
+    "map.description": "Browse current observations, precipitation radar, satellite imagery and lightning from IMGW.",
     "map.layer": "Layer",
+    "map.layers.current": "Now",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satellite",
     "map.layers.lightning": "Lightning",
     "map.product": "Product",
+    "map.products.current.temperature.title": "Temperature",
+    "map.products.current.temperature.description":
+      "The latest available air temperature observations from IMGW weather stations.",
+    "map.products.current.wind.title": "Wind",
+    "map.products.current.wind.description":
+      "The latest available mean wind speed and direction observations from IMGW weather stations.",
     "map.products.sri.title": "Precipitation rate",
     "map.products.sri.description": "SRI shows the estimated surface precipitation rate in millimetres per hour.",
     "map.products.cmax.title": "CMAX",
@@ -547,12 +566,16 @@ const translations = {
       "Shows atmospheric discharges detected by the PERUN system in five-minute intervals. This is an observation, not a forecast or warning.",
     "map.coverage.global":
       "IMGW radar covers Poland and the surrounding area. The selected location is outside the supported area.",
+    "map.coverage.current":
+      "Current IMGW station observations are available for Poland. The selected location is outside the supported area.",
     "map.coverage.satellite": "The selected location is outside the Meteosat imagery area made available by IMGW.",
     "map.coverage.lightning":
       "The PERUN system monitors lightning over Poland and the surrounding area. The selected location is outside the supported area.",
-    "map.loading": "Loading map imagery…",
+    "map.loading": "Loading map data…",
+    "map.current.empty": "No recent observations are available for the selected parameter.",
+    "map.current.latest": "Latest observation: {date}",
     "map.error.title": "This layer is temporarily unavailable",
-    "map.error.description": "Current IMGW imagery could not be loaded.",
+    "map.error.description": "Current IMGW map data could not be loaded.",
     "map.centerLocation": "Centre the map on the selected location",
     "map.legend.show": "Show legend",
     "map.legend.hide": "Hide legend",

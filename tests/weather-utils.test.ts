@@ -15,6 +15,7 @@ import {
   isPressureUnit,
   isTemperatureUnit,
   isWindSpeedUnit,
+  normalizeMeteoObservation,
 } from "@/lib/weather-utils";
 
 describe("weather utilities", () => {
@@ -62,5 +63,31 @@ describe("weather utilities", () => {
     expect(isPressureUnit("mbar")).toBe(false);
     expect(isDistanceUnit("mi")).toBe(true);
     expect(isDistanceUnit("m")).toBe(false);
+  });
+
+  it("normalizes current IMGW meteo observations and UTC timestamps", () => {
+    expect(
+      normalizeMeteoObservation({
+        kod_stacji: "252210340",
+        nazwa_stacji: "WARSZAWA-MŁK",
+        lat: "52.210556",
+        lon: "21.032222",
+        temperatura_powietrza: "20.4",
+        temperatura_powietrza_data: "2026-08-05 09:10:00",
+        wiatr_srednia_predkosc: "2.1",
+        wiatr_srednia_predkosc_data: "2026-08-05 09:20:00",
+        wiatr_kierunek: "193",
+      }),
+    ).toEqual({
+      id: "252210340",
+      name: "WARSZAWA-MŁK",
+      latitude: 52.210556,
+      longitude: 21.032222,
+      temperature: 20.4,
+      temperatureMeasuredAt: "2026-08-05T09:10:00.000Z",
+      windSpeed: 2.1,
+      windDirection: 193,
+      windMeasuredAt: "2026-08-05T09:20:00.000Z",
+    });
   });
 });

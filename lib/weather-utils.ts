@@ -1,6 +1,8 @@
 import type {
   HydroStation,
+  MeteoObservation,
   RawHydroStation,
+  RawMeteoStation,
   RawSynopStation,
   RawWarning,
   SynopStation,
@@ -75,6 +77,12 @@ function synopMeasuredAt(date?: string | null, hour?: string | null) {
   return normalizeDate(`${date}T${hour.padStart(2, "0")}:00:00Z`);
 }
 
+function meteoMeasuredAt(value?: string | null) {
+  if (!value?.trim()) return null;
+  const timestamp = value.includes("T") ? value : value.replace(" ", "T");
+  return normalizeDate(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp) ? timestamp : `${timestamp}Z`);
+}
+
 export function normalizeSynopStation(raw: RawSynopStation): SynopStation | null {
   if (!raw.id_stacji?.trim() || !raw.stacja?.trim()) return null;
   return {
@@ -87,6 +95,41 @@ export function normalizeSynopStation(raw: RawSynopStation): SynopStation | null
     humidity: toNumber(raw.wilgotnosc_wzgledna),
     rainfall: toNumber(raw.suma_opadu),
     pressure: toNumber(raw.cisnienie),
+  };
+}
+
+export function normalizeMeteoObservation(raw: RawMeteoStation): MeteoObservation | null {
+  const latitude = toNumber(raw.lat);
+  const longitude = toNumber(raw.lon);
+  if (
+    !raw.kod_stacji?.trim() ||
+    !raw.nazwa_stacji?.trim() ||
+    latitude === null ||
+    longitude === null ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null;
+  }
+
+  const temperatureValue = toNumber(raw.temperatura_powietrza);
+  const windSpeedValue = toNumber(raw.wiatr_srednia_predkosc);
+  const windDirectionValue = toNumber(raw.wiatr_kierunek);
+
+  return {
+    id: raw.kod_stacji,
+    name: raw.nazwa_stacji,
+    latitude,
+    longitude,
+    temperature:
+      temperatureValue !== null && temperatureValue >= -100 && temperatureValue <= 70 ? temperatureValue : null,
+    temperatureMeasuredAt: meteoMeasuredAt(raw.temperatura_powietrza_data),
+    windSpeed: windSpeedValue !== null && windSpeedValue >= 0 ? windSpeedValue : null,
+    windDirection:
+      windDirectionValue !== null && windDirectionValue >= 0 && windDirectionValue <= 360 ? windDirectionValue : null,
+    windMeasuredAt: meteoMeasuredAt(raw.wiatr_srednia_predkosc_data || raw.wiatr_kierunek_data),
   };
 }
 

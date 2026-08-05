@@ -1,5 +1,8 @@
 import type { TranslationKey } from "@/lib/i18n";
+import type { MeteoObservation } from "@/types/imgw";
 import type {
+  CurrentObservationDataset,
+  CurrentObservationProductId,
   LightningDataset,
   LightningProductId,
   RadarDataset,
@@ -18,9 +21,11 @@ const RADAR_IMAGE_HOST = /^res\d+\.imgw\.pl$/i;
 const RADAR_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=radar";
 const SATELLITE_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=sat";
 const LIGHTNING_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=radar&param=cmax&perun=true";
+const CURRENT_OBSERVATIONS_SOURCE_URL = "https://danepubliczne.imgw.pl/api/data/meteo";
 const SATELLITE_TILE_HOST = "https://tilesources-{s}.imgw.pl";
 const SATELLITE_FRAME_LIMIT = 24;
 const LIGHTNING_FRAME_LIMIT = 96;
+const CURRENT_OBSERVATION_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 export const RADAR_BOUNDS: WeatherMapBounds = [
   [48.1334, 11.8129],
@@ -33,6 +38,28 @@ export const SATELLITE_BOUNDS: WeatherMapBounds = [
 ];
 
 export const LIGHTNING_BOUNDS = SATELLITE_BOUNDS;
+
+export const CURRENT_OBSERVATION_BOUNDS: WeatherMapBounds = [
+  [48.8, 13.8],
+  [55.1, 24.3],
+];
+
+export const CURRENT_OBSERVATION_PRODUCTS = [
+  {
+    id: "temperature",
+    titleKey: "map.products.current.temperature.title",
+    descriptionKey: "map.products.current.temperature.description",
+  },
+  {
+    id: "wind",
+    titleKey: "map.products.current.wind.title",
+    descriptionKey: "map.products.current.wind.description",
+  },
+] as const satisfies ReadonlyArray<{
+  id: CurrentObservationProductId;
+  titleKey: TranslationKey;
+  descriptionKey: TranslationKey;
+}>;
 
 export const RADAR_PRODUCTS = [
   {
@@ -115,6 +142,13 @@ export const LIGHTNING_PRODUCTS = [
 
 export const WEATHER_MAP_LAYERS = [
   {
+    id: "current",
+    titleKey: "map.layers.current",
+    renderMode: "markers",
+    defaultProduct: "temperature",
+    products: CURRENT_OBSERVATION_PRODUCTS,
+  },
+  {
     id: "radar",
     titleKey: "map.layers.radar",
     renderMode: "image-overlay",
@@ -151,6 +185,14 @@ export function isRadarProduct(value: unknown): value is RadarProductId {
   return RADAR_PRODUCTS.some((product) => product.id === value);
 }
 
+export function isCurrentObservationProduct(value: unknown): value is CurrentObservationProductId {
+  return CURRENT_OBSERVATION_PRODUCTS.some((product) => product.id === value);
+}
+
+export function getCurrentObservationProduct(productId: CurrentObservationProductId) {
+  return CURRENT_OBSERVATION_PRODUCTS.find((product) => product.id === productId) ?? CURRENT_OBSERVATION_PRODUCTS[0];
+}
+
 export function getRadarProduct(productId: RadarProductId) {
   return RADAR_PRODUCTS.find((product) => product.id === productId) ?? RADAR_PRODUCTS[0];
 }
@@ -169,6 +211,50 @@ export function isLightningProduct(value: unknown): value is LightningProductId 
 
 export function getLightningProduct(productId: LightningProductId) {
   return LIGHTNING_PRODUCTS.find((product) => product.id === productId) ?? LIGHTNING_PRODUCTS[0];
+}
+
+function getObservationMeasurement(observation: MeteoObservation, product: CurrentObservationProductId) {
+  return product === "temperature"
+    ? { value: observation.temperature, measuredAt: observation.temperatureMeasuredAt }
+    : { value: observation.windSpeed, measuredAt: observation.windMeasuredAt };
+}
+
+export function createCurrentObservationDataset(
+  observations: MeteoObservation[],
+  product: CurrentObservationProductId,
+): CurrentObservationDataset {
+  const usableObservations = observations.flatMap((observation) => {
+    const measurement = getObservationMeasurement(observation, product);
+    if (measurement.value === null || !measurement.measuredAt) return [];
+    const measuredAt = Date.parse(measurement.measuredAt);
+    return Number.isFinite(measuredAt) ? [{ observation, measuredAt }] : [];
+  });
+  const latestMeasurement = usableObservations.reduce(
+    (latest, candidate) => Math.max(latest, candidate.measuredAt),
+    Number.NEGATIVE_INFINITY,
+  );
+  const latestMeasuredAt = Number.isFinite(latestMeasurement) ? new Date(latestMeasurement).toISOString() : null;
+  const cutoff = latestMeasurement - CURRENT_OBSERVATION_MAX_AGE_MS;
+
+  return {
+    layer: "current",
+    product,
+    renderMode: "markers",
+    intervalMinutes: 10,
+    unit: null,
+    bounds: CURRENT_OBSERVATION_BOUNDS,
+    frames: [],
+    observations: usableObservations
+      .filter(({ measuredAt }) => measuredAt >= cutoff)
+      .map(({ observation }) => observation),
+    latestMeasuredAt,
+    legendUrl: null,
+    source: {
+      name: "IMGW-PIB / stacje meteorologiczne",
+      url: CURRENT_OBSERVATIONS_SOURCE_URL,
+      attribution: 'Pomiary &copy; <a href="https://imgw.pl/" target="_blank" rel="noreferrer">IMGW-PIB</a>',
+    },
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

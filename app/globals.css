@@ -220,3 +220,81 @@ select {
 .weather-tile-overlay-pane {
   image-rendering: auto;
 }
+
+.weather-observation-icon {
+  border: 0;
+  background: transparent;
+}
+
+.weather-observation-marker {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.45rem;
+  transform: translate(-50%, -50%);
+  border: 1px solid hsl(var(--border) / 0.82);
+  border-radius: 9999px;
+  background: hsl(var(--surface) / 0.92);
+  padding: 0.35rem 0.7rem;
+  color: hsl(var(--foreground));
+  box-shadow: 0 8px 22px hsl(215 32% 18% / 0.12);
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+.weather-observation-marker__indicator {
+  display: grid;
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 9999px;
+  background: hsl(var(--chart-temperature));
+}
+
+.weather-observation-marker--wind .weather-observation-marker__indicator {
+  width: 1.55rem;
+  height: 1.55rem;
+  background: hsl(var(--accent) / 0.12);
+  color: hsl(var(--accent));
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.weather-observation-marker__value {
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.weather-observation-marker--emphasized {
+  border-color: hsl(var(--warning) / 0.52);
+  color: hsl(var(--warning));
+}
+
+.weather-observation-marker--emphasized .weather-observation-marker__indicator {
+  background: hsl(var(--warning) / 0.14);
+  color: hsl(var(--warning));
+}
+
+.weather-observation-marker--temperature.weather-observation-marker--emphasized .weather-observation-marker__indicator {
+  background: hsl(var(--warning));
+}
+
+.weather-observation-marker--primary {
+  border-color: hsl(var(--accent) / 0.8);
+  box-shadow:
+    0 0 0 2px hsl(var(--accent) / 0.2),
+    0 8px 22px hsl(215 32% 18% / 0.14);
+}
+
+.weather-map-canvas .leaflet-tooltip {
+  border: 1px solid hsl(var(--border) / 0.8);
+  border-radius: 0.375rem;
+  background: hsl(var(--surface) / 0.96);
+  color: hsl(var(--foreground));
+  box-shadow: 0 8px 22px hsl(215 32% 18% / 0.12);
+  font-size: 0.72rem;
+}
