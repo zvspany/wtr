@@ -367,3 +367,44 @@ select {
   box-shadow: 0 8px 22px hsl(215 32% 18% / 0.12);
   font-size: 0.72rem;
 }
+
+.weather-map-canvas .weather-temperature-leaflet-popup .leaflet-popup-content-wrapper,
+.weather-map-canvas .weather-temperature-leaflet-popup .leaflet-popup-tip {
+  border: 1px solid hsl(var(--border) / 0.75);
+  background: hsl(var(--surface) / 0.96);
+  color: hsl(var(--foreground));
+  box-shadow: 0 12px 30px hsl(215 32% 18% / 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.weather-map-canvas .weather-temperature-leaflet-popup .leaflet-popup-content-wrapper {
+  border-radius: 0.5rem;
+}
+
+.weather-map-canvas .weather-temperature-leaflet-popup .leaflet-popup-content {
+  margin: 0.75rem 2rem 0.75rem 0.85rem;
+}
+
+.weather-map-canvas .weather-temperature-leaflet-popup .leaflet-popup-close-button {
+  color: hsl(var(--muted));
+}
+
+.weather-temperature-popup {
+  display: flex;
+  min-width: 7rem;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.weather-temperature-popup__value {
+  color: hsl(var(--foreground));
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.weather-temperature-popup__details {
+  color: hsl(var(--muted));
+  font-size: 0.7rem;
+  line-height: 1.3;
+}

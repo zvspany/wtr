@@ -6,9 +6,45 @@ import type {
   RadarProductId,
   SatelliteDataset,
   SatelliteProductId,
+  TemperatureDataset,
+  TemperatureModelId,
+  TemperaturePointResponse,
   WarningAreaGeometryDataset,
   WarningMapProductId,
 } from "@/types/weather-map";
+
+export async function fetchTemperatureDataset(
+  model: TemperatureModelId,
+  coordinates: [number, number] | null,
+  signal?: AbortSignal,
+): Promise<ResourceSnapshot<TemperatureDataset>> {
+  const parameters = new URLSearchParams({ model });
+  if (coordinates) {
+    parameters.set("latitude", coordinates[0].toString());
+    parameters.set("longitude", coordinates[1].toString());
+  }
+  const response = await fetch(`/api/map/temperature?${parameters}`, { signal });
+  if (!response.ok) throw new Error("Unable to load IMGW temperature map.");
+  return createResourceSnapshot(response, (await response.json()) as TemperatureDataset);
+}
+
+export async function fetchTemperaturePoint(
+  model: Exclude<TemperatureModelId, "auto">,
+  latitude: number,
+  longitude: number,
+  timestamp: string,
+  signal?: AbortSignal,
+): Promise<TemperaturePointResponse> {
+  const parameters = new URLSearchParams({
+    model,
+    latitude: latitude.toFixed(4),
+    longitude: longitude.toFixed(4),
+    timestamp,
+  });
+  const response = await fetch(`/api/map/temperature/point?${parameters}`, { signal });
+  if (!response.ok) throw new Error("Unable to load the point temperature forecast.");
+  return (await response.json()) as TemperaturePointResponse;
+}
 
 export async function fetchRadarDataset(
   product: RadarProductId,

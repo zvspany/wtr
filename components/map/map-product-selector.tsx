@@ -13,12 +13,14 @@ export function MapProductSelector({
   products,
   activeProduct,
   variant = "toolbar",
+  label,
   className,
   onSelect,
 }: {
   products: readonly MapProductOption[];
   activeProduct: WeatherMapProductId;
   variant?: "toolbar" | "overlay";
+  label?: string;
   className?: string;
   onSelect: (product: WeatherMapProductId) => void;
 }) {
@@ -35,7 +37,7 @@ export function MapProductSelector({
         className,
       )}
       role="radiogroup"
-      aria-label={t("map.product")}
+      aria-label={label ?? t("map.product")}
     >
       {products.map((candidate) => {
         const active = activeProduct === candidate.id;

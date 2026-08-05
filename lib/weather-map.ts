@@ -17,6 +17,7 @@ import type {
   WeatherMapTileFrame,
   WarningMapProductId,
 } from "@/types/weather-map";
+import { TEMPERATURE_MODELS } from "@/lib/weather-map-temperature";
 
 const RADAR_IMAGE_HOST = /^res\d+\.imgw\.pl$/i;
 const RADAR_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=radar";
@@ -165,6 +166,13 @@ export const WEATHER_MAP_LAYERS = [
     renderMode: "markers",
     defaultProduct: "temperature",
     products: CURRENT_OBSERVATION_PRODUCTS,
+  },
+  {
+    id: "temperature",
+    titleKey: "map.layers.temperature",
+    renderMode: "tile",
+    defaultProduct: "auto",
+    products: TEMPERATURE_MODELS,
   },
   {
     id: "radar",

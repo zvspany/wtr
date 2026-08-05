@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { getTemperatureExtremeIds, selectCurrentObservationPoints } from "@/lib/weather-map-observations";
+import { fetchTemperaturePoint } from "@/lib/weather-map-api";
 import { cn } from "@/lib/utils";
 import { formatTemperature, formatWindSpeed } from "@/lib/weather-utils";
 import type { Language } from "@/lib/i18n";
@@ -25,6 +26,10 @@ interface WeatherMapCanvasProps {
   selectedWarningAreaId?: string | null;
   onWarningAreaSelect?: (areaId: string) => void;
   getWarningAreaDetailsLabel?: (areaName: string, warningCount: number) => string;
+  temperaturePointLabels?: {
+    loading: string;
+    error: string;
+  };
   className?: string;
 }
 
@@ -122,6 +127,7 @@ export function WeatherMapCanvas({
   selectedWarningAreaId = null,
   onWarningAreaSelect,
   getWarningAreaDetailsLabel,
+  temperaturePointLabels,
   className,
 }: WeatherMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +138,9 @@ export function WeatherMapCanvas({
   const observationLayerRef = useRef<L.LayerGroup | null>(null);
   const warningLayerRef = useRef<L.GeoJSON | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
+  const temperaturePointMarkerRef = useRef<L.CircleMarker | null>(null);
+  const temperaturePopupRef = useRef<L.Popup | null>(null);
+  const temperatureRequestRef = useRef<AbortController | null>(null);
   const [[south, west], [north, east]] = dataset.bounds;
   const centerLatitude = center?.[0] ?? null;
   const centerLongitude = center?.[1] ?? null;
@@ -193,6 +202,10 @@ export function WeatherMapCanvas({
       observationLayerRef.current = null;
       warningLayerRef.current = null;
       markerRef.current = null;
+      temperaturePointMarkerRef.current = null;
+      temperaturePopupRef.current = null;
+      temperatureRequestRef.current?.abort();
+      temperatureRequestRef.current = null;
     };
   }, [dataset.layer, dataset.renderMode, east, interactive, north, south, west]);
 
@@ -290,6 +303,99 @@ export function WeatherMapCanvas({
       nextLayer.off("load", promoteLayer);
     };
   }, [dataset, east, frame, north, south, west]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || dataset.layer !== "temperature" || !frame || !temperaturePointLabels) return;
+
+    const createPopupContent = (primary: string, secondary?: string) => {
+      const root = document.createElement("div");
+      root.className = "weather-temperature-popup";
+      const value = document.createElement("strong");
+      value.className = "weather-temperature-popup__value";
+      value.textContent = primary;
+      root.append(value);
+      if (secondary) {
+        const details = document.createElement("span");
+        details.className = "weather-temperature-popup__details";
+        details.textContent = secondary;
+        root.append(details);
+      }
+      return root;
+    };
+
+    const handleMapClick = async (event: L.LeafletMouseEvent) => {
+      const { lat, lng } = event.latlng;
+      const withinBounds = lat >= south && lat <= north && lng >= west && lng <= east;
+      temperatureRequestRef.current?.abort();
+      const controller = new AbortController();
+      temperatureRequestRef.current = controller;
+
+      temperaturePointMarkerRef.current?.remove();
+      temperaturePointMarkerRef.current = L.circleMarker(event.latlng, {
+        radius: 5,
+        weight: 2,
+        color: "hsl(var(--surface-raised))",
+        fillColor: "hsl(var(--accent))",
+        fillOpacity: 1,
+        pane: "weatherObservations",
+      }).addTo(map);
+
+      const popup = L.popup({
+        className: "weather-temperature-leaflet-popup",
+        closeButton: true,
+        maxWidth: 220,
+        offset: [0, -7],
+      })
+        .setLatLng(event.latlng)
+        .setContent(createPopupContent(temperaturePointLabels.loading))
+        .openOn(map);
+      temperaturePopupRef.current = popup;
+
+      if (!withinBounds) {
+        popup.setContent(createPopupContent(temperaturePointLabels.error));
+        return;
+      }
+
+      try {
+        const result = await fetchTemperaturePoint(dataset.model, lat, lng, frame.timestamp, controller.signal);
+        if (controller.signal.aborted || temperaturePopupRef.current !== popup) return;
+        const formattedTime = new Intl.DateTimeFormat(language === "pl" ? "pl-PL" : "en-GB", {
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Europe/Warsaw",
+        }).format(new Date(result.timestamp));
+        popup.setContent(
+          createPopupContent(
+            formatTemperature(result.temperatureC, language, temperatureUnit),
+            `${result.modelName} · ${formattedTime}`,
+          ),
+        );
+      } catch {
+        if (controller.signal.aborted || temperaturePopupRef.current !== popup) return;
+        popup.setContent(createPopupContent(temperaturePointLabels.error));
+      }
+    };
+
+    const clearPopupReference = () => {
+      temperaturePopupRef.current = null;
+      temperatureRequestRef.current?.abort();
+      temperatureRequestRef.current = null;
+    };
+    map.on("click", handleMapClick);
+    map.on("popupclose", clearPopupReference);
+    return () => {
+      map.off("click", handleMapClick);
+      map.off("popupclose", clearPopupReference);
+      temperatureRequestRef.current?.abort();
+      temperatureRequestRef.current = null;
+      temperaturePointMarkerRef.current?.remove();
+      temperaturePointMarkerRef.current = null;
+      if (temperaturePopupRef.current) map.closePopup(temperaturePopupRef.current);
+      temperaturePopupRef.current = null;
+    };
+  }, [dataset, frame, language, north, south, temperaturePointLabels, temperatureUnit, east, west]);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -92,23 +92,37 @@ const translations = {
     "settings.units.distance.label": "Wybierz jednostkę dystansu",
     "settings.units.distance.km": "km",
     "settings.units.distance.mi": "mi",
-    "map.section": "Dane obserwacyjne",
+    "map.section": "Dane pogodowe",
     "map.title": "Mapa pogody",
     "map.description":
-      "Przeglądaj aktualne pomiary, radar opadów, zdjęcia satelitarne, wyładowania i ostrzeżenia IMGW.",
+      "Przeglądaj aktualne pomiary, prognozowaną temperaturę, radar, zdjęcia satelitarne, wyładowania i ostrzeżenia IMGW.",
     "map.layer": "Warstwa",
     "map.layers.current": "Teraz",
+    "map.layers.temperature": "Temperatura",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satelita",
     "map.layers.lightning": "Wyładowania",
     "map.layers.warnings": "Ostrzeżenia",
     "map.product": "Produkt",
+    "map.model": "Model",
     "map.products.current.temperature.title": "Temperatura",
     "map.products.current.temperature.description":
       "Najnowsze dostępne pomiary temperatury powietrza ze stacji meteorologicznych IMGW.",
     "map.products.current.wind.title": "Wiatr",
     "map.products.current.wind.description":
       "Najnowsze dostępne pomiary średniej prędkości i kierunku wiatru ze stacji meteorologicznych IMGW.",
+    "map.products.temperature.auto.title": "Automatyczny",
+    "map.products.temperature.auto.description":
+      "Dobiera model regionalny o najwyższej dostępnej rozdzielczości, a poza jego zasięgiem używa GFS.",
+    "map.products.temperature.icon.title": "ICON 2.5 km",
+    "map.products.temperature.icon.description":
+      "Regionalna prognoza temperatury powietrza na wysokości 2 metrów dla Polski i części Europy Środkowej.",
+    "map.products.temperature.alaro.title": "ALARO 4 km",
+    "map.products.temperature.alaro.description":
+      "Regionalna prognoza temperatury powietrza na wysokości 2 metrów dla szerszego obszaru Europy Środkowej.",
+    "map.products.temperature.gfs.title": "GFS 0.25°",
+    "map.products.temperature.gfs.description":
+      "Prognoza temperatury powietrza na wysokości 2 metrów o szerszym zasięgu i dłuższym horyzoncie.",
     "map.products.sri.title": "Natężenie opadu",
     "map.products.sri.description":
       "SRI przedstawia szacowane natężenie opadu przy powierzchni w milimetrach na godzinę.",
@@ -140,6 +154,8 @@ const translations = {
       "Radar IMGW obejmuje Polskę i jej najbliższe otoczenie. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
     "map.coverage.current":
       "Aktualne pomiary stacji IMGW są dostępne dla Polski. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
+    "map.coverage.temperature":
+      "Wybrana lokalizacja znajduje się poza obszarem prognozy modelu {model}. Wybierz tryb automatyczny lub model o szerszym zasięgu.",
     "map.coverage.satellite":
       "Wybrana lokalizacja znajduje się poza obszarem zobrazowań Meteosat udostępnianych przez IMGW.",
     "map.coverage.lightning":
@@ -150,6 +166,8 @@ const translations = {
     "map.current.empty": "Brak świeżych pomiarów dla wybranego parametru.",
     "map.current.latest": "Najnowszy pomiar: {date}",
     "map.current.openStation": "Otwórz szczegóły stacji {name}",
+    "map.temperature.point.loading": "Pobieram temperaturę…",
+    "map.temperature.point.error": "Brak temperatury dla tego punktu i terminu.",
     "map.warnings.filter": "Filtr ostrzeżeń",
     "map.warnings.filters.all": "Wszystkie",
     "map.warnings.filters.province": "Moje woj.",
@@ -596,23 +614,37 @@ const translations = {
     "settings.units.distance.label": "Choose distance unit",
     "settings.units.distance.km": "km",
     "settings.units.distance.mi": "mi",
-    "map.section": "Observation data",
+    "map.section": "Weather data",
     "map.title": "Weather map",
     "map.description":
-      "Browse current observations, precipitation radar, satellite imagery, lightning and IMGW warnings.",
+      "Browse current observations, forecast temperature, precipitation radar, satellite imagery, lightning and IMGW warnings.",
     "map.layer": "Layer",
     "map.layers.current": "Now",
+    "map.layers.temperature": "Temperature",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satellite",
     "map.layers.lightning": "Lightning",
     "map.layers.warnings": "Warnings",
     "map.product": "Product",
+    "map.model": "Model",
     "map.products.current.temperature.title": "Temperature",
     "map.products.current.temperature.description":
       "The latest available air temperature observations from IMGW weather stations.",
     "map.products.current.wind.title": "Wind",
     "map.products.current.wind.description":
       "The latest available mean wind speed and direction observations from IMGW weather stations.",
+    "map.products.temperature.auto.title": "Automatic",
+    "map.products.temperature.auto.description":
+      "Selects the highest-resolution available regional model and uses GFS outside its coverage.",
+    "map.products.temperature.icon.title": "ICON 2.5 km",
+    "map.products.temperature.icon.description":
+      "A regional 2-metre air temperature forecast for Poland and part of Central Europe.",
+    "map.products.temperature.alaro.title": "ALARO 4 km",
+    "map.products.temperature.alaro.description":
+      "A regional 2-metre air temperature forecast covering a wider part of Central Europe.",
+    "map.products.temperature.gfs.title": "GFS 0.25°",
+    "map.products.temperature.gfs.description":
+      "A 2-metre air temperature forecast with wider coverage and a longer forecast horizon.",
     "map.products.sri.title": "Precipitation rate",
     "map.products.sri.description": "SRI shows the estimated surface precipitation rate in millimetres per hour.",
     "map.products.cmax.title": "CMAX",
@@ -642,6 +674,8 @@ const translations = {
       "IMGW radar covers Poland and the surrounding area. The selected location is outside the supported area.",
     "map.coverage.current":
       "Current IMGW station observations are available for Poland. The selected location is outside the supported area.",
+    "map.coverage.temperature":
+      "The selected location is outside the {model} forecast domain. Choose automatic mode or a model with wider coverage.",
     "map.coverage.satellite": "The selected location is outside the Meteosat imagery area made available by IMGW.",
     "map.coverage.lightning":
       "The PERUN system monitors lightning over Poland and the surrounding area. The selected location is outside the supported area.",
@@ -651,6 +685,8 @@ const translations = {
     "map.current.empty": "No recent observations are available for the selected parameter.",
     "map.current.latest": "Latest observation: {date}",
     "map.current.openStation": "Open details for station {name}",
+    "map.temperature.point.loading": "Loading temperature…",
+    "map.temperature.point.error": "No temperature is available for this point and time.",
     "map.warnings.filter": "Warning filter",
     "map.warnings.filters.all": "All",
     "map.warnings.filters.province": "My province",

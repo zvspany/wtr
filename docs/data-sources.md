@@ -18,6 +18,9 @@
 | Lista obrazów radaru             | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
 | Katalog zobrazowań satelitarnych | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
 | Katalog wyładowań PERUN          | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| Katalog prognoz temperatury      | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| Punktowe prognozy ICON i ALARO   | `https://forecastapi.imgw.pl/get`                      |
+| Punktowe prognozy GFS            | `https://fcapi-gfs.imgw.pl/get`                        |
 | Granice powiatów ostrzegawczych  | `https://meteo.imgw.pl/dyn/data/out1proc.json?v=1.2`   |
 | Zlewnie ostrzegawcze             | `https://meteo.imgw.pl/dyn/data/zlew.json?v=1.38`      |
 
@@ -39,6 +42,18 @@ Widok `/map` korzysta z obrazów radarowych udostępnianych przez publiczny fron
 - `CMAX` - maksymalna odbiciowość radarowa w całej kolumnie atmosfery w `dBZ`.
 
 CMAX nie jest bezpośrednim pomiarem natężenia deszczu przy powierzchni i nie jest prezentowany jako synonim SRI. Route handler `/api/map/radar` waliduje produkt, normalizuje listę klatek oraz wymusza HTTPS dla allowlistowanych hostów obrazów IMGW. Same obrazy są pobierane przez przeglądarkę bezpośrednio z IMGW, aby serwer aplikacji nie pośredniczył w transferze dużych plików.
+
+### Modelowa temperatura na mapie
+
+Warstwa `Temperatura` pokazuje prognozę temperatury powietrza na wysokości 2 metrów. Nie jest pomiarem stacyjnym i pozostaje oddzielona od obserwacyjnej warstwy `Teraz`. Obsługiwane są modele publikowane przez frontend IMGW:
+
+- `ICON 2.5 km` dla Polski i części Europy Środkowej,
+- `ALARO 4 km` dla szerszego obszaru Europy Środkowej,
+- `GFS 0.25°` dla szerszego zasięgu i dalszego horyzontu.
+
+Tryb `Automatyczny` preferuje ICON w jego domenie, następnie ALARO, a poza domenami regionalnymi wybiera GFS. Wybór dotyczy całej warstwy, dlatego aplikacja nie tworzy mozaiki modeli z niespójnymi wartościami na granicach domen. Kliknięcie mapy pobiera wartość punktową z tego samego modelu i dla czasu najbliższego wybranej klatce. Dane źródłowe są w kelwinach, normalizacja zwraca stopnie Celsjusza, a UI respektuje ustawienie `°C` lub `°F`.
+
+Kafelki mają maksymalną natywną skalę 7 i przy większym zbliżeniu są powiększane przez Leaflet. Dostępna warstwa nie jest pełnym globalnym produktem Windy: zasięg GFS publikowany w katalogu IMGW obejmuje Europę i jej otoczenie. Pełny ICON-EU lub ECMWF wymagałby osobnego procesu przetwarzania danych GRIB i generowania kafelków.
 
 ### Zobrazowania satelitarne
 
@@ -111,13 +126,15 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 | Lista klatek radaru IMGW            | 60 sekund, `stale-while-revalidate=300`    |
 | Katalog klatek satelitarnych IMGW   | 60 sekund, `stale-while-revalidate=300`    |
 | Katalog klatek wyładowań PERUN      | 60 sekund, `stale-while-revalidate=300`    |
+| Katalog temperatury modelowej       | 300 sekund, `stale-while-revalidate=900`   |
+| Punktowa temperatura modelowa       | 900 sekund, `stale-while-revalidate=1800`  |
 | Geometrie obszarów ostrzegawczych   | 24 godziny, `stale-while-revalidate=7 dni` |
 | Wyszukiwanie miejscowości           | 24 godziny, `stale-while-revalidate=7 dni` |
 | Reverse geocoding                   | 24 godziny, `stale-while-revalidate=7 dni` |
 
 Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
 
-Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki satelitarne i PERUN nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
+Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki temperatury, satelitarne i PERUN nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
 
 ## Ograniczenia Źródeł
 
@@ -125,6 +142,7 @@ Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `
 - Endpoint listy obrazów radaru także jest częścią publicznego frontendu `meteo.imgw.pl`, a nie stabilnie wersjonowanej dokumentacji API.
 - Katalog TMS oraz adresy kafelków satelitarnych są elementem publicznego frontendu IMGW, a nie stabilnie wersjonowanym API; parser i allowlista izolują ewentualną zmianę formatu od UI.
 - Kafelki wyładowań PERUN pochodzą z tego samego niewersjonowanego katalogu frontendu IMGW i mogą wymagać dostosowania parsera, jeśli IMGW zmieni nazwy albo sposób publikacji produktu.
+- Kafelki temperatury oraz punktowe endpointy ICON, ALARO i GFS pochodzą z publicznego frontendu IMGW, nie ze stabilnie wersjonowanego API. Zmiana nazw produktów, tokenu frontendu albo formatu odpowiedzi może wymagać aktualizacji integracji.
 - Pliki geometrii powiatów i zlewni pochodzą z publicznego frontendu IMGW, ale nie są stabilnie wersjonowanym API. Route handler waliduje ich strukturę i zwraca kontrolowany błąd, gdy format przestaje być obsługiwany.
 - Publiczny endpoint synoptyczny IMGW zwraca najnowszy pomiar, a nie historię odczytów.
 - IMGW ALARO zwykle dostarcza krótszy horyzont godzinowy niż 7 dni; Open-Meteo uzupełnia dalszy zakres.

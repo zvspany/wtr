@@ -1,10 +1,12 @@
 import type { MeteoObservation, WeatherWarning } from "@/types/imgw";
 
-export type WeatherMapLayerId = "current" | "radar" | "satellite" | "lightning" | "warnings";
+export type WeatherMapLayerId = "current" | "temperature" | "radar" | "satellite" | "lightning" | "warnings";
 
 export type WeatherMapRenderMode = "image-overlay" | "tile" | "markers" | "geojson";
 
 export type CurrentObservationProductId = "temperature" | "wind";
+export type TemperatureModelId = "auto" | "icon2k5" | "alaro4k0" | "gfs0d25";
+export type ResolvedTemperatureModelId = Exclude<TemperatureModelId, "auto">;
 export type RadarProductId = "sri" | "cmax";
 export type SatelliteProductId = "clouds" | "color" | "microphysics" | "water-vapor";
 export type LightningProductId = "perun";
@@ -12,6 +14,7 @@ export type WarningMapProductId = "meteo" | "hydro";
 export type WarningMapFilterId = "all" | "province" | "heat" | "storms" | "level-2" | "drought" | "level-1";
 export type WeatherMapProductId =
   | CurrentObservationProductId
+  | TemperatureModelId
   | RadarProductId
   | SatelliteProductId
   | LightningProductId
@@ -75,6 +78,30 @@ export interface SatelliteDataset {
   frames: WeatherMapTileFrame[];
   legendUrl: string;
   source: WeatherMapSource;
+}
+
+export interface TemperatureDataset {
+  layer: "temperature";
+  product: TemperatureModelId;
+  model: ResolvedTemperatureModelId;
+  modelName: string;
+  renderMode: "tile";
+  intervalMinutes: number;
+  unit: "°C";
+  bounds: WeatherMapBounds;
+  tileOptions: WeatherMapTileOptions;
+  frames: WeatherMapTileFrame[];
+  legendUrl: string;
+  source: WeatherMapSource;
+}
+
+export interface TemperaturePointResponse {
+  latitude: number;
+  longitude: number;
+  timestamp: string;
+  temperatureC: number;
+  model: ResolvedTemperatureModelId;
+  modelName: string;
 }
 
 export interface LightningDataset {
@@ -160,6 +187,7 @@ export interface WarningMapDataset {
 
 export type WeatherMapDataset =
   | RadarDataset
+  | TemperatureDataset
   | SatelliteDataset
   | LightningDataset
   | CurrentObservationDataset

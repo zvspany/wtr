@@ -15,6 +15,13 @@ import {
   RADAR_BOUNDS,
   SATELLITE_BOUNDS,
 } from "@/lib/weather-map";
+import {
+  isTemperatureModel,
+  parseTemperatureCatalog,
+  parseTemperaturePointResponse,
+  resolveTemperatureModel,
+  TEMPERATURE_MODEL_CONFIG,
+} from "@/lib/weather-map-temperature";
 
 describe("weather map radar data", () => {
   it("accepts only supported radar products", () => {
@@ -26,6 +33,7 @@ describe("weather map radar data", () => {
   it("recognizes supported layers and satellite products", () => {
     expect(isWeatherMapLayer("radar")).toBe(true);
     expect(isWeatherMapLayer("current")).toBe(true);
+    expect(isWeatherMapLayer("temperature")).toBe(true);
     expect(isWeatherMapLayer("satellite")).toBe(true);
     expect(isWeatherMapLayer("lightning")).toBe(true);
     expect(isWeatherMapLayer("warnings")).toBe(true);
@@ -39,6 +47,66 @@ describe("weather map radar data", () => {
     expect(isCurrentObservationProduct("temperature")).toBe(true);
     expect(isCurrentObservationProduct("wind")).toBe(true);
     expect(isCurrentObservationProduct("pressure")).toBe(false);
+    expect(isTemperatureModel("auto")).toBe(true);
+    expect(isTemperatureModel("icon2k5")).toBe(true);
+    expect(isTemperatureModel("ecmwf")).toBe(false);
+  });
+
+  it("selects a regional temperature model before the GFS fallback", () => {
+    expect(resolveTemperatureModel("auto", 52.23, 21.01)).toBe("icon2k5");
+    expect(resolveTemperatureModel("auto", 48.2, 5)).toBe("alaro4k0");
+    expect(resolveTemperatureModel("auto", 51.5, -0.1)).toBe("gfs0d25");
+    expect(resolveTemperatureModel("gfs0d25", 52.23, 21.01)).toBe("gfs0d25");
+  });
+
+  it("extracts forecast temperature tile frames for the resolved model", () => {
+    const data = parseTemperatureCatalog(
+      [
+        '<TileMap title="icon2k5-t-2-agl-20260805T130000Z"/>',
+        '<TileMap title="alaro4k0-t-2-agl-20260805T130000Z"/>',
+        '<TileMap title="icon2k5-t-2-agl-20260805T120000Z"/>',
+        '<TileMap title="icon2k5-t-2-agl-20260805T130000Z"/>',
+      ].join(""),
+      "auto",
+      "icon2k5",
+    );
+
+    expect(data).toMatchObject({
+      layer: "temperature",
+      product: "auto",
+      model: "icon2k5",
+      modelName: "ICON 2.5 km",
+      renderMode: "tile",
+      intervalMinutes: 60,
+      unit: "°C",
+      bounds: TEMPERATURE_MODEL_CONFIG.icon2k5.bounds,
+    });
+    expect(data.frames).toHaveLength(2);
+    expect(data.frames[1].tileUrlTemplate).toBe(
+      "https://tilesources-{s}.imgw.pl/tileserver.php?/index.json?/icon2k5-t-2-agl-20260805T130000Z/{z}/{y}/{x}.png",
+    );
+  });
+
+  it("matches point temperature to the selected model frame and converts Kelvin", () => {
+    expect(
+      parseTemperaturePointResponse(
+        {
+          Data: [
+            { Date: "2026-08-05T12:00:00Z", Temperature: "293.15" },
+            { Date: "2026-08-05T13:00:00Z", Temperature: "294.65" },
+          ],
+        },
+        "icon2k5",
+        52.23,
+        21.01,
+        "2026-08-05T13:00:00.000Z",
+      ),
+    ).toMatchObject({
+      timestamp: "2026-08-05T13:00:00.000Z",
+      temperatureC: 21.5,
+      model: "icon2k5",
+      modelName: "ICON 2.5 km",
+    });
   });
 
   it("keeps only recent measurements for the selected current product", () => {

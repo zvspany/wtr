@@ -26,6 +26,7 @@ import { useLightning } from "@/hooks/use-lightning";
 import { useMeteoObservations } from "@/hooks/use-meteo-stations";
 import { useRadar } from "@/hooks/use-radar";
 import { useSatellite } from "@/hooks/use-satellite";
+import { useTemperatureMap } from "@/hooks/use-temperature-map";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { useWarningAreas } from "@/hooks/use-warning-areas";
 import { useWarnings } from "@/hooks/use-warnings";
@@ -51,6 +52,7 @@ import {
   WARNING_MAP_PRODUCTS,
   WEATHER_MAP_LAYERS,
 } from "@/lib/weather-map";
+import { getTemperatureModel, isTemperatureModel, TEMPERATURE_MODELS } from "@/lib/weather-map-temperature";
 import { getProvinceForSelection } from "@/lib/provinces";
 import {
   buildWarningMapDataset,
@@ -60,10 +62,12 @@ import {
 } from "@/lib/weather-warning-map";
 import { useWeatherStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { formatTemperature } from "@/lib/weather-utils";
 import type {
   CurrentObservationProductId,
   RadarProductId,
   SatelliteProductId,
+  TemperatureModelId,
   WeatherMapBounds,
   WeatherMapFrame,
   WeatherMapLayerId,
@@ -98,10 +102,13 @@ function formatFrameTime(timestamp: string | undefined, locale: string) {
   }).format(date);
 }
 
-function getCurrentFrame(frames: WeatherMapFrame[], timestamp: string | null) {
+function getCurrentFrame(frames: WeatherMapFrame[], timestamp: string | null, preferCurrentForecast = false) {
   if (!frames.length) return { frame: null, index: 0 };
   const index = timestamp ? frames.findIndex((frame) => frame.timestamp === timestamp) : -1;
-  const resolvedIndex = index >= 0 ? index : frames.length - 1;
+  const currentForecastIndex = preferCurrentForecast
+    ? frames.findIndex((frame) => Date.parse(frame.timestamp) >= Date.now())
+    : -1;
+  const resolvedIndex = index >= 0 ? index : currentForecastIndex >= 0 ? currentForecastIndex : frames.length - 1;
   return { frame: frames[resolvedIndex], index: resolvedIndex };
 }
 
@@ -110,9 +117,37 @@ function isWithinBounds(coordinates: [number, number], bounds: WeatherMapBounds)
   return coordinates[0] >= south && coordinates[0] <= north && coordinates[1] >= west && coordinates[1] <= east;
 }
 
+function TemperatureLegend({
+  legendUrl,
+  language,
+  temperatureUnit,
+}: {
+  legendUrl: string;
+  language: "pl" | "en";
+  temperatureUnit: "c" | "f";
+}) {
+  const values = [40, 30, 25, 20, 15, 10, 5, 0, -5, -10, -15, -20, -25, -30];
+  return (
+    <div className="flex h-64 items-stretch gap-2" aria-hidden="true">
+      <div className="w-4 overflow-hidden rounded-sm">
+        <div
+          className="h-full w-8 bg-left bg-no-repeat"
+          style={{ backgroundImage: `url(${legendUrl})`, backgroundSize: "30px 253px" }}
+        />
+      </div>
+      <div className="flex flex-col justify-between text-[0.65rem] font-semibold leading-none text-foreground">
+        {values.map((value) => (
+          <span key={value}>{formatTemperature(value, language, temperatureUnit)}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface WeatherMapPageProps {
   initialLayer: WeatherMapLayerId;
   initialCurrentProduct: CurrentObservationProductId;
+  initialTemperatureModel: TemperatureModelId;
   initialRadarProduct: RadarProductId;
   initialSatelliteProduct: SatelliteProductId;
   initialWarningProduct: WarningMapProductId;
@@ -122,6 +157,7 @@ interface WeatherMapPageProps {
 export function WeatherMapPage({
   initialLayer,
   initialCurrentProduct,
+  initialTemperatureModel,
   initialRadarProduct,
   initialSatelliteProduct,
   initialWarningProduct,
@@ -131,6 +167,7 @@ export function WeatherMapPage({
   const { language, locale, t } = useI18n();
   const [layer, setLayer] = useState<WeatherMapLayerId>(initialLayer);
   const [currentProduct, setCurrentProduct] = useState<CurrentObservationProductId>(initialCurrentProduct);
+  const [temperatureModel, setTemperatureModel] = useState<TemperatureModelId>(initialTemperatureModel);
   const [radarProduct, setRadarProduct] = useState<RadarProductId>(initialRadarProduct);
   const [satelliteProduct, setSatelliteProduct] = useState<SatelliteProductId>(initialSatelliteProduct);
   const [warningProduct, setWarningProduct] = useState<WarningMapProductId>(initialWarningProduct);
@@ -146,6 +183,7 @@ export function WeatherMapPage({
   const [showOpacityControl, setShowOpacityControl] = useState(false);
   const [layerOpacity, setLayerOpacity] = useState<Record<WeatherMapLayerId, number>>({
     current: 100,
+    temperature: 82,
     radar: 82,
     satellite: 100,
     lightning: 100,
@@ -163,53 +201,6 @@ export function WeatherMapPage({
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
-  const selectedProvince =
-    selectedLocation?.region === "GLOBAL"
-      ? null
-      : getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
-  const currentData = useMemo(
-    () => (meteoQuery.data ? createCurrentObservationDataset(meteoQuery.data, currentProduct) : undefined),
-    [currentProduct, meteoQuery.data],
-  );
-  const warningData = useMemo(
-    () =>
-      warningAreasQuery.data && warningsQuery.data
-        ? buildWarningMapDataset({
-            geometry: warningAreasQuery.data,
-            warnings: warningsQuery.data,
-            product: warningProduct,
-            filter: warningFilter,
-            province: selectedProvince,
-          })
-        : undefined,
-    [selectedProvince, warningAreasQuery.data, warningFilter, warningProduct, warningsQuery.data],
-  );
-  const remoteQuery =
-    layer === "radar"
-      ? radarQuery
-      : layer === "satellite"
-        ? satelliteQuery
-        : layer === "lightning"
-          ? lightningQuery
-          : null;
-  const data = layer === "current" ? currentData : layer === "warnings" ? warningData : remoteQuery?.data;
-  const isMapPending =
-    layer === "current"
-      ? meteoQuery.isPending
-      : layer === "warnings"
-        ? warningAreasQuery.isPending || warningsQuery.isPending
-        : Boolean(remoteQuery?.isPending);
-  const isMapError =
-    layer === "current"
-      ? meteoQuery.isError
-      : layer === "warnings"
-        ? warningAreasQuery.isError || warningsQuery.isError
-        : Boolean(remoteQuery?.isError);
-  const refetchMap = () => {
-    if (layer === "current") return meteoQuery.refetch();
-    if (layer === "warnings") return Promise.all([warningAreasQuery.refetch(), warningsQuery.refetch()]);
-    return remoteQuery?.refetch();
-  };
   const { data: stations } = useWeatherStations();
   const positions = useMemo(
     () =>
@@ -232,50 +223,108 @@ export function WeatherMapPage({
     : stationPosition
       ? ([stationPosition.latitude, stationPosition.longitude] as [number, number])
       : null;
+  const temperatureQuery = useTemperatureMap(temperatureModel, selectedCoordinates, layer === "temperature");
+  const selectedProvince =
+    selectedLocation?.region === "GLOBAL"
+      ? null
+      : getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
+  const currentData = useMemo(
+    () => (meteoQuery.data ? createCurrentObservationDataset(meteoQuery.data, currentProduct) : undefined),
+    [currentProduct, meteoQuery.data],
+  );
+  const warningData = useMemo(
+    () =>
+      warningAreasQuery.data && warningsQuery.data
+        ? buildWarningMapDataset({
+            geometry: warningAreasQuery.data,
+            warnings: warningsQuery.data,
+            product: warningProduct,
+            filter: warningFilter,
+            province: selectedProvince,
+          })
+        : undefined,
+    [selectedProvince, warningAreasQuery.data, warningFilter, warningProduct, warningsQuery.data],
+  );
+  const remoteQuery =
+    layer === "temperature"
+      ? temperatureQuery
+      : layer === "radar"
+        ? radarQuery
+        : layer === "satellite"
+          ? satelliteQuery
+          : layer === "lightning"
+            ? lightningQuery
+            : null;
+  const data = layer === "current" ? currentData : layer === "warnings" ? warningData : remoteQuery?.data;
+  const isMapPending =
+    layer === "current"
+      ? meteoQuery.isPending
+      : layer === "warnings"
+        ? warningAreasQuery.isPending || warningsQuery.isPending
+        : Boolean(remoteQuery?.isPending);
+  const isMapError =
+    layer === "current"
+      ? meteoQuery.isError
+      : layer === "warnings"
+        ? warningAreasQuery.isError || warningsQuery.isError
+        : Boolean(remoteQuery?.isError);
+  const refetchMap = () => {
+    if (layer === "current") return meteoQuery.refetch();
+    if (layer === "warnings") return Promise.all([warningAreasQuery.refetch(), warningsQuery.refetch()]);
+    return remoteQuery?.refetch();
+  };
   const mapCenter =
     selectedCoordinates &&
-    (layer === "satellite"
+    (layer === "temperature"
       ? isWithinBounds(selectedCoordinates, data?.bounds ?? SATELLITE_BOUNDS)
-      : selectedLocation?.region !== "GLOBAL")
+      : layer === "satellite"
+        ? isWithinBounds(selectedCoordinates, data?.bounds ?? SATELLITE_BOUNDS)
+        : selectedLocation?.region !== "GLOBAL")
       ? selectedCoordinates
       : null;
   const locationName = selectedLocation?.name ?? selectedStation?.name ?? null;
   const frames: WeatherMapFrame[] = data?.frames ?? EMPTY_FRAMES;
   const { frame, index: selectedFrameIndex } = useMemo(
-    () => getCurrentFrame(frames, selectedTimestamp),
-    [frames, selectedTimestamp],
+    () => getCurrentFrame(frames, selectedTimestamp, layer === "temperature"),
+    [frames, layer, selectedTimestamp],
   );
   const product =
     layer === "current"
       ? currentProduct
-      : layer === "radar"
-        ? radarProduct
-        : layer === "satellite"
-          ? satelliteProduct
-          : layer === "warnings"
-            ? warningProduct
-            : "perun";
+      : layer === "temperature"
+        ? temperatureModel
+        : layer === "radar"
+          ? radarProduct
+          : layer === "satellite"
+            ? satelliteProduct
+            : layer === "warnings"
+              ? warningProduct
+              : "perun";
   const productDefinition =
     layer === "current"
       ? getCurrentObservationProduct(currentProduct)
-      : layer === "radar"
-        ? getRadarProduct(radarProduct)
-        : layer === "satellite"
-          ? getSatelliteProduct(satelliteProduct)
-          : layer === "warnings"
-            ? getWarningMapProduct(warningProduct)
-            : getLightningProduct("perun");
+      : layer === "temperature"
+        ? getTemperatureModel(temperatureModel)
+        : layer === "radar"
+          ? getRadarProduct(radarProduct)
+          : layer === "satellite"
+            ? getSatelliteProduct(satelliteProduct)
+            : layer === "warnings"
+              ? getWarningMapProduct(warningProduct)
+              : getLightningProduct("perun");
   const layerDefinition = WEATHER_MAP_LAYERS.find((candidate) => candidate.id === layer) ?? WEATHER_MAP_LAYERS[0];
   const products =
     layer === "current"
       ? CURRENT_OBSERVATION_PRODUCTS
-      : layer === "radar"
-        ? RADAR_PRODUCTS
-        : layer === "satellite"
-          ? SATELLITE_PRODUCTS
-          : layer === "warnings"
-            ? WARNING_MAP_PRODUCTS
-            : LIGHTNING_PRODUCTS;
+      : layer === "temperature"
+        ? TEMPERATURE_MODELS
+        : layer === "radar"
+          ? RADAR_PRODUCTS
+          : layer === "satellite"
+            ? SATELLITE_PRODUCTS
+            : layer === "warnings"
+              ? WARNING_MAP_PRODUCTS
+              : LIGHTNING_PRODUCTS;
   const frameTime = formatFrameTime(frame?.timestamp, locale);
   const latestMeasurementTime =
     data?.layer === "current" ? formatFrameTime(data.latestMeasuredAt ?? undefined, locale) : null;
@@ -283,15 +332,20 @@ export function WeatherMapPage({
   const coverageMessage =
     layer === "current" && selectedLocation?.region === "GLOBAL"
       ? t("map.coverage.current")
-      : layer === "radar" && selectedLocation?.region === "GLOBAL"
-        ? t("map.coverage.global")
-        : layer === "lightning" && selectedLocation?.region === "GLOBAL"
-          ? t("map.coverage.lightning")
-          : layer === "warnings" && selectedLocation?.region === "GLOBAL"
-            ? t("map.coverage.warnings")
-            : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
-              ? t("map.coverage.satellite")
-              : null;
+      : layer === "temperature" &&
+          selectedCoordinates &&
+          data?.layer === "temperature" &&
+          !isWithinBounds(selectedCoordinates, data.bounds)
+        ? t("map.coverage.temperature", { model: data.modelName })
+        : layer === "radar" && selectedLocation?.region === "GLOBAL"
+          ? t("map.coverage.global")
+          : layer === "lightning" && selectedLocation?.region === "GLOBAL"
+            ? t("map.coverage.lightning")
+            : layer === "warnings" && selectedLocation?.region === "GLOBAL"
+              ? t("map.coverage.warnings")
+              : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
+                ? t("map.coverage.satellite")
+                : null;
   const warningFilterCounts = useMemo(() => {
     const geometry = warningAreasQuery.data;
     const warnings = warningsQuery.data;
@@ -375,13 +429,15 @@ export function WeatherMapPage({
     const nextProduct =
       nextLayer === "current"
         ? currentProduct
-        : nextLayer === "radar"
-          ? radarProduct
-          : nextLayer === "satellite"
-            ? satelliteProduct
-            : nextLayer === "warnings"
-              ? warningProduct
-              : "perun";
+        : nextLayer === "temperature"
+          ? temperatureModel
+          : nextLayer === "radar"
+            ? radarProduct
+            : nextLayer === "satellite"
+              ? satelliteProduct
+              : nextLayer === "warnings"
+                ? warningProduct
+                : "perun";
     setSelectedWarningAreaId(null);
     setShowMapInfo(false);
     setShowOpacityControl(false);
@@ -393,6 +449,10 @@ export function WeatherMapPage({
     if (layer === "current") {
       if (!isCurrentObservationProduct(nextProduct)) return;
       setCurrentProduct(nextProduct);
+    }
+    if (layer === "temperature") {
+      if (!isTemperatureModel(nextProduct)) return;
+      setTemperatureModel(nextProduct);
     }
     if (layer === "radar" && isRadarProduct(nextProduct)) setRadarProduct(nextProduct);
     if (layer === "satellite" && isSatelliteProduct(nextProduct)) setSatelliteProduct(nextProduct);
@@ -492,8 +552,15 @@ export function WeatherMapPage({
 
         {products.length > 1 && layer !== "warnings" && (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="mr-1 text-sm font-medium text-muted">{t("map.product")}</span>
-            <MapProductSelector products={products} activeProduct={product} onSelect={selectProduct} />
+            <span className="mr-1 text-sm font-medium text-muted">
+              {t(layer === "temperature" ? "map.model" : "map.product")}
+            </span>
+            <MapProductSelector
+              products={products}
+              activeProduct={product}
+              label={t(layer === "temperature" ? "map.model" : "map.product")}
+              onSelect={selectProduct}
+            />
           </div>
         )}
       </div>
@@ -519,6 +586,14 @@ export function WeatherMapPage({
             selectedWarningAreaId={data.layer === "warnings" ? selectedWarningAreaId : undefined}
             onWarningAreaSelect={data.layer === "warnings" ? selectWarningArea : undefined}
             getWarningAreaDetailsLabel={data.layer === "warnings" ? getWarningAreaDetailsLabel : undefined}
+            temperaturePointLabels={
+              data.layer === "temperature"
+                ? {
+                    loading: t("map.temperature.point.loading"),
+                    error: t("map.temperature.point.error"),
+                  }
+                : undefined
+            }
           />
         )}
 
@@ -667,15 +742,30 @@ export function WeatherMapPage({
                   role="img"
                   aria-label={
                     data.unit
-                      ? t("map.legend.label", { product: t(productDefinition.titleKey), unit: data.unit })
+                      ? t("map.legend.label", {
+                          product: t(productDefinition.titleKey),
+                          unit: data.layer === "temperature" && temperatureUnit === "f" ? "°F" : data.unit,
+                        })
                       : t("map.legend.labelNoUnit", { product: t(productDefinition.titleKey) })
                   }
-                  className={cn(
-                    "mt-2 bg-contain bg-left bg-no-repeat",
-                    data.layer === "radar" ? "h-40 w-7" : "h-24 w-full bg-white",
+                  className="mt-2"
+                >
+                  {data.layer === "temperature" ? (
+                    <TemperatureLegend
+                      legendUrl={data.legendUrl}
+                      language={language}
+                      temperatureUnit={temperatureUnit}
+                    />
+                  ) : (
+                    <div
+                      className={cn(
+                        "bg-contain bg-left bg-no-repeat",
+                        data.layer === "radar" ? "h-40 w-7" : "h-24 w-full bg-white",
+                      )}
+                      style={{ backgroundImage: `url(${data.legendUrl})` }}
+                    />
                   )}
-                  style={{ backgroundImage: `url(${data.legendUrl})` }}
-                />
+                </div>
               </div>
             )}
 
@@ -729,15 +819,25 @@ export function WeatherMapPage({
               role="img"
               aria-label={
                 data.unit
-                  ? t("map.legend.label", { product: t(productDefinition.titleKey), unit: data.unit })
+                  ? t("map.legend.label", {
+                      product: t(productDefinition.titleKey),
+                      unit: data.layer === "temperature" && temperatureUnit === "f" ? "°F" : data.unit,
+                    })
                   : t("map.legend.labelNoUnit", { product: t(productDefinition.titleKey) })
               }
-              className={cn(
-                "bg-contain bg-center bg-no-repeat",
-                data.layer === "radar" ? "h-40 w-7 sm:h-64 sm:w-10" : "h-24 w-48 bg-white p-2 sm:h-32 sm:w-64",
+            >
+              {data.layer === "temperature" ? (
+                <TemperatureLegend legendUrl={data.legendUrl} language={language} temperatureUnit={temperatureUnit} />
+              ) : (
+                <div
+                  className={cn(
+                    "bg-contain bg-center bg-no-repeat",
+                    data.layer === "radar" ? "h-40 w-7 sm:h-64 sm:w-10" : "h-24 w-48 bg-white p-2 sm:h-32 sm:w-64",
+                  )}
+                  style={{ backgroundImage: `url(${data.legendUrl})` }}
+                />
               )}
-              style={{ backgroundImage: `url(${data.legendUrl})` }}
-            />
+            </div>
           </div>
         )}
 
@@ -900,8 +1000,12 @@ export function WeatherMapPage({
                   <div className="w-[5.5rem] shrink-0 text-right md:w-28">
                     <p className="text-xs font-semibold md:text-sm">{frameTime ?? t("map.noTime")}</p>
                     <p className="mt-0.5 text-[0.65rem] text-muted">
-                      {data.unit ??
-                        (data.layer === "satellite" ? t("map.satellite.sourceShort") : t("map.lightning.sourceShort"))}
+                      {data.layer === "temperature"
+                        ? `${data.modelName} · ${temperatureUnit === "f" ? "°F" : "°C"}`
+                        : (data.unit ??
+                          (data.layer === "satellite"
+                            ? t("map.satellite.sourceShort")
+                            : t("map.lightning.sourceShort")))}
                     </p>
                   </div>
                 </div>
@@ -914,6 +1018,7 @@ export function WeatherMapPage({
                 activeProduct={product}
                 variant="overlay"
                 className="mx-auto max-w-sm md:hidden"
+                label={t(layer === "temperature" ? "map.model" : "map.product")}
                 onSelect={selectProduct}
               />
             )}
