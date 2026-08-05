@@ -217,6 +217,6 @@ select {
 }
 
 .weather-radar-overlay,
-.weather-satellite-pane {
+.weather-tile-overlay-pane {
   image-rendering: auto;
 }

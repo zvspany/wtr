@@ -1,10 +1,11 @@
-export type WeatherMapLayerId = "radar" | "satellite";
+export type WeatherMapLayerId = "radar" | "satellite" | "lightning";
 
 export type WeatherMapRenderMode = "image-overlay" | "tile" | "geojson";
 
 export type RadarProductId = "sri" | "cmax";
 export type SatelliteProductId = "clouds" | "color" | "microphysics" | "water-vapor";
-export type WeatherMapProductId = RadarProductId | SatelliteProductId;
+export type LightningProductId = "perun";
+export type WeatherMapProductId = RadarProductId | SatelliteProductId | LightningProductId;
 
 export type WeatherMapBounds = [[number, number], [number, number]];
 
@@ -34,6 +35,13 @@ export interface WeatherMapSource {
   attribution?: string;
 }
 
+export interface WeatherMapTileOptions {
+  minNativeZoom?: number;
+  maxNativeZoom: number;
+  maxZoom: number;
+  subdomains: string;
+}
+
 export interface RadarDataset {
   layer: "radar";
   product: RadarProductId;
@@ -53,9 +61,23 @@ export interface SatelliteDataset {
   intervalMinutes: number;
   unit: null;
   bounds: WeatherMapBounds;
+  tileOptions: WeatherMapTileOptions;
   frames: WeatherMapTileFrame[];
   legendUrl: string;
   source: WeatherMapSource;
 }
 
-export type WeatherMapDataset = RadarDataset | SatelliteDataset;
+export interface LightningDataset {
+  layer: "lightning";
+  product: LightningProductId;
+  renderMode: "tile";
+  intervalMinutes: number;
+  unit: null;
+  bounds: WeatherMapBounds;
+  tileOptions: WeatherMapTileOptions;
+  frames: WeatherMapTileFrame[];
+  legendUrl: null;
+  source: WeatherMapSource;
+}
+
+export type WeatherMapDataset = RadarDataset | SatelliteDataset | LightningDataset;

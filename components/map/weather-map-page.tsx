@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { LazyWeatherMapCanvas } from "@/components/map/lazy-weather-map-canvas";
 import { Button } from "@/components/ui/button";
+import { useLightning } from "@/hooks/use-lightning";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
 import { useRadar } from "@/hooks/use-radar";
 import { useSatellite } from "@/hooks/use-satellite";
@@ -24,10 +25,13 @@ import { DEFAULT_STATION_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
 import { locateSynopStations } from "@/lib/location-utils";
 import {
+  getLightningProduct,
   getRadarProduct,
   getSatelliteProduct,
+  isLightningProduct,
   isRadarProduct,
   isSatelliteProduct,
+  LIGHTNING_PRODUCTS,
   RADAR_PRODUCTS,
   SATELLITE_BOUNDS,
   SATELLITE_PRODUCTS,
@@ -89,11 +93,13 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
   const [layerOpacity, setLayerOpacity] = useState<Record<WeatherMapLayerId, number>>({
     radar: 82,
     satellite: 100,
+    lightning: 100,
   });
   const [focusRequest, setFocusRequest] = useState(0);
   const radarQuery = useRadar(radarProduct, layer === "radar");
   const satelliteQuery = useSatellite(satelliteProduct, layer === "satellite");
-  const activeQuery = layer === "radar" ? radarQuery : satelliteQuery;
+  const lightningQuery = useLightning(layer === "lightning");
+  const activeQuery = layer === "radar" ? radarQuery : layer === "satellite" ? satelliteQuery : lightningQuery;
   const data = activeQuery.data;
   const { data: stations } = useWeatherStations();
   const { data: positions = [] } = useMeteoStationPositions();
@@ -124,17 +130,24 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
     () => getCurrentFrame(frames, selectedTimestamp),
     [frames, selectedTimestamp],
   );
-  const product = layer === "radar" ? radarProduct : satelliteProduct;
-  const productDefinition = layer === "radar" ? getRadarProduct(radarProduct) : getSatelliteProduct(satelliteProduct);
-  const products = layer === "radar" ? RADAR_PRODUCTS : SATELLITE_PRODUCTS;
+  const product = layer === "radar" ? radarProduct : layer === "satellite" ? satelliteProduct : "perun";
+  const productDefinition =
+    layer === "radar"
+      ? getRadarProduct(radarProduct)
+      : layer === "satellite"
+        ? getSatelliteProduct(satelliteProduct)
+        : getLightningProduct("perun");
+  const products = layer === "radar" ? RADAR_PRODUCTS : layer === "satellite" ? SATELLITE_PRODUCTS : LIGHTNING_PRODUCTS;
   const frameTime = formatFrameTime(frame?.timestamp, locale);
   const opacity = layerOpacity[layer];
   const coverageMessage =
     layer === "radar" && selectedLocation?.region === "GLOBAL"
       ? t("map.coverage.global")
-      : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
-        ? t("map.coverage.satellite")
-        : null;
+      : layer === "lightning" && selectedLocation?.region === "GLOBAL"
+        ? t("map.coverage.lightning")
+        : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
+          ? t("map.coverage.satellite")
+          : null;
 
   useEffect(() => {
     if (!isPlaying || frames.length < 2) return;
@@ -145,7 +158,7 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
           return frames[(currentIndex + 1 + frames.length) % frames.length].timestamp;
         });
       },
-      layer === "radar" ? 650 : 900,
+      layer === "satellite" ? 900 : 650,
     );
     return () => window.clearInterval(timer);
   }, [frames, isPlaying, layer]);
@@ -164,13 +177,14 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
     setLayer(nextLayer);
     setSelectedTimestamp(null);
     setIsPlaying(false);
-    const nextProduct = nextLayer === "radar" ? radarProduct : satelliteProduct;
+    const nextProduct = nextLayer === "radar" ? radarProduct : nextLayer === "satellite" ? satelliteProduct : "perun";
     router.replace(`/map?layer=${nextLayer}&product=${nextProduct}`, { scroll: false });
   };
 
   const selectProduct = (nextProduct: WeatherMapProductId) => {
     if (layer === "radar" && isRadarProduct(nextProduct)) setRadarProduct(nextProduct);
     if (layer === "satellite" && isSatelliteProduct(nextProduct)) setSatelliteProduct(nextProduct);
+    if (layer === "lightning" && !isLightningProduct(nextProduct)) return;
     setSelectedTimestamp(null);
     setIsPlaying(false);
     router.replace(`/map?layer=${layer}&product=${nextProduct}`, { scroll: false });
@@ -236,33 +250,35 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm font-medium text-muted">{t("map.product")}</span>
-          <div
-            className="flex min-w-0 flex-wrap rounded-control border border-border/70 bg-surface p-1"
-            role="radiogroup"
-            aria-label={t("map.product")}
-          >
-            {products.map((candidate) => {
-              const active = product === candidate.id;
-              return (
-                <button
-                  key={candidate.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => selectProduct(candidate.id)}
-                  className={cn(
-                    "rounded-control px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                    active ? "bg-foreground text-background" : "text-muted hover:text-foreground",
-                  )}
-                >
-                  {t(candidate.titleKey)}
-                </button>
-              );
-            })}
+        {products.length > 1 && (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm font-medium text-muted">{t("map.product")}</span>
+            <div
+              className="flex min-w-0 flex-wrap rounded-control border border-border/70 bg-surface p-1"
+              role="radiogroup"
+              aria-label={t("map.product")}
+            >
+              {products.map((candidate) => {
+                const active = product === candidate.id;
+                return (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => selectProduct(candidate.id)}
+                    className={cn(
+                      "rounded-control px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      active ? "bg-foreground text-background" : "text-muted hover:text-foreground",
+                    )}
+                  >
+                    {t(candidate.titleKey)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="relative h-[51dvh] min-h-[400px] max-h-[430px] overflow-hidden rounded-panel border border-border/70 bg-surface shadow-card sm:h-[62dvh] sm:min-h-[500px] sm:max-h-[720px]">
@@ -323,15 +339,17 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
             >
               <SlidersHorizontal className="size-4" aria-hidden="true" />
             </Button>
-            <Button
-              type="button"
-              variant="icon"
-              className="size-10 bg-surface/95"
-              aria-label={showLegend ? t("map.legend.hide") : t("map.legend.show")}
-              onClick={() => setShowLegend((visible) => !visible)}
-            >
-              <Info className="size-4" aria-hidden="true" />
-            </Button>
+            {data.legendUrl && (
+              <Button
+                type="button"
+                variant="icon"
+                className="size-10 bg-surface/95"
+                aria-label={showLegend ? t("map.legend.hide") : t("map.legend.show")}
+                onClick={() => setShowLegend((visible) => !visible)}
+              >
+                <Info className="size-4" aria-hidden="true" />
+              </Button>
+            )}
           </div>
         )}
 
@@ -361,7 +379,7 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
           </div>
         )}
 
-        {data && showLegend && (
+        {data?.legendUrl && showLegend && (
           <div className="absolute bottom-36 right-3 z-[500] rounded-card border border-border/70 bg-surface/95 p-2 shadow-soft sm:bottom-24">
             <div
               role="img"
@@ -430,7 +448,10 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
               </Button>
               <div className="w-[5.5rem] shrink-0 text-right sm:w-28">
                 <p className="text-xs font-semibold sm:text-sm">{frameTime ?? t("map.noTime")}</p>
-                <p className="mt-0.5 text-[0.65rem] text-muted">{data.unit ?? t("map.satellite.sourceShort")}</p>
+                <p className="mt-0.5 text-[0.65rem] text-muted">
+                  {data.unit ??
+                    (data.layer === "satellite" ? t("map.satellite.sourceShort") : t("map.lightning.sourceShort"))}
+                </p>
               </div>
             </div>
           </div>

@@ -1,5 +1,7 @@
 import type { TranslationKey } from "@/lib/i18n";
 import type {
+  LightningDataset,
+  LightningProductId,
   RadarDataset,
   RadarProductId,
   SatelliteDataset,
@@ -15,8 +17,10 @@ import type {
 const RADAR_IMAGE_HOST = /^res\d+\.imgw\.pl$/i;
 const RADAR_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=radar";
 const SATELLITE_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=sat";
+const LIGHTNING_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=radar&param=cmax&perun=true";
 const SATELLITE_TILE_HOST = "https://tilesources-{s}.imgw.pl";
 const SATELLITE_FRAME_LIMIT = 24;
+const LIGHTNING_FRAME_LIMIT = 96;
 
 export const RADAR_BOUNDS: WeatherMapBounds = [
   [48.1334, 11.8129],
@@ -27,6 +31,8 @@ export const SATELLITE_BOUNDS: WeatherMapBounds = [
   [0, -90],
   [85.06, 140],
 ];
+
+export const LIGHTNING_BOUNDS = SATELLITE_BOUNDS;
 
 export const RADAR_PRODUCTS = [
   {
@@ -93,6 +99,20 @@ export const SATELLITE_PRODUCTS = [
   displayShiftMinutes: number;
 }>;
 
+export const LIGHTNING_PRODUCTS = [
+  {
+    id: "perun",
+    titleKey: "map.products.lightning.perun.title",
+    descriptionKey: "map.products.lightning.perun.description",
+    legendUrl: null,
+  },
+] as const satisfies ReadonlyArray<{
+  id: LightningProductId;
+  titleKey: TranslationKey;
+  descriptionKey: TranslationKey;
+  legendUrl: null;
+}>;
+
 export const WEATHER_MAP_LAYERS = [
   {
     id: "radar",
@@ -107,6 +127,13 @@ export const WEATHER_MAP_LAYERS = [
     renderMode: "tile",
     defaultProduct: "clouds",
     products: SATELLITE_PRODUCTS,
+  },
+  {
+    id: "lightning",
+    titleKey: "map.layers.lightning",
+    renderMode: "tile",
+    defaultProduct: "perun",
+    products: LIGHTNING_PRODUCTS,
   },
 ] as const satisfies ReadonlyArray<{
   id: WeatherMapLayerId;
@@ -134,6 +161,14 @@ export function isSatelliteProduct(value: unknown): value is SatelliteProductId 
 
 export function getSatelliteProduct(productId: SatelliteProductId) {
   return SATELLITE_PRODUCTS.find((product) => product.id === productId) ?? SATELLITE_PRODUCTS[0];
+}
+
+export function isLightningProduct(value: unknown): value is LightningProductId {
+  return LIGHTNING_PRODUCTS.some((product) => product.id === value);
+}
+
+export function getLightningProduct(productId: LightningProductId) {
+  return LIGHTNING_PRODUCTS.find((product) => product.id === productId) ?? LIGHTNING_PRODUCTS[0];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -267,12 +302,69 @@ export function parseSatelliteCatalog(value: unknown, product: SatelliteProductI
     intervalMinutes: calculateFrameInterval(frames),
     unit: null,
     bounds: SATELLITE_BOUNDS,
+    tileOptions: {
+      minNativeZoom: 4,
+      maxNativeZoom: 6,
+      maxZoom: 16,
+      subdomains: "abcd",
+    },
     frames,
     legendUrl: productDefinition.legendUrl,
     source: {
       name: "IMGW-PIB / EUMETSAT",
       url: SATELLITE_SOURCE_URL,
       attribution: `Meteosat &copy; <a href="https://www.eumetsat.int/" target="_blank" rel="noreferrer">EUMETSAT ${attributionYear}</a> · <a href="https://meteo.imgw.pl/" target="_blank" rel="noreferrer">IMGW-PIB</a>`,
+    },
+  };
+}
+
+export function parseLightningCatalog(value: unknown): LightningDataset {
+  if (typeof value !== "string") throw new Error("Invalid IMGW lightning catalog.");
+  const framePattern = /title=["']lightnings-5-minute-base-(\d{8}T\d{6}Z)["']/g;
+  const uniqueFrames = new Map<string, WeatherMapTileFrame>();
+
+  for (const match of value.matchAll(framePattern)) {
+    const sourceTimestamp = match[1];
+    const sourceDate = parseCompactUtcTimestamp(sourceTimestamp);
+    if (!sourceDate) continue;
+    const timestamp = sourceDate.toISOString();
+    const tileUrlTemplate = `${SATELLITE_TILE_HOST}/tileserver.php?/index.json?/lightnings-5-minute-base-${sourceTimestamp}/{z}/{y}/{x}.png`;
+
+    uniqueFrames.set(timestamp, {
+      id: `perun-${sourceTimestamp}`,
+      renderMode: "tile",
+      timestamp,
+      sourceTimestamp: timestamp,
+      validFrom: timestamp,
+      validTo: timestamp,
+      tileUrlTemplate,
+    });
+  }
+
+  const frames = [...uniqueFrames.values()]
+    .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
+    .slice(-LIGHTNING_FRAME_LIMIT);
+  if (!frames.length) throw new Error("IMGW lightning catalog does not contain usable frames.");
+  const productDefinition = getLightningProduct("perun");
+
+  return {
+    layer: "lightning",
+    product: "perun",
+    renderMode: "tile",
+    intervalMinutes: calculateFrameInterval(frames),
+    unit: null,
+    bounds: LIGHTNING_BOUNDS,
+    tileOptions: {
+      maxNativeZoom: 9,
+      maxZoom: 16,
+      subdomains: "abcd",
+    },
+    frames,
+    legendUrl: productDefinition.legendUrl,
+    source: {
+      name: "IMGW-PIB / PERUN",
+      url: LIGHTNING_SOURCE_URL,
+      attribution: 'Wyładowania &copy; <a href="https://meteo.imgw.pl/" target="_blank" rel="noreferrer">IMGW-PIB</a>',
     },
   };
 }

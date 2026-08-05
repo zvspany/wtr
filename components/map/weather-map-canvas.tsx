@@ -52,10 +52,10 @@ export function WeatherMapCanvas({
     const baseMapPane = map.createPane("weatherBaseMap");
     baseMapPane.classList.add("weather-base-map-pane");
     baseMapPane.style.zIndex = "200";
-    const satellitePane = map.createPane("weatherSatellite");
-    satellitePane.classList.add("weather-satellite-pane");
-    satellitePane.style.zIndex = "210";
-    satellitePane.style.pointerEvents = "none";
+    const tileOverlayPane = map.createPane("weatherTileOverlay");
+    tileOverlayPane.classList.add("weather-tile-overlay-pane");
+    tileOverlayPane.style.zIndex = "210";
+    tileOverlayPane.style.pointerEvents = "none";
     map.fitBounds(
       [
         [south, west],
@@ -148,6 +148,7 @@ export function WeatherMapCanvas({
 
     imageOverlayRef.current?.remove();
     imageOverlayRef.current = null;
+    if (dataset.renderMode !== "tile") return;
     pendingTileOverlayRef.current?.remove();
     pendingTileOverlayRef.current = null;
     const previousLayer = tileOverlayRef.current;
@@ -155,12 +156,12 @@ export function WeatherMapCanvas({
       attribution: dataset.source.attribution ?? "",
       bounds: leafletBounds,
       crossOrigin: true,
-      maxNativeZoom: 6,
-      maxZoom: 16,
-      minNativeZoom: 4,
+      maxNativeZoom: dataset.tileOptions.maxNativeZoom,
+      maxZoom: dataset.tileOptions.maxZoom,
+      minNativeZoom: dataset.tileOptions.minNativeZoom,
       opacity: previousLayer ? 0 : opacityRef.current,
-      pane: "weatherSatellite",
-      subdomains: "abcd",
+      pane: "weatherTileOverlay",
+      subdomains: dataset.tileOptions.subdomains,
     });
     pendingTileOverlayRef.current = nextLayer;
     nextLayer.on("load", () => {
@@ -179,7 +180,7 @@ export function WeatherMapCanvas({
     return () => {
       nextLayer.off("load");
     };
-  }, [dataset.source.attribution, east, frame, north, south, west]);
+  }, [dataset, east, frame, north, south, west]);
 
   useEffect(() => {
     opacityRef.current = layerOpacity;

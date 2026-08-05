@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isLightningProduct,
   isRadarProduct,
   isSatelliteProduct,
   isWeatherMapLayer,
+  LIGHTNING_BOUNDS,
+  parseLightningCatalog,
   parseRadarResponse,
   parseSatelliteCatalog,
   RADAR_BOUNDS,
@@ -20,12 +23,15 @@ describe("weather map radar data", () => {
   it("recognizes supported layers and satellite products", () => {
     expect(isWeatherMapLayer("radar")).toBe(true);
     expect(isWeatherMapLayer("satellite")).toBe(true);
+    expect(isWeatherMapLayer("lightning")).toBe(true);
     expect(isWeatherMapLayer("warnings")).toBe(false);
     expect(isSatelliteProduct("clouds")).toBe(true);
     expect(isSatelliteProduct("color")).toBe(true);
     expect(isSatelliteProduct("microphysics")).toBe(true);
     expect(isSatelliteProduct("water-vapor")).toBe(true);
     expect(isSatelliteProduct("mtg-wv-63")).toBe(false);
+    expect(isLightningProduct("perun")).toBe(true);
+    expect(isLightningProduct("lightning")).toBe(false);
   });
 
   it("normalizes, sorts and deduplicates IMGW radar frames", () => {
@@ -123,5 +129,46 @@ describe("weather map radar data", () => {
     expect(() =>
       parseSatelliteCatalog('<TileMap title="sat-mtg-natural-color-20260805T080000Z"/>', "water-vapor"),
     ).toThrow("does not contain usable frames");
+  });
+
+  it("extracts, sorts and deduplicates IMGW PERUN frames", () => {
+    const data = parseLightningCatalog(
+      [
+        '<TileMap title="lightnings-5-minute-base-20260805T075500Z"/>',
+        '<TileMap title="sat-mtg-hrv-eurol-20260805T080000Z"/>',
+        '<TileMap title="lightnings-5-minute-base-20260805T075000Z"/>',
+        '<TileMap title="lightnings-5-minute-base-20260805T075500Z"/>',
+      ].join(""),
+    );
+
+    expect(data).toMatchObject({
+      layer: "lightning",
+      product: "perun",
+      renderMode: "tile",
+      intervalMinutes: 5,
+      unit: null,
+      bounds: LIGHTNING_BOUNDS,
+      tileOptions: {
+        maxNativeZoom: 9,
+        maxZoom: 16,
+        subdomains: "abcd",
+      },
+    });
+    expect(data.frames).toHaveLength(2);
+    expect(data.frames[0]).toMatchObject({
+      id: "perun-20260805T075000Z",
+      timestamp: "2026-08-05T07:50:00.000Z",
+      sourceTimestamp: "2026-08-05T07:50:00.000Z",
+    });
+    expect(data.frames[1].tileUrlTemplate).toBe(
+      "https://tilesources-{s}.imgw.pl/tileserver.php?/index.json?/lightnings-5-minute-base-20260805T075500Z/{z}/{y}/{x}.png",
+    );
+    expect(data.legendUrl).toBeNull();
+  });
+
+  it("rejects a catalog without PERUN lightning frames", () => {
+    expect(() => parseLightningCatalog('<TileMap title="lightnings-invalid-20260805T075000Z"/>')).toThrow(
+      "does not contain usable frames",
+    );
   });
 });

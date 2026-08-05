@@ -52,7 +52,8 @@ const translations = {
     "settings.appSections.title": "Sekcje aplikacji",
     "settings.appSections.description": "Wybierz, które dodatkowe widoki mają być widoczne w nawigacji.",
     "settings.appSections.map.title": "Mapa",
-    "settings.appSections.map.description": "Pokazuje radar opadów i zdjęcia satelitarne w głównej nawigacji.",
+    "settings.appSections.map.description":
+      "Pokazuje radar opadów, zdjęcia satelitarne i wyładowania w głównej nawigacji.",
     "settings.appSections.warnings.title": "Ostrzeżenia",
     "settings.appSections.warnings.description": "Pokazuje widok oficjalnych ostrzeżeń IMGW w głównej nawigacji.",
     "settings.appSections.hydro.title": "Hydro",
@@ -93,10 +94,11 @@ const translations = {
     "settings.units.distance.mi": "mi",
     "map.section": "Dane obserwacyjne",
     "map.title": "Mapa pogody",
-    "map.description": "Przeglądaj obrazy radaru opadów IMGW i zdjęcia satelitarne Meteosat.",
+    "map.description": "Przeglądaj radar opadów, zdjęcia satelitarne i wyładowania wykryte przez IMGW.",
     "map.layer": "Warstwa",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satelita",
+    "map.layers.lightning": "Wyładowania",
     "map.product": "Produkt",
     "map.products.sri.title": "Natężenie opadu",
     "map.products.sri.description":
@@ -116,10 +118,15 @@ const translations = {
     "map.products.satellite.waterVapor.title": "Para wodna",
     "map.products.satellite.waterVapor.description":
       "Kanał 6,3 µm pokazuje rozkład pary wodnej w środkowych i wyższych warstwach atmosfery.",
+    "map.products.lightning.perun.title": "PERUN",
+    "map.products.lightning.perun.description":
+      "Pokazuje wyładowania atmosferyczne wykryte przez system PERUN w pięciominutowych przedziałach. To obserwacja, nie prognoza ani ostrzeżenie.",
     "map.coverage.global":
       "Radar IMGW obejmuje Polskę i jej najbliższe otoczenie. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
     "map.coverage.satellite":
       "Wybrana lokalizacja znajduje się poza obszarem zobrazowań Meteosat udostępnianych przez IMGW.",
+    "map.coverage.lightning":
+      "System PERUN monitoruje wyładowania nad Polską i jej otoczeniem. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
     "map.loading": "Pobieram obrazy mapy…",
     "map.error.title": "Warstwa jest chwilowo niedostępna",
     "map.error.description": "Nie udało się pobrać aktualnych obrazów IMGW.",
@@ -139,6 +146,7 @@ const translations = {
     "map.timeline.next": "Następny obraz",
     "map.noTime": "Brak czasu",
     "map.satellite.sourceShort": "Meteosat",
+    "map.lightning.sourceShort": "PERUN · 5 min",
     "map.source": "Źródło",
     "map.card.section": "Mapa",
     "map.card.title": "Radar opadów",
@@ -471,7 +479,8 @@ const translations = {
     "settings.appSections.title": "App sections",
     "settings.appSections.description": "Choose which additional views are visible in navigation.",
     "settings.appSections.map.title": "Map",
-    "settings.appSections.map.description": "Shows precipitation radar and satellite imagery in main navigation.",
+    "settings.appSections.map.description":
+      "Shows precipitation radar, satellite imagery and lightning in main navigation.",
     "settings.appSections.warnings.title": "Warnings",
     "settings.appSections.warnings.description": "Shows the official IMGW warnings view in main navigation.",
     "settings.appSections.hydro.title": "Hydro",
@@ -511,10 +520,11 @@ const translations = {
     "settings.units.distance.mi": "mi",
     "map.section": "Observation data",
     "map.title": "Weather map",
-    "map.description": "Browse IMGW precipitation radar and Meteosat satellite imagery.",
+    "map.description": "Browse precipitation radar, satellite imagery and lightning detected by IMGW.",
     "map.layer": "Layer",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satellite",
+    "map.layers.lightning": "Lightning",
     "map.product": "Product",
     "map.products.sri.title": "Precipitation rate",
     "map.products.sri.description": "SRI shows the estimated surface precipitation rate in millimetres per hour.",
@@ -532,9 +542,14 @@ const translations = {
     "map.products.satellite.waterVapor.title": "Water vapour",
     "map.products.satellite.waterVapor.description":
       "The 6.3 µm channel shows water vapour in the middle and upper atmosphere.",
+    "map.products.lightning.perun.title": "PERUN",
+    "map.products.lightning.perun.description":
+      "Shows atmospheric discharges detected by the PERUN system in five-minute intervals. This is an observation, not a forecast or warning.",
     "map.coverage.global":
       "IMGW radar covers Poland and the surrounding area. The selected location is outside the supported area.",
     "map.coverage.satellite": "The selected location is outside the Meteosat imagery area made available by IMGW.",
+    "map.coverage.lightning":
+      "The PERUN system monitors lightning over Poland and the surrounding area. The selected location is outside the supported area.",
     "map.loading": "Loading map imagery…",
     "map.error.title": "This layer is temporarily unavailable",
     "map.error.description": "Current IMGW imagery could not be loaded.",
@@ -554,6 +569,7 @@ const translations = {
     "map.timeline.next": "Next image",
     "map.noTime": "No time",
     "map.satellite.sourceShort": "Meteosat",
+    "map.lightning.sourceShort": "PERUN · 5 min",
     "map.source": "Source",
     "map.card.section": "Map",
     "map.card.title": "Precipitation radar",
