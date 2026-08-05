@@ -3,20 +3,36 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Crosshair, Info, Layers3, Map as MapIcon, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
-import { LazyRadarMapCanvas } from "@/components/map/lazy-radar-map-canvas";
+import { LazyWeatherMapCanvas } from "@/components/map/lazy-weather-map-canvas";
 import { Button } from "@/components/ui/button";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
 import { useRadar } from "@/hooks/use-radar";
+import { useSatellite } from "@/hooks/use-satellite";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
 import { locateSynopStations } from "@/lib/location-utils";
-import { getRadarProduct, RADAR_PRODUCTS, WEATHER_MAP_LAYERS } from "@/lib/weather-map";
+import {
+  getRadarProduct,
+  getSatelliteProduct,
+  isRadarProduct,
+  isSatelliteProduct,
+  RADAR_PRODUCTS,
+  SATELLITE_BOUNDS,
+  SATELLITE_PRODUCTS,
+  WEATHER_MAP_LAYERS,
+} from "@/lib/weather-map";
 import { useWeatherStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import type { RadarProductId, WeatherMapFrame } from "@/types/weather-map";
+import type {
+  RadarProductId,
+  SatelliteProductId,
+  WeatherMapBounds,
+  WeatherMapFrame,
+  WeatherMapLayerId,
+  WeatherMapProductId,
+} from "@/types/weather-map";
 
-const FRAME_DURATION_MS = 650;
 const EMPTY_FRAMES: WeatherMapFrame[] = [];
 
 function formatFrameTime(timestamp: string | undefined, locale: string) {
@@ -38,15 +54,31 @@ function getCurrentFrame(frames: WeatherMapFrame[], timestamp: string | null) {
   return { frame: frames[resolvedIndex], index: resolvedIndex };
 }
 
-export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProductId }) {
+function isWithinBounds(coordinates: [number, number], bounds: WeatherMapBounds) {
+  const [[south, west], [north, east]] = bounds;
+  return coordinates[0] >= south && coordinates[0] <= north && coordinates[1] >= west && coordinates[1] <= east;
+}
+
+interface WeatherMapPageProps {
+  initialLayer: WeatherMapLayerId;
+  initialRadarProduct: RadarProductId;
+  initialSatelliteProduct: SatelliteProductId;
+}
+
+export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatelliteProduct }: WeatherMapPageProps) {
   const router = useRouter();
   const { locale, t } = useI18n();
-  const [product, setProduct] = useState<RadarProductId>(initialProduct);
+  const [layer, setLayer] = useState<WeatherMapLayerId>(initialLayer);
+  const [radarProduct, setRadarProduct] = useState<RadarProductId>(initialRadarProduct);
+  const [satelliteProduct, setSatelliteProduct] = useState<SatelliteProductId>(initialSatelliteProduct);
   const [selectedTimestamp, setSelectedTimestamp] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showLegend, setShowLegend] = useState(true);
   const [focusRequest, setFocusRequest] = useState(0);
-  const { data, isPending, isError, refetch } = useRadar(product);
+  const radarQuery = useRadar(radarProduct, layer === "radar");
+  const satelliteQuery = useSatellite(satelliteProduct, layer === "satellite");
+  const activeQuery = layer === "radar" ? radarQuery : satelliteQuery;
+  const data = activeQuery.data;
   const { data: stations } = useWeatherStations();
   const { data: positions = [] } = useMeteoStationPositions();
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
@@ -58,46 +90,73 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
   const stationPosition = selectedStation
     ? locateSynopStations(stations ?? [], positions).find((station) => station.id === selectedStation.id)
     : null;
-  const localCoordinates = selectedLocation
-    ? selectedLocation.region === "PL"
-      ? ([selectedLocation.latitude, selectedLocation.longitude] as [number, number])
-      : null
+  const selectedCoordinates = selectedLocation
+    ? ([selectedLocation.latitude, selectedLocation.longitude] as [number, number])
     : stationPosition
       ? ([stationPosition.latitude, stationPosition.longitude] as [number, number])
       : null;
+  const mapCenter =
+    selectedCoordinates &&
+    (layer === "satellite"
+      ? isWithinBounds(selectedCoordinates, data?.bounds ?? SATELLITE_BOUNDS)
+      : selectedLocation?.region !== "GLOBAL")
+      ? selectedCoordinates
+      : null;
   const locationName = selectedLocation?.name ?? selectedStation?.name ?? null;
-  const frames = data?.frames ?? EMPTY_FRAMES;
+  const frames: WeatherMapFrame[] = data?.frames ?? EMPTY_FRAMES;
   const { frame, index: selectedFrameIndex } = useMemo(
     () => getCurrentFrame(frames, selectedTimestamp),
     [frames, selectedTimestamp],
   );
-  const productDefinition = getRadarProduct(product);
+  const product = layer === "radar" ? radarProduct : satelliteProduct;
+  const productDefinition = layer === "radar" ? getRadarProduct(radarProduct) : getSatelliteProduct(satelliteProduct);
+  const products = layer === "radar" ? RADAR_PRODUCTS : SATELLITE_PRODUCTS;
   const frameTime = formatFrameTime(frame?.timestamp, locale);
+  const coverageMessage =
+    layer === "radar" && selectedLocation?.region === "GLOBAL"
+      ? t("map.coverage.global")
+      : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
+        ? t("map.coverage.satellite")
+        : null;
 
   useEffect(() => {
     if (!isPlaying || frames.length < 2) return;
-    const timer = window.setInterval(() => {
-      setSelectedTimestamp((currentTimestamp) => {
-        const currentIndex = frames.findIndex((candidate) => candidate.timestamp === currentTimestamp);
-        return frames[(currentIndex + 1 + frames.length) % frames.length].timestamp;
-      });
-    }, FRAME_DURATION_MS);
+    const timer = window.setInterval(
+      () => {
+        setSelectedTimestamp((currentTimestamp) => {
+          const currentIndex = frames.findIndex((candidate) => candidate.timestamp === currentTimestamp);
+          return frames[(currentIndex + 1 + frames.length) % frames.length].timestamp;
+        });
+      },
+      layer === "radar" ? 650 : 900,
+    );
     return () => window.clearInterval(timer);
-  }, [frames, isPlaying]);
+  }, [frames, isPlaying, layer]);
 
   useEffect(() => {
-    if (!frame || !frames.length) return;
+    if (!frame || frame.renderMode !== "image-overlay") return;
     for (const candidate of frames.slice(selectedFrameIndex + 1, selectedFrameIndex + 3)) {
+      if (candidate.renderMode !== "image-overlay") continue;
       const image = new window.Image();
       image.src = candidate.imageUrl;
     }
   }, [frame, frames, selectedFrameIndex]);
 
-  const selectProduct = (nextProduct: RadarProductId) => {
-    setProduct(nextProduct);
+  const selectLayer = (nextLayer: WeatherMapLayerId) => {
+    if (nextLayer === layer) return;
+    setLayer(nextLayer);
     setSelectedTimestamp(null);
     setIsPlaying(false);
-    router.replace(`/map?layer=radar&product=${nextProduct}`, { scroll: false });
+    const nextProduct = nextLayer === "radar" ? radarProduct : satelliteProduct;
+    router.replace(`/map?layer=${nextLayer}&product=${nextProduct}`, { scroll: false });
+  };
+
+  const selectProduct = (nextProduct: WeatherMapProductId) => {
+    if (layer === "radar" && isRadarProduct(nextProduct)) setRadarProduct(nextProduct);
+    if (layer === "satellite" && isSatelliteProduct(nextProduct)) setSatelliteProduct(nextProduct);
+    setSelectedTimestamp(null);
+    setIsPlaying(false);
+    router.replace(`/map?layer=${layer}&product=${nextProduct}`, { scroll: false });
   };
 
   const selectFrame = (nextIndex: number) => {
@@ -121,10 +180,10 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
         )}
       </header>
 
-      {selectedLocation?.region === "GLOBAL" && (
+      {coverageMessage && (
         <div className="flex items-start gap-2 rounded-card border border-warning/25 bg-warning/10 px-4 py-3 text-sm leading-6 text-warning">
           <Info className="mt-1 size-4 shrink-0" aria-hidden="true" />
-          <p>{t("map.coverage.global")}</p>
+          <p>{coverageMessage}</p>
         </div>
       )}
 
@@ -139,28 +198,35 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
             role="tablist"
             aria-label={t("map.layer")}
           >
-            {WEATHER_MAP_LAYERS.map((layer) => (
-              <button
-                key={layer.id}
-                type="button"
-                role="tab"
-                aria-selected="true"
-                className="rounded-control bg-foreground px-4 py-2 text-sm font-medium text-background"
-              >
-                {t(layer.titleKey)}
-              </button>
-            ))}
+            {WEATHER_MAP_LAYERS.map((candidate) => {
+              const active = layer === candidate.id;
+              return (
+                <button
+                  key={candidate.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => selectLayer(candidate.id)}
+                  className={cn(
+                    "rounded-control px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    active ? "bg-foreground text-background" : "text-muted hover:text-foreground",
+                  )}
+                >
+                  {t(candidate.titleKey)}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="mr-1 text-sm font-medium text-muted">{t("map.product")}</span>
           <div
-            className="inline-flex rounded-control border border-border/70 bg-surface p-1"
+            className="flex min-w-0 flex-wrap rounded-control border border-border/70 bg-surface p-1"
             role="radiogroup"
             aria-label={t("map.product")}
           >
-            {RADAR_PRODUCTS.map((candidate) => {
+            {products.map((candidate) => {
               const active = product === candidate.id;
               return (
                 <button
@@ -183,16 +249,9 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
       </div>
 
       <div className="relative h-[51dvh] min-h-[400px] max-h-[430px] overflow-hidden rounded-panel border border-border/70 bg-surface shadow-card sm:h-[62dvh] sm:min-h-[500px] sm:max-h-[720px]">
-        {data && (
-          <LazyRadarMapCanvas
-            frame={frame}
-            bounds={data.bounds}
-            center={localCoordinates}
-            focusRequest={focusRequest}
-          />
-        )}
+        {data && <LazyWeatherMapCanvas dataset={data} frame={frame} center={mapCenter} focusRequest={focusRequest} />}
 
-        {isPending && !data && (
+        {activeQuery.isPending && !data && (
           <div className="absolute inset-0 grid place-items-center bg-surface">
             <div className="text-center">
               <RotateCcw className="mx-auto size-6 animate-spin text-accent" aria-hidden="true" />
@@ -201,13 +260,13 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
           </div>
         )}
 
-        {isError && !data && (
+        {activeQuery.isError && !data && (
           <div className="absolute inset-0 grid place-items-center bg-surface p-6 text-center">
             <div>
               <MapIcon className="mx-auto size-7 text-muted" aria-hidden="true" />
               <p className="mt-3 font-semibold">{t("map.error.title")}</p>
               <p className="mt-1 text-sm leading-6 text-muted">{t("map.error.description")}</p>
-              <Button type="button" variant="glass" className="mt-4" onClick={() => refetch()}>
+              <Button type="button" variant="glass" className="mt-4" onClick={() => activeQuery.refetch()}>
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {t("common.retry")}
               </Button>
@@ -217,7 +276,7 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
 
         {data && (
           <div className="absolute right-3 top-3 z-[500] flex gap-2">
-            {localCoordinates && (
+            {mapCenter && (
               <Button
                 type="button"
                 variant="icon"
@@ -244,8 +303,17 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
           <div className="absolute bottom-36 right-3 z-[500] rounded-card border border-border/70 bg-surface/95 p-2 shadow-soft sm:bottom-24">
             <div
               role="img"
-              aria-label={t("map.legend.label", { product: t(productDefinition.titleKey), unit: data.unit })}
-              className="h-40 w-7 bg-contain bg-center bg-no-repeat sm:h-64 sm:w-10"
+              aria-label={
+                data.unit
+                  ? t("map.legend.label", { product: t(productDefinition.titleKey), unit: data.unit })
+                  : t("map.legend.labelNoUnit", { product: t(productDefinition.titleKey) })
+              }
+              className={cn(
+                "bg-contain bg-center bg-no-repeat",
+                data.layer === "radar"
+                  ? "h-40 w-7 sm:h-64 sm:w-10"
+                  : "h-24 w-48 rounded-control bg-white p-2 sm:h-32 sm:w-64",
+              )}
               style={{ backgroundImage: `url(${data.legendUrl})` }}
             />
           </div>
@@ -302,7 +370,7 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
               </Button>
               <div className="w-[5.5rem] shrink-0 text-right sm:w-28">
                 <p className="text-xs font-semibold sm:text-sm">{frameTime ?? t("map.noTime")}</p>
-                <p className="mt-0.5 text-[0.65rem] text-muted">{data.unit}</p>
+                <p className="mt-0.5 text-[0.65rem] text-muted">{data.unit ?? t("map.satellite.sourceShort")}</p>
               </div>
             </div>
           </div>
@@ -317,12 +385,12 @@ export function WeatherMapPage({ initialProduct }: { initialProduct: RadarProduc
         <p className="shrink-0">
           {t("map.source")}:{" "}
           <a
-            href={data?.source.url ?? "https://meteo.imgw.pl/dyn/?group=radar"}
+            href={data?.source.url ?? "https://meteo.imgw.pl/dyn/"}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
           >
-            IMGW-PIB
+            {data?.source.name ?? "IMGW-PIB"}
           </a>
         </p>
       </div>

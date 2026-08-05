@@ -21,7 +21,7 @@ Najważniejsze widoki:
 
 - `/` - dashboard pogody, wyszukiwarka lokalizacji, hero, prognoza, briefy i ostrzeżenia regionalne,
 - `/warnings` - pełny widok ostrzeżeń meteo i hydro,
-- `/map` - interaktywna mapa pogodowa z radarem IMGW, wyborem produktu i osią czasu,
+- `/map` - interaktywna mapa pogodowa z radarem IMGW, zobrazowaniami satelitarnymi Meteosat, wyborem produktu i osią czasu,
 - `/hydro` - stacje hydrologiczne,
 - `/settings` - język, motyw, widoczność sekcji aplikacji i dashboardu, lokalizacja powiadomień i Web Push,
 - `/station/[id]` - szczegóły stacji,
@@ -59,7 +59,7 @@ Service worker:
 - obsługuje fallback `/offline` dla nawigacji i zapisuje udane nawigacje do cache,
 - pozostawia nową wersję w stanie oczekiwania i aktywuje ją dopiero po potwierdzeniu aktualizacji w interfejsie,
 - cache'uje statyczne assety Next.js, style, skrypty, fonty, obrazy, manifest i ikony,
-- cache'uje wybrane odpowiedzi API: `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/radar`,
+- cache'uje wybrane odpowiedzi API: `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/radar`, `/api/map/satellite`,
 - obsługuje zdarzenia `push` i kliknięcia w powiadomienia.
 
 Rejestracja service workera działa w buildzie produkcyjnym.
@@ -72,9 +72,9 @@ Interfejs jest dostępny po polsku i angielsku. Teksty są w `lib/i18n.tsx`. Naz
 
 ## Warstwy Mapy
 
-Definicje warstw i produktów mapowych są scentralizowane w `lib/weather-map.ts`. Warstwa określa identyfikator, tryb renderowania, domyślny produkt i dostępne produkty. Obecnie istnieje jedna warstwa `radar` z produktami `sri` i `cmax`, renderowana jako rastrowa nakładka przez Leaflet.
+Definicje warstw i produktów mapowych są scentralizowane w `lib/weather-map.ts`. Warstwa określa identyfikator, tryb renderowania, domyślny produkt i dostępne produkty. `radar` z produktami `sri` i `cmax` jest renderowany jako rastrowa nakładka, a `satellite` z produktami `clouds`, `color`, `microphysics` i `water-vapor` jako kafelki Leaflet.
 
-Renderer rozróżnia tryby `image-overlay`, `tile` i `geojson`, dzięki czemu przyszłe warstwy satelitarne, wyładowania albo ostrzeżenia mogą otrzymać własne adaptery bez przenoszenia logiki źródeł do UI. Stan produktu jest zapisany w adresie `/map?layer=radar&product=...`, a listę klatek pobiera hook TanStack Query przez `/api/map/radar`.
+Współdzielony renderer rozróżnia tryby `image-overlay`, `tile` i `geojson`. Kafelki satelitarne są podwójnie buforowane, aby poprzednia klatka pozostała widoczna do załadowania kolejnej. Stan warstwy i produktu jest zapisany w adresie `/map?layer=...&product=...`, a metadane klatek pobierają hooki TanStack Query przez właściwy route handler.
 
 ## Zasady Integracji
 

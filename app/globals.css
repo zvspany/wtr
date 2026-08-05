@@ -212,10 +212,11 @@ select {
   color: hsl(var(--foreground));
 }
 
-.dark .weather-map-canvas .leaflet-tile-pane {
+.dark .weather-map-canvas .weather-base-map-pane {
   filter: brightness(0.72) contrast(1.08) saturate(0.72);
 }
 
-.weather-radar-overlay {
+.weather-radar-overlay,
+.weather-satellite-pane {
   image-rendering: auto;
 }

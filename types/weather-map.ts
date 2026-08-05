@@ -1,17 +1,37 @@
-export type WeatherMapLayerId = "radar";
+export type WeatherMapLayerId = "radar" | "satellite";
 
 export type WeatherMapRenderMode = "image-overlay" | "tile" | "geojson";
 
 export type RadarProductId = "sri" | "cmax";
+export type SatelliteProductId = "clouds" | "color" | "microphysics" | "water-vapor";
+export type WeatherMapProductId = RadarProductId | SatelliteProductId;
 
 export type WeatherMapBounds = [[number, number], [number, number]];
 
-export interface WeatherMapFrame {
-  id: number;
+interface WeatherMapFrameBase {
+  id: string | number;
   timestamp: string;
   validFrom: string;
   validTo: string;
+}
+
+export interface WeatherMapImageFrame extends WeatherMapFrameBase {
+  renderMode: "image-overlay";
   imageUrl: string;
+}
+
+export interface WeatherMapTileFrame extends WeatherMapFrameBase {
+  renderMode: "tile";
+  sourceTimestamp: string;
+  tileUrlTemplate: string;
+}
+
+export type WeatherMapFrame = WeatherMapImageFrame | WeatherMapTileFrame;
+
+export interface WeatherMapSource {
+  name: string;
+  url: string;
+  attribution?: string;
 }
 
 export interface RadarDataset {
@@ -21,10 +41,21 @@ export interface RadarDataset {
   intervalMinutes: number;
   unit: "mm/h" | "dBZ";
   bounds: WeatherMapBounds;
-  frames: WeatherMapFrame[];
+  frames: WeatherMapImageFrame[];
   legendUrl: string;
-  source: {
-    name: "IMGW-PIB";
-    url: string;
-  };
+  source: WeatherMapSource;
 }
+
+export interface SatelliteDataset {
+  layer: "satellite";
+  product: SatelliteProductId;
+  renderMode: "tile";
+  intervalMinutes: number;
+  unit: null;
+  bounds: WeatherMapBounds;
+  frames: WeatherMapTileFrame[];
+  legendUrl: string;
+  source: WeatherMapSource;
+}
+
+export type WeatherMapDataset = RadarDataset | SatelliteDataset;

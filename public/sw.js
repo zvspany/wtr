@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v8";
+const CACHE_VERSION = "v9";
 const CACHE_PREFIX = "wtr-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -36,7 +36,8 @@ function isWeatherApiRequest(url) {
     url.pathname === "/api/imgw-current" ||
     url.pathname === "/api/current-weather" ||
     url.pathname === "/api/forecast" ||
-    url.pathname === "/api/map/radar"
+    url.pathname === "/api/map/radar" ||
+    url.pathname === "/api/map/satellite"
   );
 }
 

@@ -1,6 +1,6 @@
 import { createResourceSnapshot } from "@/lib/data-freshness";
 import type { ResourceSnapshot } from "@/types/data-freshness";
-import type { RadarDataset, RadarProductId } from "@/types/weather-map";
+import type { RadarDataset, RadarProductId, SatelliteDataset, SatelliteProductId } from "@/types/weather-map";
 
 export async function fetchRadarDataset(
   product: RadarProductId,
@@ -9,4 +9,13 @@ export async function fetchRadarDataset(
   const response = await fetch(`/api/map/radar?product=${product}`, { signal });
   if (!response.ok) throw new Error("Unable to load IMGW radar data.");
   return createResourceSnapshot(response, (await response.json()) as RadarDataset);
+}
+
+export async function fetchSatelliteDataset(
+  product: SatelliteProductId,
+  signal?: AbortSignal,
+): Promise<ResourceSnapshot<SatelliteDataset>> {
+  const response = await fetch(`/api/map/satellite?product=${product}`, { signal });
+  if (!response.ok) throw new Error("Unable to load IMGW satellite data.");
+  return createResourceSnapshot(response, (await response.json()) as SatelliteDataset);
 }

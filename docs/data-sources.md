@@ -4,18 +4,19 @@
 
 ## IMGW
 
-| Dane                          | Źródło                                                 |
-| ----------------------------- | ------------------------------------------------------ |
-| Bieżąca analiza IMGW Hybrid   | `https://meteo.imgw.pl/api/v1/forecast/fcapi`          |
-| Prognoza godzinowa IMGW ALARO | `https://meteo.imgw.pl/api/v1/forecast/fcapi?m=alaro`  |
-| Dane synoptyczne              | `https://danepubliczne.imgw.pl/api/data/synop`         |
-| Pojedyncza stacja synoptyczna | `https://danepubliczne.imgw.pl/api/data/synop/id/{id}` |
-| Dane hydrologiczne            | `https://danepubliczne.imgw.pl/api/data/hydro/`        |
-| Ostrzeżenia meteorologiczne   | `https://danepubliczne.imgw.pl/api/data/warningsmeteo` |
-| Ostrzeżenia hydrologiczne     | `https://danepubliczne.imgw.pl/api/data/warningshydro` |
-| Dane meteorologiczne          | `https://danepubliczne.imgw.pl/api/data/meteo/`        |
-| Lista produktów               | `https://danepubliczne.imgw.pl/api/data/product`       |
-| Lista obrazów radaru          | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
+| Dane                             | Źródło                                                 |
+| -------------------------------- | ------------------------------------------------------ |
+| Bieżąca analiza IMGW Hybrid      | `https://meteo.imgw.pl/api/v1/forecast/fcapi`          |
+| Prognoza godzinowa IMGW ALARO    | `https://meteo.imgw.pl/api/v1/forecast/fcapi?m=alaro`  |
+| Dane synoptyczne                 | `https://danepubliczne.imgw.pl/api/data/synop`         |
+| Pojedyncza stacja synoptyczna    | `https://danepubliczne.imgw.pl/api/data/synop/id/{id}` |
+| Dane hydrologiczne               | `https://danepubliczne.imgw.pl/api/data/hydro/`        |
+| Ostrzeżenia meteorologiczne      | `https://danepubliczne.imgw.pl/api/data/warningsmeteo` |
+| Ostrzeżenia hydrologiczne        | `https://danepubliczne.imgw.pl/api/data/warningshydro` |
+| Dane meteorologiczne             | `https://danepubliczne.imgw.pl/api/data/meteo/`        |
+| Lista produktów                  | `https://danepubliczne.imgw.pl/api/data/product`       |
+| Lista obrazów radaru             | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
+| Katalog zobrazowań satelitarnych | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
 
 IMGW jest traktowane jako źródło bieżących pomiarów, hydro i ostrzeżeń. Prognoza modelowa jest w interfejsie rozdzielona od pomiarów.
 
@@ -29,6 +30,19 @@ Widok `/map` korzysta z obrazów radarowych udostępnianych przez publiczny fron
 - `CMAX` - maksymalna odbiciowość radarowa w całej kolumnie atmosfery w `dBZ`.
 
 CMAX nie jest bezpośrednim pomiarem natężenia deszczu przy powierzchni i nie jest prezentowany jako synonim SRI. Route handler `/api/map/radar` waliduje produkt, normalizuje listę klatek oraz wymusza HTTPS dla allowlistowanych hostów obrazów IMGW. Same obrazy są pobierane przez przeglądarkę bezpośrednio z IMGW, aby serwer aplikacji nie pośredniczył w transferze dużych plików.
+
+### Zobrazowania satelitarne
+
+Warstwa `Satelita` korzysta z produktów Meteosat publikowanych przez oficjalny frontend IMGW jako kafelki TMS:
+
+- `Chmury` - `mtg-hrv-eurol`,
+- `Kolor` - `mtg-natural-color`,
+- `Mikro` - `mtg-day-night-microphysics`,
+- `Para wodna` - `mtg-wv-63`.
+
+Route handler `/api/map/satellite` pobiera katalog TMS, przyjmuje wyłącznie produkty z allowlisty i zwraca maksymalnie 24 najnowsze klatki. Źródłowy timestamp pozostaje częścią adresu kafelka, natomiast czas prezentowany użytkownikowi uwzględnia 10-minutowe przesunięcie stosowane przez frontend IMGW dla produktów MTG. Kafelki i legendy są pobierane bezpośrednio z serwerów IMGW, bez proxy dużych plików przez wtr.
+
+Zobrazowania obejmują obszar Meteosat udostępniany przez IMGW, a nie cały świat. UI zachowuje atrybucję IMGW-PIB, OpenStreetMap i EUMETSAT. Warunki dalszego wykorzystania danych satelitarnych zależą od kategorii produktu i zastosowania; przed wdrożeniem komercyjnym należy zweryfikować aktualną politykę danych EUMETSAT.
 
 Mapa bazowa korzysta z kafli OpenStreetMap i pokazuje wymaganą atrybucję. Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę publicznego serwera kafli albo skonfigurować dedykowanego dostawcę.
 
@@ -73,17 +87,19 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 | Prognoza modelowa                   | 900 sekund, `stale-while-revalidate=1800`  |
 | Proxy IMGW `danepubliczne.imgw.pl`  | 300 sekund, `stale-while-revalidate=600`   |
 | Lista klatek radaru IMGW            | 60 sekund, `stale-while-revalidate=300`    |
+| Katalog klatek satelitarnych IMGW   | 60 sekund, `stale-while-revalidate=300`    |
 | Wyszukiwanie miejscowości           | 24 godziny, `stale-while-revalidate=7 dni` |
 | Reverse geocoding                   | 24 godziny, `stale-while-revalidate=7 dni` |
 
 Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
 
-Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast` i `/api/map/radar`, aby ostatnio pobrane metadane były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
+Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/radar` i `/api/map/satellite`, aby ostatnio pobrane metadane były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru i kafelki satelitarne nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
 
 ## Ograniczenia Źródeł
 
 - Endpoint IMGW Hybrid jest częścią publicznego frontendu `meteo.imgw.pl`, ale nie jest opisany w stabilnej dokumentacji `danepubliczne.imgw.pl`.
 - Endpoint listy obrazów radaru także jest częścią publicznego frontendu `meteo.imgw.pl`, a nie stabilnie wersjonowanej dokumentacji API.
+- Katalog TMS oraz adresy kafelków satelitarnych są elementem publicznego frontendu IMGW, a nie stabilnie wersjonowanym API; parser i allowlista izolują ewentualną zmianę formatu od UI.
 - Publiczny endpoint synoptyczny IMGW zwraca najnowszy pomiar, a nie historię odczytów.
 - IMGW ALARO zwykle dostarcza krótszy horyzont godzinowy niż 7 dni; Open-Meteo uzupełnia dalszy zakres.
 - `wtr.` nie generuje fikcyjnych danych pogodowych.

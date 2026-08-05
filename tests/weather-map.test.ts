@@ -1,12 +1,31 @@
 import { describe, expect, it } from "vitest";
 
-import { isRadarProduct, parseRadarResponse, RADAR_BOUNDS } from "@/lib/weather-map";
+import {
+  isRadarProduct,
+  isSatelliteProduct,
+  isWeatherMapLayer,
+  parseRadarResponse,
+  parseSatelliteCatalog,
+  RADAR_BOUNDS,
+  SATELLITE_BOUNDS,
+} from "@/lib/weather-map";
 
 describe("weather map radar data", () => {
   it("accepts only supported radar products", () => {
     expect(isRadarProduct("sri")).toBe(true);
     expect(isRadarProduct("cmax")).toBe(true);
     expect(isRadarProduct("satellite")).toBe(false);
+  });
+
+  it("recognizes supported layers and satellite products", () => {
+    expect(isWeatherMapLayer("radar")).toBe(true);
+    expect(isWeatherMapLayer("satellite")).toBe(true);
+    expect(isWeatherMapLayer("warnings")).toBe(false);
+    expect(isSatelliteProduct("clouds")).toBe(true);
+    expect(isSatelliteProduct("color")).toBe(true);
+    expect(isSatelliteProduct("microphysics")).toBe(true);
+    expect(isSatelliteProduct("water-vapor")).toBe(true);
+    expect(isSatelliteProduct("mtg-wv-63")).toBe(false);
   });
 
   it("normalizes, sorts and deduplicates IMGW radar frames", () => {
@@ -67,6 +86,42 @@ describe("weather map radar data", () => {
         },
         "cmax",
       ),
+    ).toThrow("does not contain usable frames");
+  });
+
+  it("extracts, sorts and normalizes satellite tile frames", () => {
+    const data = parseSatelliteCatalog(
+      [
+        '<TileMap title="sat-mtg-hrv-eurol-20260805T075000Z"/>',
+        '<TileMap title="sat-mtg-natural-color-20260805T080000Z"/>',
+        '<TileMap title="sat-mtg-hrv-eurol-20260805T074000Z"/>',
+        '<TileMap title="sat-mtg-hrv-eurol-20260805T075000Z"/>',
+      ].join(""),
+      "clouds",
+    );
+
+    expect(data).toMatchObject({
+      layer: "satellite",
+      product: "clouds",
+      renderMode: "tile",
+      intervalMinutes: 10,
+      unit: null,
+      bounds: SATELLITE_BOUNDS,
+    });
+    expect(data.frames).toHaveLength(2);
+    expect(data.frames[0]).toMatchObject({
+      renderMode: "tile",
+      sourceTimestamp: "2026-08-05T07:40:00.000Z",
+      timestamp: "2026-08-05T07:50:00.000Z",
+    });
+    expect(data.frames[1].tileUrlTemplate).toBe(
+      "https://tilesources-{s}.imgw.pl/tileserver.php?/index.json?/sat-mtg-hrv-eurol-20260805T075000Z/{z}/{y}/{x}.png",
+    );
+  });
+
+  it("rejects a satellite catalog without the selected product", () => {
+    expect(() =>
+      parseSatelliteCatalog('<TileMap title="sat-mtg-natural-color-20260805T080000Z"/>', "water-vapor"),
     ).toThrow("does not contain usable frames");
   });
 });

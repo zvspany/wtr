@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, Map as MapIcon } from "lucide-react";
-import { LazyRadarMapCanvas } from "@/components/map/lazy-radar-map-canvas";
+import { LazyWeatherMapCanvas } from "@/components/map/lazy-weather-map-canvas";
 import { Card } from "@/components/ui/card";
 import { useRadar } from "@/hooks/use-radar";
 import { useI18n } from "@/lib/i18n";
@@ -65,7 +65,7 @@ export function RadarMapCard({
 
           <div className="relative h-56 border-t border-border/70 bg-surface-muted sm:h-64">
             {data && latestFrame && (
-              <LazyRadarMapCanvas frame={latestFrame} bounds={data.bounds} center={center} interactive={false} />
+              <LazyWeatherMapCanvas dataset={data} frame={latestFrame} center={center} interactive={false} />
             )}
             {isPending && !data && <div className="size-full animate-pulse bg-surface-muted" aria-hidden="true" />}
             {isError && !data && (
