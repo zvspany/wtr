@@ -50,6 +50,16 @@ export function FavoriteLocationCard({
     .filter((value, position, values): value is string => Boolean(value) && values.indexOf(value) === position)
     .join(" · ");
 
+  function selectFavoriteLocation() {
+    selectLocation(location);
+    window.requestAnimationFrame(() => {
+      document.getElementById("current-weather")?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -59,7 +69,7 @@ export function FavoriteLocationCard({
       <Card className="group relative h-full overflow-hidden p-4 transition duration-300 hover:-translate-y-1 hover:bg-surface-raised/90">
         <button
           type="button"
-          onClick={() => selectLocation(location)}
+          onClick={selectFavoriteLocation}
           className="w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <div className="flex items-start justify-between gap-12">
