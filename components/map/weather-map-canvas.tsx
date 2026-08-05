@@ -328,10 +328,11 @@ export function WeatherMapCanvas({
       const { lat, lng } = event.latlng;
       const withinBounds = lat >= south && lat <= north && lng >= west && lng <= east;
       temperatureRequestRef.current?.abort();
+      if (temperaturePopupRef.current) map.closePopup(temperaturePopupRef.current);
+      temperaturePointMarkerRef.current?.remove();
+
       const controller = new AbortController();
       temperatureRequestRef.current = controller;
-
-      temperaturePointMarkerRef.current?.remove();
       temperaturePointMarkerRef.current = L.circleMarker(event.latlng, {
         radius: 5,
         weight: 2,
@@ -378,10 +379,13 @@ export function WeatherMapCanvas({
       }
     };
 
-    const clearPopupReference = () => {
+    const clearPopupReference = (event: L.PopupEvent) => {
+      if (temperaturePopupRef.current && event.popup !== temperaturePopupRef.current) return;
       temperaturePopupRef.current = null;
       temperatureRequestRef.current?.abort();
       temperatureRequestRef.current = null;
+      temperaturePointMarkerRef.current?.remove();
+      temperaturePointMarkerRef.current = null;
     };
     map.on("click", handleMapClick);
     map.on("popupclose", clearPopupReference);
