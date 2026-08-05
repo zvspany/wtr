@@ -312,7 +312,7 @@ export function WeatherMapPage({ initialLayer, initialRadarProduct, initialSatel
                 "bg-contain bg-center bg-no-repeat",
                 data.layer === "radar"
                   ? "h-40 w-7 sm:h-64 sm:w-10"
-                  : "h-24 w-48 rounded-control bg-white p-2 sm:h-32 sm:w-64",
+                  : "h-24 w-48 bg-white p-2 sm:h-32 sm:w-64",
               )}
               style={{ backgroundImage: `url(${data.legendUrl})` }}
             />
