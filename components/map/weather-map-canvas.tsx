@@ -164,21 +164,20 @@ export function WeatherMapCanvas({
       subdomains: dataset.tileOptions.subdomains,
     });
     pendingTileOverlayRef.current = nextLayer;
-    nextLayer.on("load", () => {
-      if (pendingTileOverlayRef.current !== nextLayer) {
-        nextLayer.remove();
-        return;
-      }
+    const promoteLayer = () => {
+      nextLayer.off("load", promoteLayer);
+      if (pendingTileOverlayRef.current !== nextLayer || !map.hasLayer(nextLayer)) return;
       nextLayer.setOpacity(opacityRef.current);
       if (previousLayer && previousLayer !== nextLayer) previousLayer.remove();
       tileOverlayRef.current = nextLayer;
       pendingTileOverlayRef.current = null;
       markerRef.current?.bringToFront();
-    });
+    };
+    nextLayer.on("load", promoteLayer);
     nextLayer.addTo(map);
 
     return () => {
-      nextLayer.off("load");
+      nextLayer.off("load", promoteLayer);
     };
   }, [dataset, east, frame, north, south, west]);
 
