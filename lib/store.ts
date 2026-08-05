@@ -34,11 +34,13 @@ import {
 } from "@/lib/weather-utils";
 import type { WeatherRegion } from "@/types/weather-region";
 import { getWeatherRegionForCountryCode } from "@/types/weather-region";
+import { getFavoriteLocationKey } from "@/lib/favorite-locations";
 
 type NotificationProvinceMode = "selected" | "manual";
 
 interface WeatherStore {
   favorites: string[];
+  favoriteLocations: SelectedLocation[];
   selectedStationId: string | null;
   selectedLocation: SelectedLocation | null;
   warningNotificationsEnabled: boolean;
@@ -55,6 +57,7 @@ interface WeatherStore {
   dashboardSectionOrder: DashboardSectionOrder;
   appSections: AppSectionVisibility;
   toggleFavorite: (id: string) => void;
+  toggleFavoriteLocation: (location: SelectedLocation) => void;
   selectStation: (id: string) => void;
   selectLocation: (location: SelectedLocation) => void;
   setWarningNotificationsEnabled: (enabled: boolean) => void;
@@ -76,6 +79,7 @@ export const useWeatherStore = create<WeatherStore>()(
   persist(
     (set) => ({
       favorites: [],
+      favoriteLocations: [],
       selectedStationId: null,
       selectedLocation: null,
       warningNotificationsEnabled: false,
@@ -97,6 +101,16 @@ export const useWeatherStore = create<WeatherStore>()(
             ? state.favorites.filter((favoriteId) => favoriteId !== id)
             : [...state.favorites, id],
         })),
+      toggleFavoriteLocation: (location) =>
+        set((state) => {
+          const locationKey = getFavoriteLocationKey(location);
+          const exists = state.favoriteLocations.some((favorite) => getFavoriteLocationKey(favorite) === locationKey);
+          return {
+            favoriteLocations: exists
+              ? state.favoriteLocations.filter((favorite) => getFavoriteLocationKey(favorite) !== locationKey)
+              : [...state.favoriteLocations, location],
+          };
+        }),
       selectStation: (id) => set({ selectedStationId: id, selectedLocation: null }),
       selectLocation: (location) => set({ selectedStationId: location.stationId, selectedLocation: location }),
       setWarningNotificationsEnabled: (enabled) => set({ warningNotificationsEnabled: enabled }),

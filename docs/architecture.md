@@ -41,7 +41,7 @@ Najważniejsze widoki:
 
 Zustand w `lib/store.ts` przechowuje trwałe preferencje użytkownika w `localStorage`, m.in.:
 
-- ulubione stacje,
+- ulubione stacje SYNOP oraz pełne lokalizacje z nazwą, współrzędnymi i regionem,
 - wybraną stację albo lokalizację,
 - ustawienia powiadomień,
 - tryb wyboru województwa dla alertów,

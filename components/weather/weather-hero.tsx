@@ -18,12 +18,14 @@ import {
 } from "@/lib/weather-utils";
 import type { SynopStation } from "@/types/imgw";
 import type { ImgwCurrentWeather } from "@/types/imgw-current";
+import type { SelectedLocation } from "@/types/location";
 import { WeatherIcon } from "@/components/weather/weather-icon";
 import { WeatherEffects } from "@/components/weather/weather-effects";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { useWeatherStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { isFavoriteLocation } from "@/lib/favorite-locations";
 
 type DevWeatherEffectOverride = "rain" | "thunderstorm" | "none";
 
@@ -44,6 +46,7 @@ export function WeatherHero({
   locationName,
   distanceKm,
   showFavoriteButton = false,
+  favoriteLocation,
 }: {
   station: SynopStation;
   currentWeather?: ImgwCurrentWeather | null;
@@ -53,6 +56,7 @@ export function WeatherHero({
   locationName?: string;
   distanceKm?: number | null;
   showFavoriteButton?: boolean;
+  favoriteLocation?: SelectedLocation | null;
 }) {
   const { language, t } = useI18n();
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
@@ -61,9 +65,14 @@ export function WeatherHero({
   const pressureUnit = useWeatherStore((state) => state.pressureUnit);
   const distanceUnit = useWeatherStore((state) => state.distanceUnit);
   const favorites = useWeatherStore((state) => state.favorites);
+  const favoriteLocations = useWeatherStore((state) => state.favoriteLocations);
   const toggleFavorite = useWeatherStore((state) => state.toggleFavorite);
+  const toggleFavoriteLocation = useWeatherStore((state) => state.toggleFavoriteLocation);
   const [devEffectOverride, setDevEffectOverride] = useState<DevWeatherEffectOverride | null>(null);
-  const favorite = favorites.includes(station.id);
+  const favorite = favoriteLocation
+    ? isFavoriteLocation(favoriteLocations, favoriteLocation)
+    : favorites.includes(station.id);
+  const favoriteName = favoriteLocation?.name ?? station.name;
   const displayedLocationName = locationName ?? station.name;
   const lastUpdatedAt = fetchedAt ?? currentWeather?.fetchedAt ?? null;
   const hasGlobalModel = currentWeather?.coverage === "global-model";
@@ -196,11 +205,11 @@ export function WeatherHero({
               className="size-10 shrink-0 p-0"
               aria-label={
                 favorite
-                  ? t("favorites.removeStation", { name: station.name })
-                  : t("favorites.addStation", { name: station.name })
+                  ? t("favorites.removeLocation", { name: favoriteName })
+                  : t("favorites.addLocation", { name: favoriteName })
               }
               title={favorite ? t("favorites.remove") : t("favorites.add")}
-              onClick={() => toggleFavorite(station.id)}
+              onClick={() => (favoriteLocation ? toggleFavoriteLocation(favoriteLocation) : toggleFavorite(station.id))}
             >
               <Heart className={cn("size-5", favorite && "fill-rose-500 text-rose-500")} />
             </Button>

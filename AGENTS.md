@@ -63,6 +63,7 @@ Testy jednostkowe uruchamia `npm run test` przez Vitest, a `npm run test:watch` 
 - Dla pobierania danych używaj TanStack Query z sensownym `queryKey`, cache i retry. W UI zachowuj loading, error, retry oraz empty states.
 - Teksty interfejsu dodawaj równolegle po polsku i angielsku w `lib/i18n.tsx`. Nazw stacji i treści IMGW nie tłumacz automatycznie.
 - Trwałe preferencje użytkownika zapisuj przez istniejący store Zustand w `lib/store.ts` lub istniejące klucze `localStorage`.
+- Ulubione stacje SYNOP zapisuj jako identyfikatory stacji, a ulubione miejscowości jako pełne `SelectedLocation`; wybór kafelka miejscowości ma przywracać jej współrzędne i region, nie tylko najbliższą stację IMGW.
 - Zachowuj mobile-first UI, dostępność klawiatury, `aria-label`, focus states oraz spokojny styl glassmorphism.
 - Pełnoekranowe warstwy interaktywne zamykaj przyciskiem i klawiszem `Escape`, blokuj przewijanie tła oraz przywracaj fokus po zamknięciu.
 - Nie edytuj ręcznie `next-env.d.ts`; plik jest generowany przez Next.js.
