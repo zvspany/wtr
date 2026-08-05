@@ -25,7 +25,7 @@ IMGW jest używane tylko dla lokalizacji w Polsce. Dla lokalizacji globalnych of
 
 ### Bieżące pomiary na mapie
 
-Warstwa `Teraz` pobiera przez `/api/imgw/meteo` pomiary ze stacji meteorologicznych IMGW i udostępnia dwa produkty: temperaturę powietrza oraz średnią prędkość i kierunek wiatru. Wartości są obserwacjami punktowymi, a nie interpolowaną mapą warunków pomiędzy stacjami.
+Warstwa `Teraz` pobiera przez `/api/imgw/meteo` pomiary ze stacji meteorologicznych IMGW i udostępnia dwa produkty: temperaturę powietrza oraz średnią prędkość i kierunek wiatru. Wartości są obserwacjami punktowymi, a nie interpolowaną mapą warunków pomiędzy stacjami. Kliknięcie markera otwiera szczegóły rekordu, w tym dostępne odczyty wilgotności, maksymalnej prędkości i porywu wiatru, opadu 10-minutowego oraz temperatury gruntu. Każdy parametr zachowuje własny czas pomiaru; wartości niedostępne nie są estymowane, a odczyt starszy o ponad dwie godziny od najnowszego parametru stacji jest jawnie oznaczany jako starszy.
 
 UI odrzuca rekordy bez poprawnych współrzędnych, wartości albo czasu pomiaru. Dla wybranego produktu zachowuje pomiary nie starsze niż dwie godziny względem najnowszego rekordu w tej samej odpowiedzi. Etykiety są wybierane ponownie po przesunięciu i zmianie skali mapy z zachowaniem minimalnych odstępów oraz niższego limitu na urządzeniach mobilnych. Jednostki temperatury i wiatru respektują ustawienia użytkownika.
 

@@ -20,6 +20,8 @@ interface WeatherMapCanvasProps {
   language?: Language;
   temperatureUnit?: TemperatureUnit;
   windSpeedUnit?: WindSpeedUnit;
+  onObservationSelect?: (observationId: string) => void;
+  getObservationDetailsLabel?: (stationName: string) => string;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ function createObservationIcon(
   windSpeedUnit: WindSpeedUnit,
   isPrimary: boolean,
   temperatureExtreme: "coldest" | "hottest" | null,
+  interactive: boolean,
 ) {
   const root = document.createElement("div");
   const value =
@@ -49,6 +52,7 @@ function createObservationIcon(
     isPrimary && "weather-observation-marker--primary",
     temperatureExtreme === "coldest" && "weather-observation-marker--coldest",
     temperatureExtreme === "hottest" && "weather-observation-marker--hottest",
+    interactive && "weather-observation-marker--interactive",
   );
   root.title = `${observation.name}: ${value}`;
 
@@ -83,6 +87,8 @@ export function WeatherMapCanvas({
   language = "pl",
   temperatureUnit = "c",
   windSpeedUnit = "kmh",
+  onObservationSelect,
+  getObservationDetailsLabel,
   className,
 }: WeatherMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -319,8 +325,9 @@ export function WeatherMapCanvas({
             windSpeedUnit,
             observation.isPrimary,
             observation.id === coldestId ? "coldest" : observation.id === hottestId ? "hottest" : null,
+            Boolean(onObservationSelect),
           ),
-          keyboard: false,
+          keyboard: Boolean(onObservationSelect),
           opacity: opacityRef.current,
           pane: "weatherObservations",
           riseOnHover: true,
@@ -330,6 +337,18 @@ export function WeatherMapCanvas({
         tooltip.textContent = measurementTime ? `${observation.name} · ${measurementTime}` : observation.name;
         marker.bindTooltip(tooltip, { direction: "top", offset: [0, -18] });
         marker.addTo(layer);
+        const markerElement = marker.getElement();
+        if (markerElement && onObservationSelect) {
+          markerElement.setAttribute("role", "link");
+          markerElement.setAttribute("aria-label", getObservationDetailsLabel?.(observation.name) ?? observation.name);
+          L.DomEvent.disableClickPropagation(markerElement);
+          markerElement.addEventListener("click", () => onObservationSelect(observation.id));
+          markerElement.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            onObservationSelect(observation.id);
+          });
+        }
       }
       markerRef.current?.bringToFront();
     };
@@ -343,7 +362,16 @@ export function WeatherMapCanvas({
       layer.remove();
       if (observationLayerRef.current === layer) observationLayerRef.current = null;
     };
-  }, [centerLatitude, centerLongitude, dataset, language, temperatureUnit, windSpeedUnit]);
+  }, [
+    centerLatitude,
+    centerLongitude,
+    dataset,
+    getObservationDetailsLabel,
+    language,
+    onObservationSelect,
+    temperatureUnit,
+    windSpeedUnit,
+  ]);
 
   useEffect(() => {
     opacityRef.current = layerOpacity;

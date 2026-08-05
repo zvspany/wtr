@@ -46,9 +46,23 @@ describe("weather map radar data", () => {
       name: "Station",
       latitude: 52,
       longitude: 21,
+      establishedYear: null,
+      elevation: null,
+      measuredAt: "2026-08-05T10:00:00.000Z",
+      groundTemperature: null,
+      groundTemperatureMeasuredAt: null,
       windSpeed: 3,
       windDirection: 180,
       windMeasuredAt: "2026-08-05T10:00:00.000Z",
+      windDirectionMeasuredAt: "2026-08-05T10:00:00.000Z",
+      maximumWindSpeed: null,
+      maximumWindSpeedMeasuredAt: null,
+      humidity: null,
+      humidityMeasuredAt: null,
+      windGust10m: null,
+      windGust10mMeasuredAt: null,
+      precipitation10m: null,
+      precipitation10mMeasuredAt: null,
     };
     const data = createCurrentObservationDataset(
       [

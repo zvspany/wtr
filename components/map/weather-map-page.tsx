@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Crosshair,
@@ -199,6 +199,16 @@ export function WeatherMapPage({
           : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
             ? t("map.coverage.satellite")
             : null;
+  const openMeteoStation = useCallback(
+    (observationId: string) => {
+      router.push(`/station/meteo/${encodeURIComponent(observationId)}?product=${currentProduct}`);
+    },
+    [currentProduct, router],
+  );
+  const getObservationDetailsLabel = useCallback(
+    (stationName: string) => t("map.current.openStation", { name: stationName }),
+    [t],
+  );
 
   useEffect(() => {
     if (!isPlaying || frames.length < 2) return;
@@ -354,6 +364,8 @@ export function WeatherMapPage({
             language={language}
             temperatureUnit={temperatureUnit}
             windSpeedUnit={windSpeedUnit}
+            onObservationSelect={data.layer === "current" ? openMeteoStation : undefined}
+            getObservationDetailsLabel={data.layer === "current" ? getObservationDetailsLabel : undefined}
           />
         )}
 

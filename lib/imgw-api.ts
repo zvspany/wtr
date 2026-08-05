@@ -52,11 +52,20 @@ export async function fetchHydroStations(signal?: AbortSignal): Promise<Resource
   };
 }
 
+export async function fetchMeteoObservationsResource(
+  signal?: AbortSignal,
+): Promise<ResourceSnapshot<MeteoObservation[]>> {
+  const snapshot = await getJsonResource<RawMeteoStation[]>("meteo", signal);
+  return {
+    ...snapshot,
+    data: snapshot.data
+      .map(normalizeMeteoObservation)
+      .filter((observation): observation is MeteoObservation => observation !== null),
+  };
+}
+
 export async function fetchMeteoObservations(signal?: AbortSignal): Promise<MeteoObservation[]> {
-  const rows = await getJson<RawMeteoStation[]>("meteo", signal);
-  return rows
-    .map(normalizeMeteoObservation)
-    .filter((observation): observation is MeteoObservation => observation !== null);
+  return (await fetchMeteoObservationsResource(signal)).data;
 }
 
 export async function fetchMeteoStationPositions(signal?: AbortSignal): Promise<MeteoStationPosition[]> {

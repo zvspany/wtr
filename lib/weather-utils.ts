@@ -83,6 +83,13 @@ function meteoMeasuredAt(value?: string | null) {
   return normalizeDate(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp) ? timestamp : `${timestamp}Z`);
 }
 
+function latestMeasuredAt(values: Array<string | null>) {
+  return values.reduce<string | null>((latest, value) => {
+    if (!value) return latest;
+    return !latest || Date.parse(value) > Date.parse(latest) ? value : latest;
+  }, null);
+}
+
 export function normalizeSynopStation(raw: RawSynopStation): SynopStation | null {
   if (!raw.id_stacji?.trim() || !raw.stacja?.trim()) return null;
   return {
@@ -115,21 +122,73 @@ export function normalizeMeteoObservation(raw: RawMeteoStation): MeteoObservatio
   }
 
   const temperatureValue = toNumber(raw.temperatura_powietrza);
+  const groundTemperatureValue = toNumber(raw.temperatura_gruntu);
   const windSpeedValue = toNumber(raw.wiatr_srednia_predkosc);
   const windDirectionValue = toNumber(raw.wiatr_kierunek);
+  const maximumWindSpeedValue = toNumber(raw.wiatr_predkosc_maksymalna);
+  const humidityValue = toNumber(raw.wilgotnosc_wzgledna);
+  const windGust10mValue = toNumber(raw.wiatr_poryw_10min);
+  const precipitation10mValue = toNumber(raw.opad_10min);
+  const establishedYearValue = toNumber(raw.rok_zalozenia_stacji);
+  const elevationValue = toNumber(raw.wysokosc_npm);
+  const groundTemperatureMeasuredAt = meteoMeasuredAt(raw.temperatura_gruntu_data);
+  const temperatureMeasuredAt = meteoMeasuredAt(raw.temperatura_powietrza_data);
+  const windMeasuredAt = meteoMeasuredAt(raw.wiatr_srednia_predkosc_data || raw.wiatr_kierunek_data);
+  const windDirectionMeasuredAt = meteoMeasuredAt(raw.wiatr_kierunek_data);
+  const maximumWindSpeedMeasuredAt = meteoMeasuredAt(raw.wiatr_predkosc_maksymalna_data);
+  const humidityMeasuredAt = meteoMeasuredAt(raw.wilgotnosc_wzgledna_data);
+  const windGust10mMeasuredAt = meteoMeasuredAt(raw.wiatr_poryw_10min_data);
+  const precipitation10mMeasuredAt = meteoMeasuredAt(raw.opad_10min_data);
+  const groundTemperature =
+    groundTemperatureValue !== null && groundTemperatureValue >= -100 && groundTemperatureValue <= 100
+      ? groundTemperatureValue
+      : null;
+  const temperature =
+    temperatureValue !== null && temperatureValue >= -100 && temperatureValue <= 70 ? temperatureValue : null;
+  const windSpeed = windSpeedValue !== null && windSpeedValue >= 0 ? windSpeedValue : null;
+  const windDirection =
+    windDirectionValue !== null && windDirectionValue >= 0 && windDirectionValue <= 360 ? windDirectionValue : null;
+  const maximumWindSpeed = maximumWindSpeedValue !== null && maximumWindSpeedValue >= 0 ? maximumWindSpeedValue : null;
+  const humidity = humidityValue !== null && humidityValue >= 0 && humidityValue <= 100 ? humidityValue : null;
+  const windGust10m = windGust10mValue !== null && windGust10mValue >= 0 ? windGust10mValue : null;
+  const precipitation10m = precipitation10mValue !== null && precipitation10mValue >= 0 ? precipitation10mValue : null;
 
   return {
     id: raw.kod_stacji,
     name: raw.nazwa_stacji,
     latitude,
     longitude,
-    temperature:
-      temperatureValue !== null && temperatureValue >= -100 && temperatureValue <= 70 ? temperatureValue : null,
-    temperatureMeasuredAt: meteoMeasuredAt(raw.temperatura_powietrza_data),
-    windSpeed: windSpeedValue !== null && windSpeedValue >= 0 ? windSpeedValue : null,
-    windDirection:
-      windDirectionValue !== null && windDirectionValue >= 0 && windDirectionValue <= 360 ? windDirectionValue : null,
-    windMeasuredAt: meteoMeasuredAt(raw.wiatr_srednia_predkosc_data || raw.wiatr_kierunek_data),
+    establishedYear:
+      establishedYearValue !== null && Number.isInteger(establishedYearValue) && establishedYearValue >= 1800
+        ? establishedYearValue
+        : null,
+    elevation: elevationValue !== null && elevationValue >= -500 && elevationValue <= 9000 ? elevationValue : null,
+    measuredAt: latestMeasuredAt([
+      groundTemperature !== null ? groundTemperatureMeasuredAt : null,
+      temperature !== null ? temperatureMeasuredAt : null,
+      windSpeed !== null ? windMeasuredAt : null,
+      windDirection !== null ? windDirectionMeasuredAt : null,
+      maximumWindSpeed !== null ? maximumWindSpeedMeasuredAt : null,
+      humidity !== null ? humidityMeasuredAt : null,
+      windGust10m !== null ? windGust10mMeasuredAt : null,
+      precipitation10m !== null ? precipitation10mMeasuredAt : null,
+    ]),
+    groundTemperature,
+    groundTemperatureMeasuredAt,
+    temperature,
+    temperatureMeasuredAt,
+    windSpeed,
+    windDirection,
+    windMeasuredAt,
+    windDirectionMeasuredAt,
+    maximumWindSpeed,
+    maximumWindSpeedMeasuredAt,
+    humidity,
+    humidityMeasuredAt,
+    windGust10m,
+    windGust10mMeasuredAt,
+    precipitation10m,
+    precipitation10mMeasuredAt,
   };
 }
 

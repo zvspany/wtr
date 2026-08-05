@@ -28,12 +28,24 @@ export interface RawMeteoStation {
   nazwa_stacji?: string | null;
   lon?: string | null;
   lat?: string | null;
+  rok_zalozenia_stacji?: string | null;
+  wysokosc_npm?: string | null;
+  temperatura_gruntu?: string | null;
+  temperatura_gruntu_data?: string | null;
   temperatura_powietrza?: string | null;
   temperatura_powietrza_data?: string | null;
   wiatr_kierunek?: string | null;
   wiatr_kierunek_data?: string | null;
   wiatr_srednia_predkosc?: string | null;
   wiatr_srednia_predkosc_data?: string | null;
+  wiatr_predkosc_maksymalna?: string | null;
+  wiatr_predkosc_maksymalna_data?: string | null;
+  wilgotnosc_wzgledna?: string | null;
+  wilgotnosc_wzgledna_data?: string | null;
+  wiatr_poryw_10min?: string | null;
+  wiatr_poryw_10min_data?: string | null;
+  opad_10min?: string | null;
+  opad_10min_data?: string | null;
 }
 
 export interface MeteoStationPosition {
@@ -44,11 +56,25 @@ export interface MeteoStationPosition {
 
 export interface MeteoObservation extends MeteoStationPosition {
   id: string;
+  establishedYear: number | null;
+  elevation: number | null;
+  measuredAt: string | null;
+  groundTemperature: number | null;
+  groundTemperatureMeasuredAt: string | null;
   temperature: number | null;
   temperatureMeasuredAt: string | null;
   windSpeed: number | null;
   windDirection: number | null;
   windMeasuredAt: string | null;
+  windDirectionMeasuredAt: string | null;
+  maximumWindSpeed: number | null;
+  maximumWindSpeedMeasuredAt: string | null;
+  humidity: number | null;
+  humidityMeasuredAt: string | null;
+  windGust10m: number | null;
+  windGust10mMeasuredAt: string | null;
+  precipitation10m: number | null;
+  precipitation10mMeasuredAt: string | null;
 }
 
 export interface RawHydroStation {
