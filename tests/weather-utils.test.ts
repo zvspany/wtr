@@ -16,6 +16,7 @@ import {
   isTemperatureUnit,
   isWindSpeedUnit,
   normalizeMeteoObservation,
+  normalizeWarning,
 } from "@/lib/weather-utils";
 
 describe("weather utilities", () => {
@@ -116,5 +117,22 @@ describe("weather utilities", () => {
       precipitation10m: 0.2,
       precipitation10mMeasuredAt: "2026-08-05T09:20:00.000Z",
     });
+  });
+
+  it("preserves unique IMGW catchment codes for hydrological warnings", () => {
+    const result = normalizeWarning(
+      {
+        numer: "1",
+        zdarzenie: "Susza hydrologiczna",
+        obszary: [
+          { wojewodztwo: "mazowieckie", kod_zlewni: ["Z_W_WA_1", "Z_W_WA_2"] },
+          { wojewodztwo: "mazowieckie", kod_zlewni: ["Z_W_WA_1"] },
+        ],
+      },
+      "hydro",
+      0,
+    );
+
+    expect(result.catchmentCodes).toEqual(["Z_W_WA_1", "Z_W_WA_2"]);
   });
 });

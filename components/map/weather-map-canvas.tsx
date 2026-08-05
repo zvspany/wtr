@@ -8,7 +8,7 @@ import { formatTemperature, formatWindSpeed } from "@/lib/weather-utils";
 import type { Language } from "@/lib/i18n";
 import type { MeteoObservation } from "@/types/imgw";
 import type { TemperatureUnit, WindSpeedUnit } from "@/types/units";
-import type { WeatherMapDataset, WeatherMapFrame } from "@/types/weather-map";
+import type { WarningMapFeatureProperties, WeatherMapDataset, WeatherMapFrame } from "@/types/weather-map";
 
 interface WeatherMapCanvasProps {
   dataset: WeatherMapDataset;
@@ -22,7 +22,37 @@ interface WeatherMapCanvasProps {
   windSpeedUnit?: WindSpeedUnit;
   onObservationSelect?: (observationId: string) => void;
   getObservationDetailsLabel?: (stationName: string) => string;
+  selectedWarningAreaId?: string | null;
+  onWarningAreaSelect?: (areaId: string) => void;
+  getWarningAreaDetailsLabel?: (areaName: string, warningCount: number) => string;
   className?: string;
+}
+
+function warningColor(level: number | null) {
+  if (level === 3) return "hsl(var(--warning-level-3))";
+  if (level === 2) return "hsl(var(--warning-level-2))";
+  if (level === 1) return "hsl(var(--warning-level-1))";
+  if (level === -1) return "hsl(var(--warning-drought))";
+  return "hsl(var(--muted))";
+}
+
+function warningFeatureStyle(
+  properties: WarningMapFeatureProperties,
+  opacity: number,
+  selectedWarningAreaId: string | null,
+): L.PathOptions {
+  const hasWarnings = properties.warningIds.length > 0;
+  const active = properties.status === "active";
+  const selected = properties.id === selectedWarningAreaId;
+  const color = hasWarnings ? warningColor(properties.level) : "hsl(var(--border))";
+  return {
+    color,
+    dashArray: properties.status === "upcoming" ? "6 5" : undefined,
+    fillColor: color,
+    fillOpacity: hasWarnings ? (active ? 0.52 : 0.3) * opacity : 0.025 * opacity,
+    opacity: hasWarnings ? (active ? 0.95 : 0.72) * opacity : 0.42 * opacity,
+    weight: selected ? 3 : hasWarnings ? 1.5 : 0.7,
+  };
 }
 
 function observationMeasuredAt(observation: MeteoObservation, product: "temperature" | "wind") {
@@ -89,6 +119,9 @@ export function WeatherMapCanvas({
   windSpeedUnit = "kmh",
   onObservationSelect,
   getObservationDetailsLabel,
+  selectedWarningAreaId = null,
+  onWarningAreaSelect,
+  getWarningAreaDetailsLabel,
   className,
 }: WeatherMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -97,6 +130,7 @@ export function WeatherMapCanvas({
   const tileOverlayRef = useRef<L.TileLayer | null>(null);
   const pendingTileOverlayRef = useRef<L.TileLayer | null>(null);
   const observationLayerRef = useRef<L.LayerGroup | null>(null);
+  const warningLayerRef = useRef<L.GeoJSON | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const [[south, west], [north, east]] = dataset.bounds;
   const centerLatitude = center?.[0] ?? null;
@@ -127,6 +161,9 @@ export function WeatherMapCanvas({
     const observationPane = map.createPane("weatherObservations");
     observationPane.classList.add("weather-observation-pane");
     observationPane.style.zIndex = "450";
+    const warningPane = map.createPane("weatherWarnings");
+    warningPane.classList.add("weather-warning-pane");
+    warningPane.style.zIndex = "400";
     map.fitBounds(
       [
         [south, west],
@@ -154,6 +191,7 @@ export function WeatherMapCanvas({
       tileOverlayRef.current = null;
       pendingTileOverlayRef.current = null;
       observationLayerRef.current = null;
+      warningLayerRef.current = null;
       markerRef.current = null;
     };
   }, [dataset.layer, dataset.renderMode, east, interactive, north, south, west]);
@@ -374,6 +412,56 @@ export function WeatherMapCanvas({
   ]);
 
   useEffect(() => {
+    const map = mapRef.current;
+    if (!map || dataset.renderMode !== "geojson") return;
+
+    const featureCollection = {
+      type: "FeatureCollection" as const,
+      features: dataset.features,
+    };
+    const layer = L.geoJSON(featureCollection as GeoJSON.FeatureCollection, {
+      pane: "weatherWarnings",
+      style: (feature) =>
+        warningFeatureStyle(
+          feature?.properties as WarningMapFeatureProperties,
+          opacityRef.current,
+          selectedWarningAreaId,
+        ),
+      onEachFeature: (feature, featureLayer) => {
+        const properties = feature.properties as WarningMapFeatureProperties;
+        if (properties.warningIds.length === 0) return;
+
+        const label = getWarningAreaDetailsLabel?.(properties.name, properties.warningIds.length) ?? properties.name;
+        const tooltip = document.createElement("span");
+        tooltip.textContent = label;
+        featureLayer.bindTooltip(tooltip, { direction: "top", sticky: true });
+        featureLayer.once("add", () => {
+          const element = (featureLayer as L.Path).getElement();
+          if (!element || !onWarningAreaSelect) return;
+          element.setAttribute("role", "button");
+          element.setAttribute("tabindex", "0");
+          element.setAttribute("aria-label", label);
+          L.DomEvent.disableClickPropagation(element as HTMLElement);
+          element.addEventListener("click", () => onWarningAreaSelect(properties.id));
+          element.addEventListener("keydown", (event) => {
+            const keyboardEvent = event as KeyboardEvent;
+            if (keyboardEvent.key !== "Enter" && keyboardEvent.key !== " ") return;
+            event.preventDefault();
+            onWarningAreaSelect(properties.id);
+          });
+        });
+      },
+    }).addTo(map);
+    warningLayerRef.current = layer;
+    markerRef.current?.bringToFront();
+
+    return () => {
+      layer.remove();
+      if (warningLayerRef.current === layer) warningLayerRef.current = null;
+    };
+  }, [dataset, getWarningAreaDetailsLabel, onWarningAreaSelect, selectedWarningAreaId]);
+
+  useEffect(() => {
     opacityRef.current = layerOpacity;
     imageOverlayRef.current?.setOpacity(layerOpacity);
     tileOverlayRef.current?.setOpacity(layerOpacity);
@@ -381,7 +469,10 @@ export function WeatherMapCanvas({
     observationLayerRef.current?.eachLayer((observationLayer) => {
       if (observationLayer instanceof L.Marker) observationLayer.setOpacity(layerOpacity);
     });
-  }, [layerOpacity]);
+    warningLayerRef.current?.setStyle((feature) =>
+      warningFeatureStyle(feature?.properties as WarningMapFeatureProperties, layerOpacity, selectedWarningAreaId),
+    );
+  }, [layerOpacity, selectedWarningAreaId]);
 
   return <div ref={containerRef} className={cn("weather-map-canvas size-full", className)} />;
 }

@@ -95,12 +95,13 @@ const translations = {
     "map.section": "Dane obserwacyjne",
     "map.title": "Mapa pogody",
     "map.description":
-      "Przeglądaj aktualne pomiary, radar opadów, zdjęcia satelitarne i wyładowania wykryte przez IMGW.",
+      "Przeglądaj aktualne pomiary, radar opadów, zdjęcia satelitarne, wyładowania i ostrzeżenia IMGW.",
     "map.layer": "Warstwa",
     "map.layers.current": "Teraz",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satelita",
     "map.layers.lightning": "Wyładowania",
+    "map.layers.warnings": "Ostrzeżenia",
     "map.product": "Produkt",
     "map.products.current.temperature.title": "Temperatura",
     "map.products.current.temperature.description":
@@ -129,6 +130,12 @@ const translations = {
     "map.products.lightning.perun.title": "PERUN",
     "map.products.lightning.perun.description":
       "Pokazuje wyładowania atmosferyczne wykryte przez system PERUN w pięciominutowych przedziałach. To obserwacja, nie prognoza ani ostrzeżenie.",
+    "map.products.warnings.meteo.title": "Meteo",
+    "map.products.warnings.meteo.description":
+      "Oficjalne ostrzeżenia meteorologiczne IMGW przedstawione dla objętych nimi powiatów.",
+    "map.products.warnings.hydro.title": "Hydro",
+    "map.products.warnings.hydro.description":
+      "Oficjalne ostrzeżenia hydrologiczne IMGW przedstawione dla objętych nimi zlewni ostrzegawczych.",
     "map.coverage.global":
       "Radar IMGW obejmuje Polskę i jej najbliższe otoczenie. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
     "map.coverage.current":
@@ -137,10 +144,37 @@ const translations = {
       "Wybrana lokalizacja znajduje się poza obszarem zobrazowań Meteosat udostępnianych przez IMGW.",
     "map.coverage.lightning":
       "System PERUN monitoruje wyładowania nad Polską i jej otoczeniem. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
+    "map.coverage.warnings":
+      "Oficjalne ostrzeżenia IMGW są dostępne tylko dla Polski. Dla wybranej lokalizacji warstwa nie zapewnia alertów.",
     "map.loading": "Pobieram dane mapy…",
     "map.current.empty": "Brak świeżych pomiarów dla wybranego parametru.",
     "map.current.latest": "Najnowszy pomiar: {date}",
     "map.current.openStation": "Otwórz szczegóły stacji {name}",
+    "map.warnings.filter": "Filtr ostrzeżeń",
+    "map.warnings.filters.all": "Wszystkie",
+    "map.warnings.filters.province": "Moje woj.",
+    "map.warnings.filters.provinceUnavailable": "Wybierz lokalizację w Polsce, aby użyć tego filtra.",
+    "map.warnings.filters.heat": "Upał",
+    "map.warnings.filters.storms": "Burze",
+    "map.warnings.filters.level2": "Stopień 2",
+    "map.warnings.filters.drought": "Susza hydrologiczna",
+    "map.warnings.filters.level1": "Stopień 1",
+    "map.warnings.openArea": "Otwórz {count} ostrzeżenie dla obszaru {name}",
+    "map.warnings.legend.title": "Stopień ostrzeżenia",
+    "map.warnings.legend.upcoming": "Nadchodzące",
+    "map.warnings.status.active": "Aktywne",
+    "map.warnings.status.upcoming": "Nadchodzące",
+    "map.warnings.details.section": "Szczegóły ostrzeżenia",
+    "map.warnings.details.county": "Powiat",
+    "map.warnings.details.catchment": "Zlewnia ostrzegawcza",
+    "map.warnings.details.validity": "Obowiązuje",
+    "map.warnings.details.description": "Treść ostrzeżenia",
+    "map.warnings.details.probability": "Prawdopodobieństwo",
+    "map.warnings.details.comment": "Komentarz",
+    "map.warnings.details.published": "Opublikowano: {date}",
+    "map.warnings.offline.title": "Ostrzeżenia niezweryfikowane",
+    "map.warnings.offline.description":
+      "Mapa pokazuje zapisane ostrzeżenia, ale bez połączenia nie można potwierdzić ich aktualności.",
     "map.error.title": "Warstwa jest chwilowo niedostępna",
     "map.error.description": "Nie udało się pobrać aktualnych danych mapy IMGW.",
     "map.centerLocation": "Wyśrodkuj mapę na wybranej lokalizacji",
@@ -167,6 +201,7 @@ const translations = {
     "map.card.updated": "Ostatni obraz: {time}",
     "map.card.coverage": "Radar IMGW obejmuje Polskę i jej otoczenie.",
     "map.card.unavailable": "Podgląd radaru jest chwilowo niedostępny.",
+    "common.close": "Zamknij",
     "settings.notifications.title": "Powiadomienia o ostrzeżeniach meteo",
     "settings.notifications.description":
       "Przygotuj alerty dla nowych ostrzeżeń meteorologicznych IMGW, takich jak burze, upał, silny wiatr lub intensywny deszcz.",
@@ -560,12 +595,14 @@ const translations = {
     "settings.units.distance.mi": "mi",
     "map.section": "Observation data",
     "map.title": "Weather map",
-    "map.description": "Browse current observations, precipitation radar, satellite imagery and lightning from IMGW.",
+    "map.description":
+      "Browse current observations, precipitation radar, satellite imagery, lightning and IMGW warnings.",
     "map.layer": "Layer",
     "map.layers.current": "Now",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satellite",
     "map.layers.lightning": "Lightning",
+    "map.layers.warnings": "Warnings",
     "map.product": "Product",
     "map.products.current.temperature.title": "Temperature",
     "map.products.current.temperature.description":
@@ -592,6 +629,12 @@ const translations = {
     "map.products.lightning.perun.title": "PERUN",
     "map.products.lightning.perun.description":
       "Shows atmospheric discharges detected by the PERUN system in five-minute intervals. This is an observation, not a forecast or warning.",
+    "map.products.warnings.meteo.title": "Weather",
+    "map.products.warnings.meteo.description":
+      "Official IMGW weather warnings shown for the counties covered by each warning.",
+    "map.products.warnings.hydro.title": "Hydro",
+    "map.products.warnings.hydro.description":
+      "Official IMGW hydrological warnings shown for the warning catchments covered by each warning.",
     "map.coverage.global":
       "IMGW radar covers Poland and the surrounding area. The selected location is outside the supported area.",
     "map.coverage.current":
@@ -599,10 +642,37 @@ const translations = {
     "map.coverage.satellite": "The selected location is outside the Meteosat imagery area made available by IMGW.",
     "map.coverage.lightning":
       "The PERUN system monitors lightning over Poland and the surrounding area. The selected location is outside the supported area.",
+    "map.coverage.warnings":
+      "Official IMGW warnings are available only for Poland. This layer does not provide alerts for the selected location.",
     "map.loading": "Loading map data…",
     "map.current.empty": "No recent observations are available for the selected parameter.",
     "map.current.latest": "Latest observation: {date}",
     "map.current.openStation": "Open details for station {name}",
+    "map.warnings.filter": "Warning filter",
+    "map.warnings.filters.all": "All",
+    "map.warnings.filters.province": "My province",
+    "map.warnings.filters.provinceUnavailable": "Select a location in Poland to use this filter.",
+    "map.warnings.filters.heat": "Heat",
+    "map.warnings.filters.storms": "Thunderstorms",
+    "map.warnings.filters.level2": "Level 2",
+    "map.warnings.filters.drought": "Hydrological drought",
+    "map.warnings.filters.level1": "Level 1",
+    "map.warnings.openArea": "Open {count} warning for {name}",
+    "map.warnings.legend.title": "Warning level",
+    "map.warnings.legend.upcoming": "Upcoming",
+    "map.warnings.status.active": "Active",
+    "map.warnings.status.upcoming": "Upcoming",
+    "map.warnings.details.section": "Warning details",
+    "map.warnings.details.county": "County",
+    "map.warnings.details.catchment": "Warning catchment",
+    "map.warnings.details.validity": "Valid",
+    "map.warnings.details.description": "Warning details",
+    "map.warnings.details.probability": "Probability",
+    "map.warnings.details.comment": "Comment",
+    "map.warnings.details.published": "Published: {date}",
+    "map.warnings.offline.title": "Warnings not verified",
+    "map.warnings.offline.description":
+      "The map shows saved warnings, but their current status cannot be confirmed without a connection.",
     "map.error.title": "This layer is temporarily unavailable",
     "map.error.description": "Current IMGW map data could not be loaded.",
     "map.centerLocation": "Centre the map on the selected location",
@@ -629,6 +699,7 @@ const translations = {
     "map.card.updated": "Latest image: {time}",
     "map.card.coverage": "IMGW radar covers Poland and the surrounding area.",
     "map.card.unavailable": "The radar preview is temporarily unavailable.",
+    "common.close": "Close",
     "settings.notifications.title": "Weather warning notifications",
     "settings.notifications.description":
       "Prepare alerts for new IMGW meteorological warnings, such as thunderstorms, heat, strong wind or heavy rain.",

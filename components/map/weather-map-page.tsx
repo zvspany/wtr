@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Crosshair,
@@ -15,12 +15,17 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { LazyWeatherMapCanvas } from "@/components/map/lazy-weather-map-canvas";
+import { WarningDetailsSheet } from "@/components/map/warning-details-sheet";
+import { useConnectionStatus } from "@/components/layout/connection-status-provider";
+import { OfflineDataNotice } from "@/components/states/offline-data-notice";
 import { Button } from "@/components/ui/button";
 import { useLightning } from "@/hooks/use-lightning";
 import { useMeteoObservations } from "@/hooks/use-meteo-stations";
 import { useRadar } from "@/hooks/use-radar";
 import { useSatellite } from "@/hooks/use-satellite";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
+import { useWarningAreas } from "@/hooks/use-warning-areas";
+import { useWarnings } from "@/hooks/use-warnings";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
 import { locateSynopStations } from "@/lib/location-utils";
@@ -31,6 +36,7 @@ import {
   getLightningProduct,
   getRadarProduct,
   getSatelliteProduct,
+  getWarningMapProduct,
   isCurrentObservationProduct,
   isLightningProduct,
   isRadarProduct,
@@ -39,8 +45,16 @@ import {
   RADAR_PRODUCTS,
   SATELLITE_BOUNDS,
   SATELLITE_PRODUCTS,
+  WARNING_MAP_PRODUCTS,
   WEATHER_MAP_LAYERS,
 } from "@/lib/weather-map";
+import { getProvinceForSelection } from "@/lib/provinces";
+import {
+  buildWarningMapDataset,
+  countWarningMapAreas,
+  isWarningMapProduct,
+  WARNING_MAP_FILTERS,
+} from "@/lib/weather-warning-map";
 import { useWeatherStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type {
@@ -51,9 +65,23 @@ import type {
   WeatherMapFrame,
   WeatherMapLayerId,
   WeatherMapProductId,
+  WarningMapFeature,
+  WarningMapFilterId,
+  WarningMapProductId,
 } from "@/types/weather-map";
+import type { TranslationKey } from "@/lib/i18n";
 
 const EMPTY_FRAMES: WeatherMapFrame[] = [];
+
+const WARNING_FILTER_LABELS = {
+  all: "map.warnings.filters.all",
+  province: "map.warnings.filters.province",
+  heat: "map.warnings.filters.heat",
+  storms: "map.warnings.filters.storms",
+  "level-2": "map.warnings.filters.level2",
+  drought: "map.warnings.filters.drought",
+  "level-1": "map.warnings.filters.level1",
+} as const satisfies Record<WarningMapFilterId, TranslationKey>;
 
 function formatFrameTime(timestamp: string | undefined, locale: string) {
   if (!timestamp) return null;
@@ -84,6 +112,8 @@ interface WeatherMapPageProps {
   initialCurrentProduct: CurrentObservationProductId;
   initialRadarProduct: RadarProductId;
   initialSatelliteProduct: SatelliteProductId;
+  initialWarningProduct: WarningMapProductId;
+  initialWarningFilter: WarningMapFilterId;
 }
 
 export function WeatherMapPage({
@@ -91,6 +121,8 @@ export function WeatherMapPage({
   initialCurrentProduct,
   initialRadarProduct,
   initialSatelliteProduct,
+  initialWarningProduct,
+  initialWarningFilter,
 }: WeatherMapPageProps) {
   const router = useRouter();
   const { language, locale, t } = useI18n();
@@ -98,30 +130,81 @@ export function WeatherMapPage({
   const [currentProduct, setCurrentProduct] = useState<CurrentObservationProductId>(initialCurrentProduct);
   const [radarProduct, setRadarProduct] = useState<RadarProductId>(initialRadarProduct);
   const [satelliteProduct, setSatelliteProduct] = useState<SatelliteProductId>(initialSatelliteProduct);
+  const [warningProduct, setWarningProduct] = useState<WarningMapProductId>(initialWarningProduct);
+  const [warningFilter, setWarningFilter] = useState<WarningMapFilterId>(initialWarningFilter);
+  const [selectedWarningAreaId, setSelectedWarningAreaId] = useState<string | null>(null);
+  const [selectedWarningReferenceTime, setSelectedWarningReferenceTime] = useState(0);
   const [selectedTimestamp, setSelectedTimestamp] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showLegend, setShowLegend] = useState(true);
+  const activeLayerTabRef = useRef<HTMLButtonElement>(null);
   const [showOpacityControl, setShowOpacityControl] = useState(false);
   const [layerOpacity, setLayerOpacity] = useState<Record<WeatherMapLayerId, number>>({
     current: 100,
     radar: 82,
     satellite: 100,
     lightning: 100,
+    warnings: 72,
   });
   const [focusRequest, setFocusRequest] = useState(0);
   const radarQuery = useRadar(radarProduct, layer === "radar");
   const satelliteQuery = useSatellite(satelliteProduct, layer === "satellite");
   const lightningQuery = useLightning(layer === "lightning");
+  const warningsQuery = useWarnings(layer === "warnings");
+  const warningAreasQuery = useWarningAreas(warningProduct, layer === "warnings");
   const meteoQuery = useMeteoObservations();
+  const { isUnverified } = useConnectionStatus();
+  const selectedStationId = useWeatherStore((state) => state.selectedStationId);
+  const selectedLocation = useWeatherStore((state) => state.selectedLocation);
+  const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
+  const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
+  const selectedProvince =
+    selectedLocation?.region === "GLOBAL"
+      ? null
+      : getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
   const currentData = useMemo(
     () => (meteoQuery.data ? createCurrentObservationDataset(meteoQuery.data, currentProduct) : undefined),
     [currentProduct, meteoQuery.data],
   );
-  const activeRemoteQuery = layer === "radar" ? radarQuery : layer === "satellite" ? satelliteQuery : lightningQuery;
-  const data = layer === "current" ? currentData : activeRemoteQuery.data;
-  const isMapPending = layer === "current" ? meteoQuery.isPending : activeRemoteQuery.isPending;
-  const isMapError = layer === "current" ? meteoQuery.isError : activeRemoteQuery.isError;
-  const refetchMap = layer === "current" ? meteoQuery.refetch : activeRemoteQuery.refetch;
+  const warningData = useMemo(
+    () =>
+      warningAreasQuery.data && warningsQuery.data
+        ? buildWarningMapDataset({
+            geometry: warningAreasQuery.data,
+            warnings: warningsQuery.data,
+            product: warningProduct,
+            filter: warningFilter,
+            province: selectedProvince,
+          })
+        : undefined,
+    [selectedProvince, warningAreasQuery.data, warningFilter, warningProduct, warningsQuery.data],
+  );
+  const remoteQuery =
+    layer === "radar"
+      ? radarQuery
+      : layer === "satellite"
+        ? satelliteQuery
+        : layer === "lightning"
+          ? lightningQuery
+          : null;
+  const data = layer === "current" ? currentData : layer === "warnings" ? warningData : remoteQuery?.data;
+  const isMapPending =
+    layer === "current"
+      ? meteoQuery.isPending
+      : layer === "warnings"
+        ? warningAreasQuery.isPending || warningsQuery.isPending
+        : Boolean(remoteQuery?.isPending);
+  const isMapError =
+    layer === "current"
+      ? meteoQuery.isError
+      : layer === "warnings"
+        ? warningAreasQuery.isError || warningsQuery.isError
+        : Boolean(remoteQuery?.isError);
+  const refetchMap = () => {
+    if (layer === "current") return meteoQuery.refetch();
+    if (layer === "warnings") return Promise.all([warningAreasQuery.refetch(), warningsQuery.refetch()]);
+    return remoteQuery?.refetch();
+  };
   const { data: stations } = useWeatherStations();
   const positions = useMemo(
     () =>
@@ -132,10 +215,6 @@ export function WeatherMapPage({
       })),
     [meteoQuery.data],
   );
-  const selectedStationId = useWeatherStore((state) => state.selectedStationId);
-  const selectedLocation = useWeatherStore((state) => state.selectedLocation);
-  const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
-  const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const selectedStation =
     stations?.find((station) => station.id === selectedStationId) ??
     stations?.find((station) => station.id === DEFAULT_STATION_ID) ??
@@ -168,7 +247,9 @@ export function WeatherMapPage({
         ? radarProduct
         : layer === "satellite"
           ? satelliteProduct
-          : "perun";
+          : layer === "warnings"
+            ? warningProduct
+            : "perun";
   const productDefinition =
     layer === "current"
       ? getCurrentObservationProduct(currentProduct)
@@ -176,7 +257,9 @@ export function WeatherMapPage({
         ? getRadarProduct(radarProduct)
         : layer === "satellite"
           ? getSatelliteProduct(satelliteProduct)
-          : getLightningProduct("perun");
+          : layer === "warnings"
+            ? getWarningMapProduct(warningProduct)
+            : getLightningProduct("perun");
   const products =
     layer === "current"
       ? CURRENT_OBSERVATION_PRODUCTS
@@ -184,7 +267,9 @@ export function WeatherMapPage({
         ? RADAR_PRODUCTS
         : layer === "satellite"
           ? SATELLITE_PRODUCTS
-          : LIGHTNING_PRODUCTS;
+          : layer === "warnings"
+            ? WARNING_MAP_PRODUCTS
+            : LIGHTNING_PRODUCTS;
   const frameTime = formatFrameTime(frame?.timestamp, locale);
   const latestMeasurementTime =
     data?.layer === "current" ? formatFrameTime(data.latestMeasuredAt ?? undefined, locale) : null;
@@ -196,9 +281,37 @@ export function WeatherMapPage({
         ? t("map.coverage.global")
         : layer === "lightning" && selectedLocation?.region === "GLOBAL"
           ? t("map.coverage.lightning")
-          : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
-            ? t("map.coverage.satellite")
-            : null;
+          : layer === "warnings" && selectedLocation?.region === "GLOBAL"
+            ? t("map.coverage.warnings")
+            : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
+              ? t("map.coverage.satellite")
+              : null;
+  const warningFilterCounts = useMemo(() => {
+    const geometry = warningAreasQuery.data;
+    const warnings = warningsQuery.data;
+    if (!geometry || !warnings) return new Map<WarningMapFilterId, number>();
+    return new Map(
+      WARNING_MAP_FILTERS[warningProduct].map((filter) => [
+        filter,
+        countWarningMapAreas(
+          buildWarningMapDataset({
+            geometry,
+            warnings,
+            product: warningProduct,
+            filter,
+            province: selectedProvince,
+          }),
+        ),
+      ]),
+    );
+  }, [selectedProvince, warningAreasQuery.data, warningProduct, warningsQuery.data]);
+  const selectedWarningArea =
+    warningData?.features.find((feature) => feature.properties.id === selectedWarningAreaId) ?? null;
+  const selectedAreaWarnings = selectedWarningArea
+    ? selectedWarningArea.properties.warningIds.flatMap(
+        (id) => warningData?.warnings.find((warning) => warning.id === id) ?? [],
+      )
+    : [];
   const openMeteoStation = useCallback(
     (observationId: string) => {
       router.push(`/station/meteo/${encodeURIComponent(observationId)}?product=${currentProduct}`);
@@ -209,6 +322,20 @@ export function WeatherMapPage({
     (stationName: string) => t("map.current.openStation", { name: stationName }),
     [t],
   );
+  const getWarningAreaDetailsLabel = useCallback(
+    (areaName: string, warningCount: number) => t("map.warnings.openArea", { name: areaName, count: warningCount }),
+    [t],
+  );
+
+  const closeWarningDetails = useCallback(() => setSelectedWarningAreaId(null), []);
+  const selectWarningArea = useCallback((areaId: string) => {
+    setSelectedWarningReferenceTime(Date.now());
+    setSelectedWarningAreaId(areaId);
+  }, []);
+
+  useEffect(() => {
+    activeLayerTabRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  }, [layer]);
 
   useEffect(() => {
     if (!isPlaying || frames.length < 2) return;
@@ -245,8 +372,12 @@ export function WeatherMapPage({
           ? radarProduct
           : nextLayer === "satellite"
             ? satelliteProduct
-            : "perun";
-    router.replace(`/map?layer=${nextLayer}&product=${nextProduct}`, { scroll: false });
+            : nextLayer === "warnings"
+              ? warningProduct
+              : "perun";
+    setSelectedWarningAreaId(null);
+    const filterParameter = nextLayer === "warnings" ? `&filter=${warningFilter}` : "";
+    router.replace(`/map?layer=${nextLayer}&product=${nextProduct}${filterParameter}`, { scroll: false });
   };
 
   const selectProduct = (nextProduct: WeatherMapProductId) => {
@@ -257,9 +388,24 @@ export function WeatherMapPage({
     if (layer === "radar" && isRadarProduct(nextProduct)) setRadarProduct(nextProduct);
     if (layer === "satellite" && isSatelliteProduct(nextProduct)) setSatelliteProduct(nextProduct);
     if (layer === "lightning" && !isLightningProduct(nextProduct)) return;
+    if (layer === "warnings") {
+      if (!isWarningMapProduct(nextProduct)) return;
+      setWarningProduct(nextProduct);
+      setWarningFilter("all");
+      setSelectedWarningAreaId(null);
+    }
     setSelectedTimestamp(null);
     setIsPlaying(false);
-    router.replace(`/map?layer=${layer}&product=${nextProduct}`, { scroll: false });
+    const filterParameter = layer === "warnings" ? "&filter=all" : "";
+    router.replace(`/map?layer=${layer}&product=${nextProduct}${filterParameter}`, { scroll: false });
+  };
+
+  const selectWarningFilter = (nextFilter: WarningMapFilterId) => {
+    if (nextFilter === warningFilter || !WARNING_MAP_FILTERS[warningProduct].includes(nextFilter)) return;
+    if (nextFilter === "province" && !selectedProvince) return;
+    setWarningFilter(nextFilter);
+    setSelectedWarningAreaId(null);
+    router.replace(`/map?layer=warnings&product=${warningProduct}&filter=${nextFilter}`, { scroll: false });
   };
 
   const selectFrame = (nextIndex: number) => {
@@ -290,6 +436,15 @@ export function WeatherMapPage({
         </div>
       )}
 
+      {layer === "warnings" && isUnverified && warningData && (
+        <OfflineDataNotice
+          title={t("map.warnings.offline.title")}
+          description={t("map.warnings.offline.description")}
+          fetchedAt={warningsQuery.fetchedAt}
+          compact
+        />
+      )}
+
       <div className="flex flex-col gap-4 border-y border-border/70 py-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-sm font-medium text-muted">
@@ -297,7 +452,7 @@ export function WeatherMapPage({
             <span>{t("map.layer")}</span>
           </div>
           <div
-            className="inline-flex rounded-control border border-border/70 bg-surface p-1"
+            className="weather-scrollbar flex max-w-full overflow-x-auto rounded-control border border-border/70 bg-surface p-1"
             role="tablist"
             aria-label={t("map.layer")}
           >
@@ -306,12 +461,13 @@ export function WeatherMapPage({
               return (
                 <button
                   key={candidate.id}
+                  ref={active ? activeLayerTabRef : undefined}
                   type="button"
                   role="tab"
                   aria-selected={active}
                   onClick={() => selectLayer(candidate.id)}
                   className={cn(
-                    "rounded-control px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    "shrink-0 rounded-control px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                     active ? "bg-foreground text-background" : "text-muted hover:text-foreground",
                   )}
                 >
@@ -322,7 +478,7 @@ export function WeatherMapPage({
           </div>
         </div>
 
-        {products.length > 1 && (
+        {products.length > 1 && layer !== "warnings" && (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="mr-1 text-sm font-medium text-muted">{t("map.product")}</span>
             <div
@@ -366,6 +522,9 @@ export function WeatherMapPage({
             windSpeedUnit={windSpeedUnit}
             onObservationSelect={data.layer === "current" ? openMeteoStation : undefined}
             getObservationDetailsLabel={data.layer === "current" ? getObservationDetailsLabel : undefined}
+            selectedWarningAreaId={data.layer === "warnings" ? selectedWarningAreaId : undefined}
+            onWarningAreaSelect={data.layer === "warnings" ? selectWarningArea : undefined}
+            getWarningAreaDetailsLabel={data.layer === "warnings" ? getWarningAreaDetailsLabel : undefined}
           />
         )}
 
@@ -416,7 +575,7 @@ export function WeatherMapPage({
             >
               <SlidersHorizontal className="size-4" aria-hidden="true" />
             </Button>
-            {data.legendUrl && (
+            {(data.legendUrl || data.layer === "warnings") && (
               <Button
                 type="button"
                 variant="icon"
@@ -474,6 +633,36 @@ export function WeatherMapPage({
           </div>
         )}
 
+        {data?.layer === "warnings" && showLegend && (
+          <div className="absolute left-3 top-3 z-[500] rounded-card border border-border/70 bg-surface/95 p-3 text-xs shadow-card backdrop-blur-sm">
+            <p className="font-semibold">{t("map.warnings.legend.title")}</p>
+            <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-muted">
+              {([1, 2, 3] as const).map((level) => (
+                <span key={level} className="flex items-center gap-2">
+                  <span
+                    className="size-3 rounded-sm"
+                    style={{ backgroundColor: `hsl(var(--warning-level-${level}))` }}
+                    aria-hidden="true"
+                  />
+                  {t("warnings.level", { level })}
+                </span>
+              ))}
+              <span className="flex items-center gap-2">
+                <span
+                  className="size-3 rounded-sm"
+                  style={{ backgroundColor: "hsl(var(--warning-drought))" }}
+                  aria-hidden="true"
+                />
+                {t("warnings.drought")}
+              </span>
+              <span className="col-span-2 flex items-center gap-2">
+                <span className="h-3 w-5 rounded-sm border border-dashed border-muted" aria-hidden="true" />
+                {t("map.warnings.legend.upcoming")}
+              </span>
+            </div>
+          </div>
+        )}
+
         {data?.layer === "current" && data.observations.length === 0 && (
           <div className="pointer-events-none absolute inset-x-4 top-1/2 z-[500] -translate-y-1/2 text-center">
             <p className="mx-auto max-w-sm rounded-card border border-border/70 bg-surface/95 px-4 py-3 text-sm font-medium shadow-card">
@@ -485,6 +674,67 @@ export function WeatherMapPage({
         {data?.layer === "current" && latestMeasurementTime && (
           <div className="absolute bottom-3 left-3 z-[500] rounded-control border border-border/70 bg-surface/95 px-3 py-2 text-xs font-medium shadow-soft backdrop-blur-sm">
             {t("map.current.latest", { date: latestMeasurementTime })}
+          </div>
+        )}
+
+        {data?.layer === "warnings" && (
+          <div className="absolute inset-x-3 bottom-3 z-[500] space-y-2">
+            <div
+              className="weather-scrollbar flex gap-2 overflow-x-auto pb-1"
+              role="radiogroup"
+              aria-label={t("map.warnings.filter")}
+            >
+              {WARNING_MAP_FILTERS[warningProduct].map((filter) => {
+                const active = warningFilter === filter;
+                const disabled = filter === "province" && !selectedProvince;
+                return (
+                  <button
+                    key={filter}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    disabled={disabled}
+                    title={disabled ? t("map.warnings.filters.provinceUnavailable") : undefined}
+                    onClick={() => selectWarningFilter(filter)}
+                    className={cn(
+                      "flex shrink-0 items-center gap-2 rounded-control border px-3 py-2 text-sm font-medium shadow-soft backdrop-blur-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45",
+                      active
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border/70 bg-surface/95 text-muted hover:text-foreground",
+                    )}
+                  >
+                    <span>{t(WARNING_FILTER_LABELS[filter])}</span>
+                    <span className={cn("tabular-nums", active ? "text-background/70" : "text-muted")}>
+                      {warningFilterCounts.get(filter) ?? 0}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              className="mx-auto grid w-full max-w-sm grid-cols-2 rounded-control border border-border/70 bg-surface/95 p-1 shadow-card backdrop-blur-sm"
+              role="radiogroup"
+              aria-label={t("map.product")}
+            >
+              {WARNING_MAP_PRODUCTS.map((candidate) => {
+                const active = warningProduct === candidate.id;
+                return (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => selectProduct(candidate.id)}
+                    className={cn(
+                      "rounded-control px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      active ? "bg-foreground text-background" : "text-muted hover:text-foreground",
+                    )}
+                  >
+                    {t(candidate.titleKey)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -548,6 +798,13 @@ export function WeatherMapPage({
           </div>
         )}
       </div>
+
+      <WarningDetailsSheet
+        area={selectedWarningArea as WarningMapFeature | null}
+        warnings={selectedAreaWarnings}
+        referenceTime={selectedWarningReferenceTime}
+        onClose={closeWarningDetails}
+      />
 
       <div className="flex flex-col gap-2 text-sm leading-6 text-muted sm:flex-row sm:items-start sm:justify-between">
         <div>

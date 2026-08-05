@@ -18,6 +18,8 @@
 | Lista obrazów radaru             | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
 | Katalog zobrazowań satelitarnych | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
 | Katalog wyładowań PERUN          | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| Granice powiatów ostrzegawczych  | `https://meteo.imgw.pl/dyn/data/out1proc.json?v=1.2`   |
+| Zlewnie ostrzegawcze             | `https://meteo.imgw.pl/dyn/data/zlew.json?v=1.38`      |
 
 IMGW jest traktowane jako źródło bieżących pomiarów, hydro i ostrzeżeń. Prognoza modelowa jest w interfejsie rozdzielona od pomiarów.
 
@@ -58,6 +60,12 @@ Mapa bazowa korzysta z kafli OpenStreetMap i pokazuje wymaganą atrybucję. Prze
 Warstwa `Wyładowania` korzysta z przezroczystych kafelków `lightnings-5-minute-base-*` publikowanych przez frontend IMGW. Route handler `/api/map/lightning` odczytuje katalog TMS, waliduje ścisły format identyfikatorów i zwraca maksymalnie 96 najnowszych klatek, czyli około 8 godzin historii przy typowym interwale 5 minut. Kafelki są pobierane przez przeglądarkę bezpośrednio z serwerów IMGW.
 
 PERUN jest systemem detekcji i lokalizacji wyładowań działającym dla Polski i jej otoczenia. Warstwa przedstawia obserwacje, a nie prognozę lub oficjalne ostrzeżenie. Publiczne kafelki nie udostępniają aplikacji osobnych rekordów z polaryzacją, typem i dokładnymi parametrami każdego wyładowania, dlatego UI nie wyświetla takich szczegółów ani liczników.
+
+### Mapa ostrzeżeń
+
+Warstwa `Ostrzeżenia` łączy komunikaty z publicznych endpointów `warningsmeteo` i `warningshydro` z oficjalnymi geometriami używanymi przez frontend IMGW. Ostrzeżenia meteorologiczne są przypisywane do powiatów po kodach TERYT, a hydrologiczne do zlewni po `kod_zlewni`. Aplikacja nie wyznacza obszarów na podstawie opisów komunikatów ani nie zastępuje ich uproszczonymi granicami województw.
+
+Filtry `Moje woj.` korzystają z województwa zapisanej lokalizacji. Pozostałe filtry działają na rodzaju zjawiska albo stopniu ostrzeżenia. Kliknięcie obszaru pokazuje wszystkie aktualne i nadchodzące komunikaty przypisane do tej geometrii, z zachowaniem najwyższego aktywnego stopnia jako koloru obszaru.
 
 ## Open-Meteo
 
@@ -103,12 +111,13 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 | Lista klatek radaru IMGW            | 60 sekund, `stale-while-revalidate=300`    |
 | Katalog klatek satelitarnych IMGW   | 60 sekund, `stale-while-revalidate=300`    |
 | Katalog klatek wyładowań PERUN      | 60 sekund, `stale-while-revalidate=300`    |
+| Geometrie obszarów ostrzegawczych   | 24 godziny, `stale-while-revalidate=7 dni` |
 | Wyszukiwanie miejscowości           | 24 godziny, `stale-while-revalidate=7 dni` |
 | Reverse geocoding                   | 24 godziny, `stale-while-revalidate=7 dni` |
 
 Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
 
-Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/radar`, `/api/map/satellite` i `/api/map/lightning`, aby ostatnio pobrane metadane były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki satelitarne i PERUN nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
+Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki satelitarne i PERUN nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
 
 ## Ograniczenia Źródeł
 
@@ -116,6 +125,7 @@ Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `
 - Endpoint listy obrazów radaru także jest częścią publicznego frontendu `meteo.imgw.pl`, a nie stabilnie wersjonowanej dokumentacji API.
 - Katalog TMS oraz adresy kafelków satelitarnych są elementem publicznego frontendu IMGW, a nie stabilnie wersjonowanym API; parser i allowlista izolują ewentualną zmianę formatu od UI.
 - Kafelki wyładowań PERUN pochodzą z tego samego niewersjonowanego katalogu frontendu IMGW i mogą wymagać dostosowania parsera, jeśli IMGW zmieni nazwy albo sposób publikacji produktu.
+- Pliki geometrii powiatów i zlewni pochodzą z publicznego frontendu IMGW, ale nie są stabilnie wersjonowanym API. Route handler waliduje ich strukturę i zwraca kontrolowany błąd, gdy format przestaje być obsługiwany.
 - Publiczny endpoint synoptyczny IMGW zwraca najnowszy pomiar, a nie historię odczytów.
 - IMGW ALARO zwykle dostarcza krótszy horyzont godzinowy niż 7 dni; Open-Meteo uzupełnia dalszy zakres.
 - `wtr.` nie generuje fikcyjnych danych pogodowych.

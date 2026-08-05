@@ -21,7 +21,7 @@ Najważniejsze widoki:
 
 - `/` - dashboard pogody, wyszukiwarka lokalizacji, hero, prognoza, briefy i ostrzeżenia regionalne,
 - `/warnings` - pełny widok ostrzeżeń meteo i hydro,
-- `/map` - interaktywna mapa pogodowa z bieżącymi pomiarami IMGW, radarem, zobrazowaniami satelitarnymi Meteosat, wyładowaniami PERUN i osią czasu,
+- `/map` - interaktywna mapa pogodowa z bieżącymi pomiarami IMGW, radarem, zobrazowaniami satelitarnymi Meteosat, wyładowaniami PERUN, ostrzeżeniami meteo i hydro oraz osią czasu,
 - `/hydro` - stacje hydrologiczne,
 - `/settings` - język, motyw, widoczność sekcji aplikacji i dashboardu, lokalizacja powiadomień i Web Push,
 - `/station/[id]` - szczegóły stacji,
@@ -73,9 +73,11 @@ Interfejs jest dostępny po polsku i angielsku. Teksty są w `lib/i18n.tsx`. Naz
 
 ## Warstwy Mapy
 
-Definicje warstw i produktów mapowych są scentralizowane w `lib/weather-map.ts`. Warstwa określa identyfikator, tryb renderowania, domyślny produkt i dostępne produkty. `current` z produktami `temperature` i `wind` renderuje punktowe pomiary stacji IMGW. `radar` z produktami `sri` i `cmax` jest renderowany jako rastrowa nakładka. `satellite` z produktami `clouds`, `color`, `microphysics` i `water-vapor` oraz pojedynczy produkt `lightning/perun` są renderowane jako kafelki Leaflet.
+Definicje warstw i produktów mapowych są scentralizowane w `lib/weather-map.ts`. Warstwa określa identyfikator, tryb renderowania, domyślny produkt i dostępne produkty. `current` z produktami `temperature` i `wind` renderuje punktowe pomiary stacji IMGW. `radar` z produktami `sri` i `cmax` jest renderowany jako rastrowa nakładka. `satellite` z produktami `clouds`, `color`, `microphysics` i `water-vapor` oraz pojedynczy produkt `lightning/perun` są renderowane jako kafelki Leaflet. `warnings` używa trybu GeoJSON i produktów `meteo` oraz `hydro`.
 
-Współdzielony renderer rozróżnia tryby `markers`, `image-overlay`, `tile` i `geojson`. Warstwa pomiarowa wybiera etykiety na podstawie aktualnego obszaru, skali i kolizji ekranowych, dzięki czemu nie renderuje wszystkich stacji jednocześnie. Markery są dostępne z klawiatury i prowadzą do `/station/meteo/[id]`; powrót zachowuje wybrany produkt mapy. Kafelki satelitarne i PERUN są podwójnie buforowane, aby poprzednia klatka pozostała widoczna do załadowania kolejnej. Każdy kafelkowy dataset przekazuje rendererowi własną rozdzielczość natywną. Stan warstwy i produktu jest zapisany w adresie `/map?layer=...&product=...`, a dane pobierają hooki TanStack Query przez właściwy route handler.
+Geometrie warstwy ostrzeżeń pobiera `/api/map/warning-areas`. `lib/weather-warning-map.ts` łączy powiaty z ostrzeżeniami meteo po kodzie TERYT, a zlewnie z ostrzeżeniami hydro po `kod_zlewni`, usuwa komunikaty wygasłe i wylicza stan oraz najwyższy stopień każdego obszaru. Filtry kategorii i stopnia działają przed połączeniem z geometrią, natomiast `Moje woj.` dodatkowo ogranicza widoczne obszary do województwa lokalizacji. UI otrzymuje znormalizowany dataset i nie interpretuje surowych pól IMGW.
+
+Współdzielony renderer rozróżnia tryby `markers`, `image-overlay`, `tile` i `geojson`. Warstwa pomiarowa wybiera etykiety na podstawie aktualnego obszaru, skali i kolizji ekranowych, dzięki czemu nie renderuje wszystkich stacji jednocześnie. Markery są dostępne z klawiatury i prowadzą do `/station/meteo/[id]`; powrót zachowuje wybrany produkt mapy. Kafelki satelitarne i PERUN są podwójnie buforowane, aby poprzednia klatka pozostała widoczna do załadowania kolejnej. Każdy kafelkowy dataset przekazuje rendererowi własną rozdzielczość natywną. Stan warstwy i produktu jest zapisany w adresie `/map?layer=...&product=...`; warstwa ostrzeżeń zapisuje także `filter=...`. Dane pobierają hooki TanStack Query przez właściwy route handler.
 
 ## Zasady Integracji
 

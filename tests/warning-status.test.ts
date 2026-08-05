@@ -16,6 +16,7 @@ const warning: WeatherWarning = {
   publishedAt: null,
   provinces: [],
   terytCodes: [],
+  catchmentCodes: [],
   areas: [],
   office: null,
 };

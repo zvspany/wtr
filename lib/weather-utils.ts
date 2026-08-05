@@ -241,6 +241,15 @@ export function normalizeWarning(raw: RawWarning, kind: WarningKind, index: numb
     terytCodes: Array.isArray(raw.teryt)
       ? raw.teryt.filter((code): code is string => typeof code === "string" && code.trim().length > 0)
       : [],
+    catchmentCodes: [
+      ...new Set(
+        (raw.obszary ?? []).flatMap((area) =>
+          Array.isArray(area.kod_zlewni)
+            ? area.kod_zlewni.filter((code): code is string => typeof code === "string" && code.trim().length > 0)
+            : [],
+        ),
+      ),
+    ],
     provinces,
     office: raw.biuro?.trim() || null,
   };

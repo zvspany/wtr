@@ -1,6 +1,6 @@
-import type { MeteoObservation } from "@/types/imgw";
+import type { MeteoObservation, WeatherWarning } from "@/types/imgw";
 
-export type WeatherMapLayerId = "current" | "radar" | "satellite" | "lightning";
+export type WeatherMapLayerId = "current" | "radar" | "satellite" | "lightning" | "warnings";
 
 export type WeatherMapRenderMode = "image-overlay" | "tile" | "markers" | "geojson";
 
@@ -8,11 +8,14 @@ export type CurrentObservationProductId = "temperature" | "wind";
 export type RadarProductId = "sri" | "cmax";
 export type SatelliteProductId = "clouds" | "color" | "microphysics" | "water-vapor";
 export type LightningProductId = "perun";
+export type WarningMapProductId = "meteo" | "hydro";
+export type WarningMapFilterId = "all" | "province" | "heat" | "storms" | "level-2" | "drought" | "level-1";
 export type WeatherMapProductId =
   | CurrentObservationProductId
   | RadarProductId
   | SatelliteProductId
-  | LightningProductId;
+  | LightningProductId
+  | WarningMapProductId;
 
 export type WeatherMapBounds = [[number, number], [number, number]];
 
@@ -101,4 +104,63 @@ export interface CurrentObservationDataset {
   source: WeatherMapSource;
 }
 
-export type WeatherMapDataset = RadarDataset | SatelliteDataset | LightningDataset | CurrentObservationDataset;
+export type WarningAreaGeometryType = "Polygon" | "MultiPolygon";
+
+export interface WarningAreaGeometry {
+  type: WarningAreaGeometryType;
+  coordinates: number[][][] | number[][][][];
+}
+
+export interface WarningAreaGeometryProperties {
+  id: string;
+  name: string;
+  province: string | null;
+  areaType: string | null;
+}
+
+export interface WarningAreaGeometryFeature {
+  type: "Feature";
+  geometry: WarningAreaGeometry;
+  properties: WarningAreaGeometryProperties;
+}
+
+export interface WarningAreaGeometryDataset {
+  kind: WarningMapProductId;
+  bounds: WeatherMapBounds;
+  features: WarningAreaGeometryFeature[];
+  source: WeatherMapSource;
+}
+
+export type WarningMapStatus = "active" | "upcoming" | "inactive";
+
+export interface WarningMapFeatureProperties extends WarningAreaGeometryProperties {
+  warningIds: string[];
+  level: number | null;
+  status: WarningMapStatus;
+}
+
+export interface WarningMapFeature extends Omit<WarningAreaGeometryFeature, "properties"> {
+  properties: WarningMapFeatureProperties;
+}
+
+export interface WarningMapDataset {
+  layer: "warnings";
+  product: WarningMapProductId;
+  filter: WarningMapFilterId;
+  renderMode: "geojson";
+  intervalMinutes: number;
+  unit: null;
+  bounds: WeatherMapBounds;
+  frames: [];
+  features: WarningMapFeature[];
+  warnings: WeatherWarning[];
+  legendUrl: null;
+  source: WeatherMapSource;
+}
+
+export type WeatherMapDataset =
+  | RadarDataset
+  | SatelliteDataset
+  | LightningDataset
+  | CurrentObservationDataset
+  | WarningMapDataset;

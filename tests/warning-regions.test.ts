@@ -18,6 +18,7 @@ function warning(overrides: Partial<WeatherWarning> = {}): WeatherWarning {
     probability: null,
     areas: [],
     terytCodes: [],
+    catchmentCodes: [],
     provinces: ["mazowieckie"],
     office: null,
     ...overrides,

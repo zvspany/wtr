@@ -116,6 +116,7 @@ export interface HydroStation {
 export interface RawWarningArea {
   wojewodztwo?: string | null;
   opis?: string | null;
+  kod_zlewni?: string[] | null;
 }
 
 export interface RawWarning {
@@ -154,6 +155,7 @@ export interface WeatherWarning {
   probability: number | null;
   areas: string[];
   terytCodes: string[];
+  catchmentCodes: string[];
   provinces: Province[];
   office: string | null;
 }

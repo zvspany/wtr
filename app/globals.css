@@ -13,6 +13,10 @@
   --muted: 215 14% 43%;
   --accent: 207 48% 34%;
   --warning: 38 58% 42%;
+  --warning-level-1: 42 78% 42%;
+  --warning-level-2: 25 84% 47%;
+  --warning-level-3: 3 68% 47%;
+  --warning-drought: 215 10% 43%;
   --chart-temperature: 207 48% 36%;
   --chart-feels-like: 216 24% 48%;
   --chart-rainfall: 202 38% 45%;
@@ -32,6 +36,10 @@
   --muted: 214 15% 70%;
   --accent: 207 34% 64%;
   --warning: 39 64% 63%;
+  --warning-level-1: 42 76% 62%;
+  --warning-level-2: 28 86% 62%;
+  --warning-level-3: 3 72% 64%;
+  --warning-drought: 215 12% 66%;
   --chart-temperature: 204 44% 66%;
   --chart-feels-like: 216 22% 73%;
   --chart-rainfall: 202 42% 68%;

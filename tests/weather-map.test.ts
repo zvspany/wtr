@@ -28,7 +28,7 @@ describe("weather map radar data", () => {
     expect(isWeatherMapLayer("current")).toBe(true);
     expect(isWeatherMapLayer("satellite")).toBe(true);
     expect(isWeatherMapLayer("lightning")).toBe(true);
-    expect(isWeatherMapLayer("warnings")).toBe(false);
+    expect(isWeatherMapLayer("warnings")).toBe(true);
     expect(isSatelliteProduct("clouds")).toBe(true);
     expect(isSatelliteProduct("color")).toBe(true);
     expect(isSatelliteProduct("microphysics")).toBe(true);

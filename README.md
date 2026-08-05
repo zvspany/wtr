@@ -10,7 +10,7 @@ Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki 
 - Prognoza modelowa 7 dni: IMGW ALARO dla Polski oraz Open-Meteo jako globalny provider i fallback.
 - Globalne wyszukiwanie miejscowości oraz opcjonalny wybór lokalizacji GPS.
 - Ostrzeżenia IMGW dla Polski z filtrowaniem meteo po powiecie TERYT, gdy lokalizacja go dostarcza.
-- Interaktywna mapa bieżących pomiarów temperatury i wiatru IMGW, radaru, zobrazowań satelitarnych Meteosat oraz wyładowań PERUN.
+- Interaktywna mapa bieżących pomiarów temperatury i wiatru IMGW, radaru, zobrazowań satelitarnych Meteosat, wyładowań PERUN oraz ostrzeżeń meteo i hydro.
 - Powiadomienia Web Push o nowych ostrzeżeniach, porannym briefie dnia i wieczornym briefie na jutro.
 - Widoki dashboardu, prognozy szczegółowej dnia, ostrzeżeń, hydro, stacji i ustawień.
 - PWA z manifestem, własnym service workerem i podstawowym fallbackiem offline.

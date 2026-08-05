@@ -15,6 +15,7 @@ import type {
   WeatherMapProductId,
   WeatherMapRenderMode,
   WeatherMapTileFrame,
+  WarningMapProductId,
 } from "@/types/weather-map";
 
 const RADAR_IMAGE_HOST = /^res\d+\.imgw\.pl$/i;
@@ -140,6 +141,23 @@ export const LIGHTNING_PRODUCTS = [
   legendUrl: null;
 }>;
 
+export const WARNING_MAP_PRODUCTS = [
+  {
+    id: "meteo",
+    titleKey: "map.products.warnings.meteo.title",
+    descriptionKey: "map.products.warnings.meteo.description",
+  },
+  {
+    id: "hydro",
+    titleKey: "map.products.warnings.hydro.title",
+    descriptionKey: "map.products.warnings.hydro.description",
+  },
+] as const satisfies ReadonlyArray<{
+  id: WarningMapProductId;
+  titleKey: TranslationKey;
+  descriptionKey: TranslationKey;
+}>;
+
 export const WEATHER_MAP_LAYERS = [
   {
     id: "current",
@@ -168,6 +186,13 @@ export const WEATHER_MAP_LAYERS = [
     renderMode: "tile",
     defaultProduct: "perun",
     products: LIGHTNING_PRODUCTS,
+  },
+  {
+    id: "warnings",
+    titleKey: "map.layers.warnings",
+    renderMode: "geojson",
+    defaultProduct: "meteo",
+    products: WARNING_MAP_PRODUCTS,
   },
 ] as const satisfies ReadonlyArray<{
   id: WeatherMapLayerId;
@@ -211,6 +236,10 @@ export function isLightningProduct(value: unknown): value is LightningProductId 
 
 export function getLightningProduct(productId: LightningProductId) {
   return LIGHTNING_PRODUCTS.find((product) => product.id === productId) ?? LIGHTNING_PRODUCTS[0];
+}
+
+export function getWarningMapProduct(productId: WarningMapProductId) {
+  return WARNING_MAP_PRODUCTS.find((product) => product.id === productId) ?? WARNING_MAP_PRODUCTS[0];
 }
 
 function getObservationMeasurement(observation: MeteoObservation, product: CurrentObservationProductId) {

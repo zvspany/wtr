@@ -6,6 +6,8 @@ import type {
   RadarProductId,
   SatelliteDataset,
   SatelliteProductId,
+  WarningAreaGeometryDataset,
+  WarningMapProductId,
 } from "@/types/weather-map";
 
 export async function fetchRadarDataset(
@@ -30,4 +32,13 @@ export async function fetchLightningDataset(signal?: AbortSignal): Promise<Resou
   const response = await fetch("/api/map/lightning", { signal });
   if (!response.ok) throw new Error("Unable to load IMGW lightning data.");
   return createResourceSnapshot(response, (await response.json()) as LightningDataset);
+}
+
+export async function fetchWarningAreaGeometry(
+  kind: WarningMapProductId,
+  signal?: AbortSignal,
+): Promise<ResourceSnapshot<WarningAreaGeometryDataset>> {
+  const response = await fetch(`/api/map/warning-areas?kind=${kind}`, { signal });
+  if (!response.ok) throw new Error("Unable to load IMGW warning geometry.");
+  return createResourceSnapshot(response, (await response.json()) as WarningAreaGeometryDataset);
 }
