@@ -120,7 +120,7 @@ Przy zmianach UI:
 - Zmiany wysokiego ryzyka, np. Next routing, config, dependencies, `package-lock`, PWA/service worker, API/server code, build config i obsługa env: uruchom pełny zestaw `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test` i `npm run build`.
 - Przed większym pushem albo większym refaktorem możesz uruchomić pełną weryfikację.
 - Sprawdź `git status` przed zakończeniem. Używaj `git diff --check` wtedy, gdy zmiana mogła wprowadzić problemy whitespace. Nie commituj wygenerowanego churnu w `next-env.d.ts`.
-- Commituj zakończone zmiany w formacie Conventional Commits, np. `fix: correct warning filtering`, ale nie używaj eskalacji dla `git commit` bez realnej potrzeby.
+- Commituj automatycznie każdą zakończoną zmianę w formacie Conventional Commits, np. `fix: correct warning filtering`, chyba że użytkownik wyraźnie poprosi, aby jej nie commitować. Nie używaj eskalacji dla `git commit` bez realnej potrzeby.
 - Nie pushuj automatycznie, chyba że użytkownik wyraźnie o to poprosi. Jeśli push wymaga autoryzacji, zatrzymaj się i poproś użytkownika o wykonanie `git push origin main`.
 - Ważne decyzje o źródłach danych, ograniczeniach API, uruchamianiu i wdrożeniu dokumentuj krótko w `README.md`.
 

@@ -225,10 +225,21 @@ export function isWeatherMapLayer(value: unknown): value is WeatherMapLayerId {
 
 export function getTimelineNowPosition(frames: WeatherMapFrame[], now: number) {
   if (frames.length < 2 || !Number.isFinite(now)) return null;
-  const start = Date.parse(frames[0].timestamp);
-  const end = Date.parse(frames[frames.length - 1].timestamp);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || now < start || now > end) return null;
-  return ((now - start) / (end - start)) * 100;
+  const timestamps = frames.map((frame) => Date.parse(frame.timestamp));
+  const start = timestamps[0];
+  const end = timestamps[timestamps.length - 1];
+  if (!timestamps.every(Number.isFinite) || end <= start || now < start || now > end) {
+    return null;
+  }
+
+  const upperIndex = timestamps.findIndex((timestamp) => timestamp >= now);
+  if (upperIndex <= 0) return 0;
+
+  const lowerIndex = upperIndex - 1;
+  const interval = timestamps[upperIndex] - timestamps[lowerIndex];
+  const intervalProgress = interval > 0 ? (now - timestamps[lowerIndex]) / interval : 0;
+  const sliderIndex = lowerIndex + intervalProgress;
+  return (sliderIndex / (frames.length - 1)) * 100;
 }
 
 export function isRadarProduct(value: unknown): value is RadarProductId {

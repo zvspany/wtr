@@ -74,6 +74,20 @@ describe("weather map radar data", () => {
     expect(getTimelineNowPosition(frames.slice(0, 1), Date.parse("2026-08-05T10:00:00.000Z"))).toBeNull();
   });
 
+  it("positions the current time on the slider index scale for uneven forecast intervals", () => {
+    const frames = [
+      { timestamp: "2026-08-05T18:00:00.000Z" },
+      { timestamp: "2026-08-05T19:00:00.000Z" },
+      { timestamp: "2026-08-05T20:00:00.000Z" },
+      { timestamp: "2026-08-05T21:00:00.000Z" },
+      { timestamp: "2026-08-06T00:00:00.000Z" },
+      { timestamp: "2026-08-06T03:00:00.000Z" },
+    ] as WeatherMapFrame[];
+
+    expect(getTimelineNowPosition(frames, Date.parse("2026-08-05T20:30:00.000Z"))).toBe(50);
+    expect(getTimelineNowPosition(frames, Date.parse("2026-08-05T22:30:00.000Z"))).toBe(70);
+  });
+
   it("styles global country and first-level region boundaries without a glow layer", () => {
     expect(needsAdministrativeBoundaryOverlay("temperature")).toBe(true);
     expect(needsAdministrativeBoundaryOverlay("satellite")).toBe(true);
