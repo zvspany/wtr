@@ -9,7 +9,9 @@ import {
   ChevronDown,
   Clock3,
   CloudRain,
+  ExternalLink,
   Gauge,
+  GitFork,
   Languages,
   LayoutDashboard,
   MapPinned,
@@ -54,6 +56,8 @@ import {
   WIND_SPEED_UNITS,
 } from "@/lib/weather-utils";
 import type { DistanceUnit, PrecipitationUnit, PressureUnit, TemperatureUnit, WindSpeedUnit } from "@/types/units";
+
+const REPOSITORY_URL = "https://git.zvcloud.net/zv/wtr/";
 
 type NotificationSupportStatus =
   | "checking"
@@ -1008,6 +1012,24 @@ export function SettingsPage() {
             )}
           </div>
         </div>
+      </Card>
+
+      <Card className="p-4 sm:p-5">
+        <SettingsRow
+          icon={GitFork}
+          title={t("settings.repository.title")}
+          description={t("settings.repository.description")}
+        >
+          <a
+            href={REPOSITORY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="surface-control inline-flex items-center justify-center gap-2 rounded-control px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-raised/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {t("settings.repository.open")}
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </a>
+        </SettingsRow>
       </Card>
     </div>
   );

@@ -58,6 +58,9 @@ const translations = {
     "settings.appSections.warnings.description": "Pokazuje widok oficjalnych ostrzeżeń IMGW w głównej nawigacji.",
     "settings.appSections.hydro.title": "Hydro",
     "settings.appSections.hydro.description": "Pokazuje widok monitoringu hydrologicznego IMGW w głównej nawigacji.",
+    "settings.repository.title": "Repozytorium",
+    "settings.repository.description": "Zobacz kod źródłowy projektu i historię zmian.",
+    "settings.repository.open": "Otwórz repozytorium",
     "settings.units.temperature.title": "Jednostka temperatury",
     "settings.units.temperature.description":
       "Stosowana w prognozie, briefach, powiadomieniach i bieżących pomiarach na tym urządzeniu.",
@@ -582,6 +585,9 @@ const translations = {
     "settings.appSections.warnings.description": "Shows the official IMGW warnings view in main navigation.",
     "settings.appSections.hydro.title": "Hydro",
     "settings.appSections.hydro.description": "Shows the IMGW hydrological monitoring view in main navigation.",
+    "settings.repository.title": "Repository",
+    "settings.repository.description": "View the project's source code and change history.",
+    "settings.repository.open": "Open repository",
     "settings.units.temperature.title": "Temperature unit",
     "settings.units.temperature.description":
       "Used in forecasts, briefs, notifications and current readings on this device.",
