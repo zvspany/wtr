@@ -67,18 +67,53 @@ export function formatForecastWind(
   return formatWindSpeed(value, language, unit);
 }
 
-function getWarsawForecastHour(date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Warsaw",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
+const DEFAULT_FORECAST_TIME_ZONE = "Europe/Warsaw";
+
+export interface ForecastTimeOptions {
+  now?: Date;
+  timeZone?: string;
+}
+
+function getForecastDateTimeParts({
+  now = new Date(),
+  timeZone = DEFAULT_FORECAST_TIME_ZONE,
+}: ForecastTimeOptions = {}) {
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+  } catch {
+    formatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone: DEFAULT_FORECAST_TIME_ZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+  }
+  const parts = formatter.formatToParts(now);
   const getPart = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
 
-  return `${getPart("year")}-${getPart("month")}-${getPart("day")}T${getPart("hour")}:00`;
+  return {
+    date: `${getPart("year")}-${getPart("month")}-${getPart("day")}`,
+    hour: getPart("hour"),
+  };
+}
+
+export function getCurrentForecastDate(options: ForecastTimeOptions = {}) {
+  return getForecastDateTimeParts(options).date;
+}
+
+function getCurrentForecastHour(options: ForecastTimeOptions = {}) {
+  const parts = getForecastDateTimeParts(options);
+  return `${parts.date}T${parts.hour}:00`;
 }
 
 function parseForecastHour(time: string) {
@@ -94,8 +129,8 @@ function getForecastHourOfDay(time: string) {
   return match ? Number(match[1]) : null;
 }
 
-export function getUpcomingHourlyForecast(hours: HourlyForecast[], limit = 24) {
-  const currentHour = getWarsawForecastHour();
+export function getUpcomingHourlyForecast(hours: HourlyForecast[], limit = 24, options: ForecastTimeOptions = {}) {
+  const currentHour = getCurrentForecastHour(options);
   const currentTimestamp = parseForecastHour(currentHour);
   const upcomingHours =
     currentTimestamp === null
@@ -105,18 +140,12 @@ export function getUpcomingHourlyForecast(hours: HourlyForecast[], limit = 24) {
           return hourTimestamp === null ? hour.time >= currentHour : hourTimestamp >= currentTimestamp;
         });
 
-  if (upcomingHours.length) return upcomingHours.slice(0, limit);
+  return upcomingHours.slice(0, limit);
+}
 
-  const currentHourOfDay = getForecastHourOfDay(currentHour);
-  const fallbackHours =
-    currentHourOfDay === null
-      ? hours
-      : hours.filter((hour) => {
-          const forecastHourOfDay = getForecastHourOfDay(hour.time);
-          return forecastHourOfDay === null || forecastHourOfDay >= currentHourOfDay;
-        });
-
-  return (fallbackHours.length ? fallbackHours : hours).slice(0, limit);
+export function getCurrentAndFutureDailyForecast(days: DailyForecast[], options: ForecastTimeOptions = {}) {
+  const currentDate = getCurrentForecastDate(options);
+  return days.filter((day) => day.date >= currentDate);
 }
 
 export function getHourlyForecastForDay(hours: HourlyForecast[], date: string) {
@@ -141,7 +170,7 @@ export function isForecastNight(time: string, day: Pick<DailyForecast, "sunrise"
 }
 
 export function isForecastHourPast(time: string) {
-  const currentHour = getWarsawForecastHour();
+  const currentHour = getCurrentForecastHour();
   const hourTimestamp = parseForecastHour(time);
   const currentTimestamp = parseForecastHour(currentHour);
   if (hourTimestamp === null || currentTimestamp === null) return time < currentHour;

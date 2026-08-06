@@ -56,6 +56,8 @@ Dashboard pokazuje:
 
 Widok szczegółowy dnia korzysta z pełnego zestawu godzin dla wybranej daty.
 
+Daty godzin i dni są oceniane w strefie czasowej zwróconej z prognozą. Dashboard odrzuca minione dni z odpowiedzi zapisanej w cache, nadaje etykietę „Dzisiaj” wyłącznie rekordowi o faktycznie bieżącej dacie i odświeża prognozę co 15 minut podczas aktywnej sesji.
+
 ## Ostrzeżenia
 
 Ostrzeżenia meteorologiczne IMGW zawierają kody powiatów TERYT. Ostrzeżenia hydrologiczne zawierają jawne województwa. Normalizacja odbywa się przez `lib/provinces.ts` i `lib/warning-regions.ts`.

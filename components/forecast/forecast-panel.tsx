@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   CalendarDays,
@@ -28,6 +28,8 @@ import {
   formatForecastRainfall,
   formatForecastTemperature,
   formatForecastWind,
+  getCurrentAndFutureDailyForecast,
+  getCurrentForecastDate,
   getDailyForecastForHour,
   getEffectiveHourlyWeatherCode,
   getForecastCondition,
@@ -43,8 +45,8 @@ function formatHour(value: string) {
   return value.slice(11, 16);
 }
 
-function formatDay(value: string, locale: string, todayLabel: string, index: number) {
-  if (index === 0) return todayLabel;
+function formatDay(value: string, locale: string, todayLabel: string, currentDate: string) {
+  if (value === currentDate) return todayLabel;
   return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
 }
 
@@ -118,16 +120,18 @@ function HourlyForecastSummary({ hours }: { hours: HourlyForecast[] }) {
 function DailyForecastRow({
   day,
   index,
+  currentDate,
   onSelect,
 }: {
   day: DailyForecast;
   index: number;
+  currentDate: string;
   onSelect: (day: DailyForecast) => void;
 }) {
   const { language, locale, t } = useI18n();
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const precipitationUnit = useWeatherStore((state) => state.precipitationUnit);
-  const label = formatDay(day.date, locale, t("forecast.today"), index);
+  const label = formatDay(day.date, locale, t("forecast.today"), currentDate);
   return (
     <motion.li
       initial={{ opacity: 0, y: 8 }}
@@ -182,11 +186,22 @@ export function ForecastPanel({
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const precipitationUnit = useWeatherStore((state) => state.precipitationUnit);
   const { data: forecast, isPending, isError, refetch } = useForecast(latitude, longitude, region);
-  const [selectedDay, setSelectedDay] = useState<DailyForecast | null>(null);
-  const closeDayDetails = useCallback(() => setSelectedDay(null), []);
-  const upcomingHours = forecast ? getUpcomingHourlyForecast(forecast.hourly) : [];
-  const todayHours = forecast?.daily[0] ? getHourlyForecastForDay(forecast.hourly, forecast.daily[0].date) : [];
+  const [clockNow, setClockNow] = useState(() => new Date());
+  const [selectedDayDate, setSelectedDayDate] = useState<string | null>(null);
+  const forecastTimeOptions = { now: clockNow, timeZone: forecast?.timezone };
+  const currentDate = getCurrentForecastDate(forecastTimeOptions);
+  const visibleDays = forecast ? getCurrentAndFutureDailyForecast(forecast.daily, forecastTimeOptions) : [];
+  const today = visibleDays.find((day) => day.date === currentDate) ?? null;
+  const selectedDay = visibleDays.find((day) => day.date === selectedDayDate) ?? null;
+  const closeDayDetails = useCallback(() => setSelectedDayDate(null), []);
+  const upcomingHours = forecast ? getUpcomingHourlyForecast(forecast.hourly, 24, forecastTimeOptions) : [];
+  const todayHours = forecast && today ? getHourlyForecastForDay(forecast.hourly, today.date) : [];
   const selectedDayHours = forecast && selectedDay ? getHourlyForecastForDay(forecast.hourly, selectedDay.date) : [];
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setClockNow(new Date()), 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   return (
     <section className="space-y-3">
@@ -214,7 +229,7 @@ export function ForecastPanel({
             {t("common.retry")}
           </Button>
         </Card>
-      ) : !forecast.hourly.length || !forecast.daily.length ? (
+      ) : !forecast.hourly.length || !upcomingHours.length || !visibleDays.length ? (
         <EmptyState title={t("forecast.emptyTitle")} description={t("forecast.emptyDescription")} />
       ) : (
         <div className="space-y-3">
@@ -281,8 +296,14 @@ export function ForecastPanel({
                 {t("forecast.daily")}
               </h3>
               <ul className="mt-2">
-                {forecast.daily.map((day, index) => (
-                  <DailyForecastRow day={day} index={index} key={day.date} onSelect={setSelectedDay} />
+                {visibleDays.map((day, index) => (
+                  <DailyForecastRow
+                    day={day}
+                    index={index}
+                    currentDate={currentDate}
+                    key={day.date}
+                    onSelect={(selected) => setSelectedDayDate(selected.date)}
+                  />
                 ))}
               </ul>
             </Card>

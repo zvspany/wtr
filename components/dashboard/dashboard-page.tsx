@@ -57,7 +57,7 @@ export function DashboardPage() {
   } = useCurrentWeather(forecastLatitude, forecastLongitude, activeRegion);
   const { data: forecast } = useForecast(forecastLatitude, forecastLongitude, activeRegion);
   const currentForecastWeatherCode = forecast
-    ? (getUpcomingHourlyForecast(forecast.hourly, 1)[0]?.weatherCode ?? null)
+    ? (getUpcomingHourlyForecast(forecast.hourly, 1, { timeZone: forecast.timezone })[0]?.weatherCode ?? null)
     : null;
   const isCurrentWeatherLoading =
     Number.isFinite(forecastLatitude) && Number.isFinite(forecastLongitude) && isCurrentWeatherPending;
