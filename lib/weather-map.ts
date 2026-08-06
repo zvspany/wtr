@@ -19,6 +19,7 @@ import type {
   WarningMapProductId,
 } from "@/types/weather-map";
 import { TEMPERATURE_MODELS } from "@/lib/weather-map-temperature";
+import { WIND_MODELS } from "@/lib/weather-map-wind";
 
 const RADAR_IMAGE_HOST = /^res\d+\.imgw\.pl$/i;
 const RADAR_SOURCE_URL = "https://meteo.imgw.pl/dyn/?group=radar";
@@ -174,6 +175,13 @@ export const WEATHER_MAP_LAYERS = [
     renderMode: "tile",
     defaultProduct: "auto",
     products: TEMPERATURE_MODELS,
+  },
+  {
+    id: "wind",
+    titleKey: "map.layers.wind",
+    renderMode: "wind-field",
+    defaultProduct: "auto",
+    products: WIND_MODELS,
   },
   {
     id: "radar",

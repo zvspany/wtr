@@ -2,7 +2,10 @@ import type { WeatherMapLayerId } from "@/types/weather-map";
 
 export const ADMINISTRATIVE_BOUNDARY_TILE_URL = "https://vector.openstreetmap.org/shortbread_v1/{z}/{x}/{y}.mvt";
 
-export type AdministrativeBoundaryOverlayLayer = Extract<WeatherMapLayerId, "temperature" | "radar" | "satellite">;
+export type AdministrativeBoundaryOverlayLayer = Extract<
+  WeatherMapLayerId,
+  "temperature" | "wind" | "radar" | "satellite"
+>;
 
 export interface AdministrativeBoundaryStyle {
   color: string;
@@ -12,7 +15,7 @@ export interface AdministrativeBoundaryStyle {
 export function needsAdministrativeBoundaryOverlay(
   layer: WeatherMapLayerId,
 ): layer is AdministrativeBoundaryOverlayLayer {
-  return layer === "temperature" || layer === "radar" || layer === "satellite";
+  return layer === "temperature" || layer === "wind" || layer === "radar" || layer === "satellite";
 }
 
 export function getAdministrativeBoundaryStyle(

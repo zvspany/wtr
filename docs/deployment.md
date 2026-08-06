@@ -61,6 +61,8 @@ WEB_PUSH_VAPID_SUBJECT=mailto:admin@example.com
 NOTIFICATIONS_CRON_SECRET=
 WTR_APP_URL=http://127.0.0.1:3000
 WTR_DATABASE_PATH=./data/wtr.sqlite
+WTR_WIND_CACHE_PATH=./data/wind-cache
+WTR_WIND_BYTE_CACHE_MB=96
 NOTIFICATIONS_WARNING_INTERVAL_MINUTES=5
 NOTIFICATIONS_MORNING_BRIEF_TIME=07:00
 NOTIFICATIONS_TOMORROW_BRIEF_TIME=18:00
@@ -69,6 +71,10 @@ NOTIFICATIONS_TOMORROW_BRIEF_TIME=18:00
 Do zwykłego uruchomienia aplikacji pogodowej zmienne Web Push nie są wymagane. Są potrzebne dopiero dla powiadomień.
 
 `WTR_DATABASE_PATH` wskazuje plik SQLite z subskrypcjami Web Push i historią wysyłek. Na self-hostingu ustaw go na ścieżkę w trwałym katalogu, np. `/home/admin/wtr-data/wtr.sqlite`, jeśli katalog projektu jest podmieniany podczas deploya.
+
+`WTR_WIND_CACHE_PATH` jest opcjonalnym katalogiem skompresowanego cache'u pól ICON-EU i GFS. Na self-hostingu może wskazywać trwały katalog; na hostingu z efemerycznym lub tylko do odczytu systemem plików aplikacja nadal korzysta z cache'u pamięci i HTTP.
+
+`WTR_WIND_BYTE_CACHE_MB` ogranicza pamięciowy cache surowych zakresów ICON-EU. Domyślne `96` MiB ogranicza ponowne transfery chunków przy przesuwaniu mapy i zmianie terminu. Na urządzeniu z małą ilością RAM można ustawić niższą wartość kosztem częstszych odczytów z upstreamu.
 
 ## Jakość
 

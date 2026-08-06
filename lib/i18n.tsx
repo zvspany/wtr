@@ -98,10 +98,11 @@ const translations = {
     "map.section": "Dane pogodowe",
     "map.title": "Mapa pogody",
     "map.description":
-      "Przeglądaj aktualne pomiary, prognozowaną temperaturę, radar, zdjęcia satelitarne, wyładowania i ostrzeżenia IMGW.",
+      "Przeglądaj aktualne pomiary, prognozowaną temperaturę i wiatr, radar, zdjęcia satelitarne, wyładowania i ostrzeżenia IMGW.",
     "map.layer": "Warstwa",
     "map.layers.current": "Teraz",
     "map.layers.temperature": "Temperatura",
+    "map.layers.wind": "Wiatr",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satelita",
     "map.layers.lightning": "Wyładowania",
@@ -126,6 +127,14 @@ const translations = {
     "map.products.temperature.gfs.title": "GFS 0.25°",
     "map.products.temperature.gfs.description":
       "Prognoza temperatury powietrza na wysokości 2 metrów o szerszym zasięgu i dłuższym horyzoncie.",
+    "map.products.wind.auto.title": "Automatyczny",
+    "map.products.wind.auto.description":
+      "Przy zbliżeniu w Europie wybiera ICON-EU, a dla szerokiego widoku i poza jego zasięgiem szybszy GFS.",
+    "map.products.wind.iconEu.title": "ICON-EU 7 km",
+    "map.products.wind.iconEu.description":
+      "Regionalna prognoza wiatru na wysokości 10 metrów dla Europy, udostępniana przez DWD.",
+    "map.products.wind.gfs.title": "GFS 0.25°",
+    "map.products.wind.gfs.description": "Globalna prognoza wiatru na wysokości 10 metrów z modelu NOAA GFS.",
     "map.products.sri.title": "Natężenie opadu",
     "map.products.sri.description":
       "SRI przedstawia szacowane natężenie opadu przy powierzchni w milimetrach na godzinę.",
@@ -159,6 +168,8 @@ const translations = {
       "Aktualne pomiary stacji IMGW są dostępne dla Polski. Wybrana lokalizacja znajduje się poza obsługiwanym obszarem.",
     "map.coverage.temperature":
       "Wybrana lokalizacja znajduje się poza obszarem prognozy modelu {model}. Wybierz tryb automatyczny lub model o szerszym zasięgu.",
+    "map.coverage.wind":
+      "Wybrana lokalizacja znajduje się poza obszarem prognozy modelu {model}. Wybierz tryb automatyczny lub GFS.",
     "map.coverage.satellite":
       "Wybrana lokalizacja znajduje się poza obszarem zobrazowań Meteosat udostępnianych przez IMGW.",
     "map.coverage.lightning":
@@ -171,6 +182,14 @@ const translations = {
     "map.current.openStation": "Otwórz szczegóły stacji {name}",
     "map.temperature.point.loading": "Pobieram temperaturę…",
     "map.temperature.point.error": "Brak temperatury dla tego punktu i terminu.",
+    "map.radar.point.loading": "Odczytuję dane radaru…",
+    "map.radar.point.unavailable": "Brak danych radaru dla tego punktu.",
+    "map.wind.point.unavailable": "Brak danych wiatru dla tego punktu i terminu.",
+    "map.wind.field.loading": "Pobieram pole wiatru…",
+    "map.wind.field.error": "Nie udało się pobrać pola wiatru dla wybranego terminu.",
+    "map.wind.particles": "Animacja cząstek",
+    "map.wind.particles.on": "Włączona",
+    "map.wind.particles.off": "Wyłączona",
     "map.warnings.filter": "Filtr ostrzeżeń",
     "map.warnings.filters.all": "Wszystkie",
     "map.warnings.filters.province": "Moje woj.",
@@ -197,7 +216,7 @@ const translations = {
     "map.warnings.offline.description":
       "Mapa pokazuje zapisane ostrzeżenia, ale bez połączenia nie można potwierdzić ich aktualności.",
     "map.error.title": "Warstwa jest chwilowo niedostępna",
-    "map.error.description": "Nie udało się pobrać aktualnych danych mapy IMGW.",
+    "map.error.description": "Nie udało się pobrać aktualnych danych mapy.",
     "map.centerLocation": "Wyśrodkuj mapę na wybranej lokalizacji",
     "map.info.show": "Pokaż informacje o warstwie",
     "map.info.hide": "Ukryj informacje o warstwie",
@@ -624,10 +643,11 @@ const translations = {
     "map.section": "Weather data",
     "map.title": "Weather map",
     "map.description":
-      "Browse current observations, forecast temperature, precipitation radar, satellite imagery, lightning and IMGW warnings.",
+      "Browse current observations, forecast temperature and wind, precipitation radar, satellite imagery, lightning and IMGW warnings.",
     "map.layer": "Layer",
     "map.layers.current": "Now",
     "map.layers.temperature": "Temperature",
+    "map.layers.wind": "Wind",
     "map.layers.radar": "Radar",
     "map.layers.satellite": "Satellite",
     "map.layers.lightning": "Lightning",
@@ -652,6 +672,13 @@ const translations = {
     "map.products.temperature.gfs.title": "GFS 0.25°",
     "map.products.temperature.gfs.description":
       "A 2-metre air temperature forecast with wider coverage and a longer forecast horizon.",
+    "map.products.wind.auto.title": "Automatic",
+    "map.products.wind.auto.description":
+      "Uses ICON-EU for closer European views and faster GFS for broad overviews and outside its coverage.",
+    "map.products.wind.iconEu.title": "ICON-EU 7 km",
+    "map.products.wind.iconEu.description": "A regional 10-metre wind forecast for Europe made available by DWD.",
+    "map.products.wind.gfs.title": "GFS 0.25°",
+    "map.products.wind.gfs.description": "A global 10-metre wind forecast from the NOAA GFS model.",
     "map.products.sri.title": "Precipitation rate",
     "map.products.sri.description": "SRI shows the estimated surface precipitation rate in millimetres per hour.",
     "map.products.cmax.title": "CMAX",
@@ -683,6 +710,7 @@ const translations = {
       "Current IMGW station observations are available for Poland. The selected location is outside the supported area.",
     "map.coverage.temperature":
       "The selected location is outside the {model} forecast domain. Choose automatic mode or a model with wider coverage.",
+    "map.coverage.wind": "The selected location is outside the {model} forecast domain. Choose automatic mode or GFS.",
     "map.coverage.satellite": "The selected location is outside the Meteosat imagery area made available by IMGW.",
     "map.coverage.lightning":
       "The PERUN system monitors lightning over Poland and the surrounding area. The selected location is outside the supported area.",
@@ -694,6 +722,14 @@ const translations = {
     "map.current.openStation": "Open details for station {name}",
     "map.temperature.point.loading": "Loading temperature…",
     "map.temperature.point.error": "No temperature is available for this point and time.",
+    "map.radar.point.loading": "Reading radar data…",
+    "map.radar.point.unavailable": "No radar data is available for this point.",
+    "map.wind.point.unavailable": "No wind data is available for this point and time.",
+    "map.wind.field.loading": "Loading wind field…",
+    "map.wind.field.error": "The wind field for the selected time could not be loaded.",
+    "map.wind.particles": "Particle animation",
+    "map.wind.particles.on": "On",
+    "map.wind.particles.off": "Off",
     "map.warnings.filter": "Warning filter",
     "map.warnings.filters.all": "All",
     "map.warnings.filters.province": "My province",
@@ -720,7 +756,7 @@ const translations = {
     "map.warnings.offline.description":
       "The map shows saved warnings, but their current status cannot be confirmed without a connection.",
     "map.error.title": "This layer is temporarily unavailable",
-    "map.error.description": "Current IMGW map data could not be loaded.",
+    "map.error.description": "Current map data could not be loaded.",
     "map.centerLocation": "Centre the map on the selected location",
     "map.info.show": "Show layer information",
     "map.info.hide": "Hide layer information",

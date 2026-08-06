@@ -55,6 +55,14 @@ Tryb `Automatyczny` preferuje ICON w jego domenie, następnie ALARO, a poza dome
 
 Kafelki mają maksymalną natywną skalę 7 i przy większym zbliżeniu są powiększane przez Leaflet. Dostępna warstwa nie jest pełnym globalnym produktem Windy: zasięg GFS publikowany w katalogu IMGW obejmuje Europę i jej otoczenie. Pełny ICON-EU lub ECMWF wymagałby osobnego procesu przetwarzania danych GRIB i generowania kafelków.
 
+### Modelowy wiatr na mapie
+
+Warstwa `Wiatr` pokazuje prognozę wiatru na wysokości 10 metrów jako kolorowe pole prędkości i animowane cząstki poruszające się zgodnie ze składowymi `u` i `v`. Kliknięcie mapy interpoluje wektor w najbliższych komórkach tej samej siatki i pokazuje prędkość w jednostce użytkownika oraz meteorologiczny kierunek, z którego wieje wiatr.
+
+Tryb `Automatyczny` korzysta z regionalnego DWD ICON-EU 7 km dla zbliżeń w domenie europejskiej, z globalnego NOAA GFS 0.25° dla szerokiego widoku kontynentu i z GFS poza domeną ICON-EU. Zapobiega to pobieraniu wielu ciężkich chunków regionalnego modelu wtedy, gdy dodatkowa rozdzielczość nie jest widoczna w danej skali. Ręczny wybór modelu nie jest nadpisywany. ICON-EU jest odczytywany z publicznego archiwum Icechunk/Zarr przygotowanego przez dynamical.org, natomiast dla GFS serwer pobiera wyłącznie składowe `UGRD` i `VGRD` oraz widoczny wycinek przez NOAA NOMADS Grib Filter. ECMWF nie jest używany, ponieważ publiczny dostęp do pełnego pola operacyjnego nie zapewnia tu równie prostego, bezkluczowego kontraktu dla aplikacji.
+
+Route handler nie wysyła do klienta surowego GRIB-a. Normalizuje obie siatki do wspólnego kontraktu, ogranicza liczbę punktów zależnie od obszaru i koduje składowe jako `Int16` w Base64. Widok ICON-EU jest dzielony na stabilne kafelki zgodne z natywnym układem chunków źródła. Kafelki zachowują wspólną siatkę próbkowania, są pobierane równolegle i składane progresywnie w przeglądarce, dlatego przesunięcie mapy ponownie wykorzystuje nakładające się fragmenty. UI rysuje złożone pole na Canvas i wykorzystuje `leaflet-wind` do adwekcji cząstek. Animację można wyłączyć; jest też automatycznie pomijana przy systemowej preferencji ograniczonego ruchu.
+
 ### Zobrazowania satelitarne
 
 Warstwa `Satelita` korzysta z produktów Meteosat publikowanych przez oficjalny frontend IMGW jako kafelki TMS:
@@ -86,7 +94,7 @@ Filtry `Moje woj.` korzystają z województwa zapisanej lokalizacji. Pozostałe 
 
 Nakładka granic korzysta bezpośrednio z globalnych kafli wektorowych OpenStreetMap Shortbread. Renderer odczytuje liniowe obiekty `boundaries`: `admin_level=2` jako granice państw oraz `admin_level=4` jako województwa, stany i inne regiony pierwszego poziomu. Regiony są dorysowywane od skali kontynentalnej/krajowej, a przy większym oddaleniu pozostają czytelne granice państw.
 
-Nakładka stosuje pojedyncze linie bez obwódki i poświaty. Jest renderowana wyłącznie nad kryjącymi zobrazowaniami temperatury, radaru i satelity oraz pozostaje niezależna od suwaka pokrycia. Warstwy przezroczyste, takie jak PERUN, korzystają z granic widocznych już na mapie bazowej, dzięki czemu nie powstają podwójne ani świecące kontury. Atrybucja OpenStreetMap pozostaje widoczna na mapie.
+Nakładka stosuje pojedyncze linie bez obwódki i poświaty. Jest renderowana wyłącznie nad kryjącymi zobrazowaniami temperatury, wiatru, radaru i satelity oraz pozostaje niezależna od suwaka pokrycia. Warstwy przezroczyste, takie jak PERUN, korzystają z granic widocznych już na mapie bazowej, dzięki czemu nie powstają podwójne ani świecące kontury. Atrybucja OpenStreetMap pozostaje widoczna na mapie.
 
 ## Open-Meteo
 
@@ -134,13 +142,19 @@ Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użyc
 | Katalog klatek wyładowań PERUN      | 60 sekund, `stale-while-revalidate=300`    |
 | Katalog temperatury modelowej       | 300 sekund, `stale-while-revalidate=900`   |
 | Punktowa temperatura modelowa       | 900 sekund, `stale-while-revalidate=1800`  |
+| Katalog modelowej prognozy wiatru   | 300 sekund, `stale-while-revalidate=900`   |
+| Pole modelowej prognozy wiatru      | 6 godzin; stale fallback do 48 godzin      |
 | Geometrie obszarów ostrzegawczych   | 24 godziny, `stale-while-revalidate=7 dni` |
 | Wyszukiwanie miejscowości           | 24 godziny, `stale-while-revalidate=7 dni` |
 | Reverse geocoding                   | 24 godziny, `stale-while-revalidate=7 dni` |
 
 Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
 
-Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki temperatury, satelitarne, PERUN i granic Shortbread nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
+Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/wind`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki temperatury, satelitarne, PERUN i granic Shortbread nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
+
+Pola wiatru mają dodatkowy cache serwerowy: pamięć procesu oraz opcjonalne, skompresowane pliki w `WTR_WIND_CACHE_PATH` (domyślnie `./data/wind-cache`). Cache deduplikuje równoległe żądania i może zwrócić ostatnią poprawną siatkę przez maksymalnie 48 godzin, gdy dostawca chwilowo nie odpowiada. Katalog jest ograniczony do 1536 plików, aby pomieścić stabilne kafelki kilku terminów.
+
+Odczyty ICON-EU współdzielą również ograniczony pamięciowy cache surowych zakresów Icechunk/Zarr. Jego domyślny limit wynosi 96 MiB i można go zmienić przez `WTR_WIND_BYTE_CACHE_MB`. Jest szczególnie istotny przy przełączaniu terminów, ponieważ natywny chunk ICON-EU zawiera wszystkie 93 kroki prognozy. Po pełnym pobraniu bieżącego pola klient bez blokowania interfejsu przygotowuje sąsiednie terminy dla tych samych kafelków.
 
 ## Ograniczenia Źródeł
 

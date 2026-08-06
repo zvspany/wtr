@@ -9,6 +9,7 @@ import {
 
 const REGION_NATIVE_MIN_ZOOM = 7;
 const REGION_OVERZOOM_LEVEL = 6;
+const BOUNDARY_NATIVE_MAX_ZOOM = 8;
 
 function tileUrl(z: number, x: number, y: number) {
   return ADMINISTRATIVE_BOUNDARY_TILE_URL.replace("{z}", z.toString())
@@ -139,6 +140,19 @@ export class AdministrativeBoundaryLayer extends L.GridLayer {
         drawLevel(features, 4, childSize, (index % childScale) * childSize, Math.floor(index / childScale) * childSize);
       });
       drawLevel(currentFeatures, 2);
+      return;
+    }
+
+    if (coords.z > BOUNDARY_NATIVE_MAX_ZOOM) {
+      const scale = 2 ** (coords.z - BOUNDARY_NATIVE_MAX_ZOOM);
+      const parentX = Math.floor(coords.x / scale);
+      const parentY = Math.floor(coords.y / scale);
+      const childX = coords.x - parentX * scale;
+      const childY = coords.y - parentY * scale;
+      const features = await loadBoundaryFeatures(BOUNDARY_NATIVE_MAX_ZOOM, parentX, parentY, signal);
+      const sourceTileSize = tileSize * scale;
+      drawLevel(features, 4, sourceTileSize, -childX * tileSize, -childY * tileSize);
+      drawLevel(features, 2, sourceTileSize, -childX * tileSize, -childY * tileSize);
       return;
     }
 

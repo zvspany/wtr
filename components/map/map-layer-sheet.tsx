@@ -11,6 +11,7 @@ import {
   Thermometer,
   ThermometerSun,
   TriangleAlert,
+  Wind,
   X,
   Zap,
   type LucideIcon,
@@ -24,6 +25,7 @@ import type { WeatherMapLayerId } from "@/types/weather-map";
 const LAYER_ICONS: Record<WeatherMapLayerId, LucideIcon> = {
   current: ThermometerSun,
   temperature: Thermometer,
+  wind: Wind,
   radar: CloudRain,
   satellite: Satellite,
   lightning: Zap,

@@ -14,6 +14,7 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
+  Wind,
 } from "lucide-react";
 import { MapLayerSheet } from "@/components/map/map-layer-sheet";
 import { MapProductSelector } from "@/components/map/map-product-selector";
@@ -27,6 +28,7 @@ import { useMeteoObservations } from "@/hooks/use-meteo-stations";
 import { useRadar } from "@/hooks/use-radar";
 import { useSatellite } from "@/hooks/use-satellite";
 import { useTemperatureMap } from "@/hooks/use-temperature-map";
+import { useWindField, useWindMap } from "@/hooks/use-wind-map";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { useWarningAreas } from "@/hooks/use-warning-areas";
 import { useWarnings } from "@/hooks/use-warnings";
@@ -54,6 +56,7 @@ import {
   WEATHER_MAP_LAYERS,
 } from "@/lib/weather-map";
 import { getTemperatureModel, isTemperatureModel, TEMPERATURE_MODELS } from "@/lib/weather-map-temperature";
+import { getWindModel, isWindModel, WIND_MODELS, WIND_SPEED_COLOR_STOPS } from "@/lib/weather-map-wind";
 import { getProvinceForSelection } from "@/lib/provinces";
 import {
   buildWarningMapDataset,
@@ -63,16 +66,18 @@ import {
 } from "@/lib/weather-warning-map";
 import { useWeatherStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { formatTemperature } from "@/lib/weather-utils";
+import { formatTemperature, formatWindSpeed, getWindSpeedUnitLabel } from "@/lib/weather-utils";
 import type {
   CurrentObservationProductId,
   RadarProductId,
   SatelliteProductId,
   TemperatureModelId,
+  WindModelId,
   WeatherMapBounds,
   WeatherMapFrame,
   WeatherMapLayerId,
   WeatherMapProductId,
+  WeatherMapWindFrame,
   WarningMapFeature,
   WarningMapFilterId,
   WarningMapProductId,
@@ -145,10 +150,34 @@ function TemperatureLegend({
   );
 }
 
+function WindLegend({
+  language,
+  windSpeedUnit,
+}: {
+  language: "pl" | "en";
+  windSpeedUnit: "ms" | "kmh" | "mph" | "kt" | "bft";
+}) {
+  const values = [45, 35, 25, 18, 12, 7, 3, 0];
+  const gradient = `linear-gradient(to top, ${WIND_SPEED_COLOR_STOPS.map(
+    (stop) => `rgb(${stop.color.join(" ")}) ${(stop.speed / 45) * 100}%`,
+  ).join(", ")})`;
+  return (
+    <div className="flex h-56 items-stretch gap-2" aria-hidden="true">
+      <div className="w-4 rounded-sm" style={{ background: gradient }} />
+      <div className="flex flex-col justify-between text-[0.65rem] font-semibold leading-none text-foreground">
+        {values.map((value) => (
+          <span key={value}>{formatWindSpeed(value, language, windSpeedUnit)}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface WeatherMapPageProps {
   initialLayer: WeatherMapLayerId;
   initialCurrentProduct: CurrentObservationProductId;
   initialTemperatureModel: TemperatureModelId;
+  initialWindModel: WindModelId;
   initialRadarProduct: RadarProductId;
   initialSatelliteProduct: SatelliteProductId;
   initialWarningProduct: WarningMapProductId;
@@ -159,6 +188,7 @@ export function WeatherMapPage({
   initialLayer,
   initialCurrentProduct,
   initialTemperatureModel,
+  initialWindModel,
   initialRadarProduct,
   initialSatelliteProduct,
   initialWarningProduct,
@@ -169,6 +199,7 @@ export function WeatherMapPage({
   const [layer, setLayer] = useState<WeatherMapLayerId>(initialLayer);
   const [currentProduct, setCurrentProduct] = useState<CurrentObservationProductId>(initialCurrentProduct);
   const [temperatureModel, setTemperatureModel] = useState<TemperatureModelId>(initialTemperatureModel);
+  const [windModel, setWindModel] = useState<WindModelId>(initialWindModel);
   const [radarProduct, setRadarProduct] = useState<RadarProductId>(initialRadarProduct);
   const [satelliteProduct, setSatelliteProduct] = useState<SatelliteProductId>(initialSatelliteProduct);
   const [warningProduct, setWarningProduct] = useState<WarningMapProductId>(initialWarningProduct);
@@ -178,6 +209,8 @@ export function WeatherMapPage({
   const [selectedTimestamp, setSelectedTimestamp] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [windAnimationEnabled, setWindAnimationEnabled] = useState(true);
+  const [windViewportBounds, setWindViewportBounds] = useState<WeatherMapBounds | null>(null);
   const [showLegend, setShowLegend] = useState(true);
   const [showMapInfo, setShowMapInfo] = useState(false);
   const [showLayerPicker, setShowLayerPicker] = useState(false);
@@ -186,6 +219,7 @@ export function WeatherMapPage({
   const [layerOpacity, setLayerOpacity] = useState<Record<WeatherMapLayerId, number>>({
     current: 100,
     temperature: 82,
+    wind: 86,
     radar: 82,
     satellite: 100,
     lightning: 100,
@@ -203,6 +237,7 @@ export function WeatherMapPage({
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
+  const precipitationUnit = useWeatherStore((state) => state.precipitationUnit);
   const { data: stations } = useWeatherStations();
   const positions = useMemo(
     () =>
@@ -226,6 +261,21 @@ export function WeatherMapPage({
       ? ([stationPosition.latitude, stationPosition.longitude] as [number, number])
       : null;
   const temperatureQuery = useTemperatureMap(temperatureModel, selectedCoordinates, layer === "temperature");
+  const windQuery = useWindMap(windModel, selectedCoordinates, windViewportBounds, layer === "wind");
+  const windFrames = useMemo(() => windQuery.data?.frames ?? [], [windQuery.data?.frames]);
+  const selectedWindFrame = useMemo(
+    () => getCurrentFrame(windFrames, selectedTimestamp, true).frame as WeatherMapWindFrame | null,
+    [selectedTimestamp, windFrames],
+  );
+  const windFieldModel =
+    windQuery.requestModel === "gfs" && windQuery.data?.model !== "gfs" ? null : (windQuery.data?.model ?? null);
+  const windFieldQuery = useWindField(
+    windFieldModel,
+    selectedWindFrame,
+    windViewportBounds,
+    layer === "wind",
+    windFrames,
+  );
   const selectedProvince =
     selectedLocation?.region === "GLOBAL"
       ? null
@@ -250,34 +300,41 @@ export function WeatherMapPage({
   const remoteQuery =
     layer === "temperature"
       ? temperatureQuery
-      : layer === "radar"
-        ? radarQuery
-        : layer === "satellite"
-          ? satelliteQuery
-          : layer === "lightning"
-            ? lightningQuery
-            : null;
+      : layer === "wind"
+        ? windQuery
+        : layer === "radar"
+          ? radarQuery
+          : layer === "satellite"
+            ? satelliteQuery
+            : layer === "lightning"
+              ? lightningQuery
+              : null;
   const data = layer === "current" ? currentData : layer === "warnings" ? warningData : remoteQuery?.data;
   const isMapPending =
     layer === "current"
       ? meteoQuery.isPending
       : layer === "warnings"
         ? warningAreasQuery.isPending || warningsQuery.isPending
-        : Boolean(remoteQuery?.isPending);
+        : layer === "wind"
+          ? windQuery.isPending
+          : Boolean(remoteQuery?.isPending);
   const isMapError =
     layer === "current"
       ? meteoQuery.isError
       : layer === "warnings"
         ? warningAreasQuery.isError || warningsQuery.isError
-        : Boolean(remoteQuery?.isError);
+        : layer === "wind"
+          ? windQuery.isError || (windFieldQuery.isError && !windFieldQuery.data)
+          : Boolean(remoteQuery?.isError);
   const refetchMap = () => {
     if (layer === "current") return meteoQuery.refetch();
     if (layer === "warnings") return Promise.all([warningAreasQuery.refetch(), warningsQuery.refetch()]);
+    if (layer === "wind") return Promise.all([windQuery.refetch(), windFieldQuery.refetch()]);
     return remoteQuery?.refetch();
   };
   const mapCenter =
     selectedCoordinates &&
-    (layer === "temperature"
+    (layer === "temperature" || layer === "wind"
       ? isWithinBounds(selectedCoordinates, data?.bounds ?? SATELLITE_BOUNDS)
       : layer === "satellite"
         ? isWithinBounds(selectedCoordinates, data?.bounds ?? SATELLITE_BOUNDS)
@@ -287,7 +344,7 @@ export function WeatherMapPage({
   const locationName = selectedLocation?.name ?? selectedStation?.name ?? null;
   const frames: WeatherMapFrame[] = data?.frames ?? EMPTY_FRAMES;
   const { frame, index: selectedFrameIndex } = useMemo(
-    () => getCurrentFrame(frames, selectedTimestamp, layer === "temperature"),
+    () => getCurrentFrame(frames, selectedTimestamp, layer === "temperature" || layer === "wind"),
     [frames, layer, selectedTimestamp],
   );
   const product =
@@ -295,39 +352,51 @@ export function WeatherMapPage({
       ? currentProduct
       : layer === "temperature"
         ? temperatureModel
-        : layer === "radar"
-          ? radarProduct
-          : layer === "satellite"
-            ? satelliteProduct
-            : layer === "warnings"
-              ? warningProduct
-              : "perun";
+        : layer === "wind"
+          ? windModel
+          : layer === "radar"
+            ? radarProduct
+            : layer === "satellite"
+              ? satelliteProduct
+              : layer === "warnings"
+                ? warningProduct
+                : "perun";
   const productDefinition =
     layer === "current"
       ? getCurrentObservationProduct(currentProduct)
       : layer === "temperature"
         ? getTemperatureModel(temperatureModel)
-        : layer === "radar"
-          ? getRadarProduct(radarProduct)
-          : layer === "satellite"
-            ? getSatelliteProduct(satelliteProduct)
-            : layer === "warnings"
-              ? getWarningMapProduct(warningProduct)
-              : getLightningProduct("perun");
+        : layer === "wind"
+          ? getWindModel(windModel)
+          : layer === "radar"
+            ? getRadarProduct(radarProduct)
+            : layer === "satellite"
+              ? getSatelliteProduct(satelliteProduct)
+              : layer === "warnings"
+                ? getWarningMapProduct(warningProduct)
+                : getLightningProduct("perun");
   const layerDefinition = WEATHER_MAP_LAYERS.find((candidate) => candidate.id === layer) ?? WEATHER_MAP_LAYERS[0];
   const products =
     layer === "current"
       ? CURRENT_OBSERVATION_PRODUCTS
       : layer === "temperature"
         ? TEMPERATURE_MODELS
-        : layer === "radar"
-          ? RADAR_PRODUCTS
-          : layer === "satellite"
-            ? SATELLITE_PRODUCTS
-            : layer === "warnings"
-              ? WARNING_MAP_PRODUCTS
-              : LIGHTNING_PRODUCTS;
+        : layer === "wind"
+          ? WIND_MODELS
+          : layer === "radar"
+            ? RADAR_PRODUCTS
+            : layer === "satellite"
+              ? SATELLITE_PRODUCTS
+              : layer === "warnings"
+                ? WARNING_MAP_PRODUCTS
+                : LIGHTNING_PRODUCTS;
   const frameTime = formatFrameTime(frame?.timestamp, locale);
+  const activeWindField =
+    data?.layer === "wind" &&
+    windFieldQuery.data?.model === data.model &&
+    windFieldQuery.data.timestamp === frame?.timestamp
+      ? windFieldQuery.data
+      : null;
   const nowPosition = currentTime === null ? null : getTimelineNowPosition(frames, currentTime);
   const latestMeasurementTime =
     data?.layer === "current" ? formatFrameTime(data.latestMeasuredAt ?? undefined, locale) : null;
@@ -340,15 +409,20 @@ export function WeatherMapPage({
           data?.layer === "temperature" &&
           !isWithinBounds(selectedCoordinates, data.bounds)
         ? t("map.coverage.temperature", { model: data.modelName })
-        : layer === "radar" && selectedLocation?.region === "GLOBAL"
-          ? t("map.coverage.global")
-          : layer === "lightning" && selectedLocation?.region === "GLOBAL"
-            ? t("map.coverage.lightning")
-            : layer === "warnings" && selectedLocation?.region === "GLOBAL"
-              ? t("map.coverage.warnings")
-              : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
-                ? t("map.coverage.satellite")
-                : null;
+        : layer === "wind" &&
+            selectedCoordinates &&
+            data?.layer === "wind" &&
+            !isWithinBounds(selectedCoordinates, data.bounds)
+          ? t("map.coverage.wind", { model: data.modelName })
+          : layer === "radar" && selectedLocation?.region === "GLOBAL"
+            ? t("map.coverage.global")
+            : layer === "lightning" && selectedLocation?.region === "GLOBAL"
+              ? t("map.coverage.lightning")
+              : layer === "warnings" && selectedLocation?.region === "GLOBAL"
+                ? t("map.coverage.warnings")
+                : layer === "satellite" && selectedCoordinates && !isWithinBounds(selectedCoordinates, SATELLITE_BOUNDS)
+                  ? t("map.coverage.satellite")
+                  : null;
   const warningFilterCounts = useMemo(() => {
     const geometry = warningAreasQuery.data;
     const warnings = warningsQuery.data;
@@ -424,7 +498,7 @@ export function WeatherMapPage({
           return frames[(currentIndex + 1 + frames.length) % frames.length].timestamp;
         });
       },
-      layer === "satellite" ? 900 : 650,
+      layer === "wind" ? 1_500 : layer === "satellite" ? 900 : 650,
     );
     return () => window.clearInterval(timer);
   }, [frames, isPlaying, layer]);
@@ -448,13 +522,15 @@ export function WeatherMapPage({
         ? currentProduct
         : nextLayer === "temperature"
           ? temperatureModel
-          : nextLayer === "radar"
-            ? radarProduct
-            : nextLayer === "satellite"
-              ? satelliteProduct
-              : nextLayer === "warnings"
-                ? warningProduct
-                : "perun";
+          : nextLayer === "wind"
+            ? windModel
+            : nextLayer === "radar"
+              ? radarProduct
+              : nextLayer === "satellite"
+                ? satelliteProduct
+                : nextLayer === "warnings"
+                  ? warningProduct
+                  : "perun";
     setSelectedWarningAreaId(null);
     setShowMapInfo(false);
     setShowOpacityControl(false);
@@ -470,6 +546,10 @@ export function WeatherMapPage({
     if (layer === "temperature") {
       if (!isTemperatureModel(nextProduct)) return;
       setTemperatureModel(nextProduct);
+    }
+    if (layer === "wind") {
+      if (!isWindModel(nextProduct)) return;
+      setWindModel(nextProduct);
     }
     if (layer === "radar" && isRadarProduct(nextProduct)) setRadarProduct(nextProduct);
     if (layer === "satellite" && isSatelliteProduct(nextProduct)) setSatelliteProduct(nextProduct);
@@ -570,12 +650,12 @@ export function WeatherMapPage({
         {products.length > 1 && layer !== "warnings" && (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="mr-1 text-sm font-medium text-muted">
-              {t(layer === "temperature" ? "map.model" : "map.product")}
+              {t(layer === "temperature" || layer === "wind" ? "map.model" : "map.product")}
             </span>
             <MapProductSelector
               products={products}
               activeProduct={product}
-              label={t(layer === "temperature" ? "map.model" : "map.product")}
+              label={t(layer === "temperature" || layer === "wind" ? "map.model" : "map.product")}
               onSelect={selectProduct}
             />
           </div>
@@ -593,6 +673,10 @@ export function WeatherMapPage({
             language={language}
             temperatureUnit={temperatureUnit}
             windSpeedUnit={windSpeedUnit}
+            precipitationUnit={precipitationUnit}
+            windField={activeWindField}
+            windAnimationEnabled={windAnimationEnabled}
+            onViewportChange={data.layer === "wind" ? setWindViewportBounds : undefined}
             className={cn(
               "weather-map-immersive",
               (data.layer === "warnings" || (frames.length > 0 && products.length > 1)) &&
@@ -611,6 +695,16 @@ export function WeatherMapPage({
                   }
                 : undefined
             }
+            radarPointLabels={
+              data.layer === "radar"
+                ? {
+                    loading: t("map.radar.point.loading"),
+                    unavailable: t("map.radar.point.unavailable"),
+                    product: t(productDefinition.titleKey),
+                  }
+                : undefined
+            }
+            windPointLabels={data.layer === "wind" ? { unavailable: t("map.wind.point.unavailable") } : undefined}
           />
         )}
 
@@ -643,6 +737,27 @@ export function WeatherMapPage({
               <p className="mt-3 font-semibold">{t("map.error.title")}</p>
               <p className="mt-1 text-sm leading-6 text-muted">{t("map.error.description")}</p>
               <Button type="button" variant="glass" className="mt-4" onClick={() => refetchMap()}>
+                <RotateCcw className="size-4" aria-hidden="true" />
+                {t("common.retry")}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {data?.layer === "wind" && !activeWindField && windFieldQuery.isPending && (
+          <div className="pointer-events-none absolute inset-0 z-[490] grid place-items-center">
+            <div className="flex items-center gap-2 rounded-control border border-border/70 bg-surface/95 px-3 py-2 text-sm font-medium shadow-soft backdrop-blur-sm">
+              <RotateCcw className="size-4 animate-spin text-accent" aria-hidden="true" />
+              {t("map.wind.field.loading")}
+            </div>
+          </div>
+        )}
+
+        {data?.layer === "wind" && !activeWindField && windFieldQuery.isError && (
+          <div className="absolute inset-0 z-[490] grid place-items-center bg-surface/55 p-6 text-center backdrop-blur-[2px]">
+            <div className="rounded-card border border-border/70 bg-surface/95 p-4 shadow-card">
+              <p className="font-semibold">{t("map.wind.field.error")}</p>
+              <Button type="button" variant="glass" className="mt-3" onClick={() => windFieldQuery.refetch()}>
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {t("common.retry")}
               </Button>
@@ -691,7 +806,7 @@ export function WeatherMapPage({
             >
               <Info className="size-4" aria-hidden="true" />
             </Button>
-            {(data.legendUrl || data.layer === "warnings") && (
+            {(data.legendUrl || data.layer === "wind" || data.layer === "warnings") && (
               <Button
                 type="button"
                 variant="icon"
@@ -728,6 +843,24 @@ export function WeatherMapPage({
               className="mt-3 w-full accent-accent"
               aria-label={t("map.opacity.label")}
             />
+            {data.layer === "wind" && (
+              <div className="mt-3 border-t border-border/70 pt-3">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 rounded-control px-2 py-1.5 text-left text-xs font-medium transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  aria-pressed={windAnimationEnabled}
+                  onClick={() => setWindAnimationEnabled((enabled) => !enabled)}
+                >
+                  <span className="flex items-center gap-2">
+                    <Wind className="size-4 text-accent" aria-hidden="true" />
+                    {t("map.wind.particles")}
+                  </span>
+                  <span className="text-muted">
+                    {t(windAnimationEnabled ? "map.wind.particles.on" : "map.wind.particles.off")}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -752,7 +885,7 @@ export function WeatherMapPage({
               </p>
             )}
 
-            {data.legendUrl && (
+            {(data.legendUrl || data.layer === "wind") && (
               <div className="mt-3 border-t border-border/70 pt-3">
                 <p className="text-xs font-semibold text-muted">{t("map.legend.title")}</p>
                 <div
@@ -761,7 +894,12 @@ export function WeatherMapPage({
                     data.unit
                       ? t("map.legend.label", {
                           product: t(productDefinition.titleKey),
-                          unit: data.layer === "temperature" && temperatureUnit === "f" ? "°F" : data.unit,
+                          unit:
+                            data.layer === "temperature" && temperatureUnit === "f"
+                              ? "°F"
+                              : data.layer === "wind"
+                                ? getWindSpeedUnitLabel(windSpeedUnit)
+                                : data.unit,
                         })
                       : t("map.legend.labelNoUnit", { product: t(productDefinition.titleKey) })
                   }
@@ -773,6 +911,8 @@ export function WeatherMapPage({
                       language={language}
                       temperatureUnit={temperatureUnit}
                     />
+                  ) : data.layer === "wind" ? (
+                    <WindLegend language={language} windSpeedUnit={windSpeedUnit} />
                   ) : (
                     <div
                       className={cn(
@@ -830,7 +970,7 @@ export function WeatherMapPage({
           </div>
         )}
 
-        {data?.legendUrl && showLegend && (
+        {(data?.legendUrl || data?.layer === "wind") && showLegend && (
           <div className="absolute bottom-24 right-3 z-[500] hidden rounded-card border border-border/70 bg-surface/95 p-2 shadow-soft md:block">
             <div
               role="img"
@@ -838,13 +978,20 @@ export function WeatherMapPage({
                 data.unit
                   ? t("map.legend.label", {
                       product: t(productDefinition.titleKey),
-                      unit: data.layer === "temperature" && temperatureUnit === "f" ? "°F" : data.unit,
+                      unit:
+                        data.layer === "temperature" && temperatureUnit === "f"
+                          ? "°F"
+                          : data.layer === "wind"
+                            ? getWindSpeedUnitLabel(windSpeedUnit)
+                            : data.unit,
                     })
                   : t("map.legend.labelNoUnit", { product: t(productDefinition.titleKey) })
               }
             >
               {data.layer === "temperature" ? (
                 <TemperatureLegend legendUrl={data.legendUrl} language={language} temperatureUnit={temperatureUnit} />
+              ) : data.layer === "wind" ? (
+                <WindLegend language={language} windSpeedUnit={windSpeedUnit} />
               ) : (
                 <div
                   className={cn(
@@ -1035,10 +1182,12 @@ export function WeatherMapPage({
                     <p className="mt-0.5 text-[0.65rem] text-muted">
                       {data.layer === "temperature"
                         ? `${data.modelName} · ${temperatureUnit === "f" ? "°F" : "°C"}`
-                        : (data.unit ??
-                          (data.layer === "satellite"
-                            ? t("map.satellite.sourceShort")
-                            : t("map.lightning.sourceShort")))}
+                        : data.layer === "wind"
+                          ? `${data.modelName} · ${getWindSpeedUnitLabel(windSpeedUnit)}`
+                          : (data.unit ??
+                            (data.layer === "satellite"
+                              ? t("map.satellite.sourceShort")
+                              : t("map.lightning.sourceShort")))}
                     </p>
                   </div>
                 </div>
@@ -1051,7 +1200,7 @@ export function WeatherMapPage({
                 activeProduct={product}
                 variant="overlay"
                 className="mx-auto max-w-sm md:hidden"
-                label={t(layer === "temperature" ? "map.model" : "map.product")}
+                label={t(layer === "temperature" || layer === "wind" ? "map.model" : "map.product")}
                 onSelect={selectProduct}
               />
             )}

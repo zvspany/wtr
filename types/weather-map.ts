@@ -1,12 +1,14 @@
 import type { MeteoObservation, WeatherWarning } from "@/types/imgw";
 
-export type WeatherMapLayerId = "current" | "temperature" | "radar" | "satellite" | "lightning" | "warnings";
+export type WeatherMapLayerId = "current" | "temperature" | "wind" | "radar" | "satellite" | "lightning" | "warnings";
 
-export type WeatherMapRenderMode = "image-overlay" | "tile" | "markers" | "geojson";
+export type WeatherMapRenderMode = "image-overlay" | "tile" | "wind-field" | "markers" | "geojson";
 
 export type CurrentObservationProductId = "temperature" | "wind";
 export type TemperatureModelId = "auto" | "icon2k5" | "alaro4k0" | "gfs0d25";
 export type ResolvedTemperatureModelId = Exclude<TemperatureModelId, "auto">;
+export type WindModelId = "auto" | "icon-eu" | "gfs";
+export type ResolvedWindModelId = Exclude<WindModelId, "auto">;
 export type RadarProductId = "sri" | "cmax";
 export type SatelliteProductId = "clouds" | "color" | "microphysics" | "water-vapor";
 export type LightningProductId = "perun";
@@ -15,6 +17,7 @@ export type WarningMapFilterId = "all" | "province" | "heat" | "storms" | "level
 export type WeatherMapProductId =
   | CurrentObservationProductId
   | TemperatureModelId
+  | WindModelId
   | RadarProductId
   | SatelliteProductId
   | LightningProductId
@@ -40,7 +43,13 @@ export interface WeatherMapTileFrame extends WeatherMapFrameBase {
   tileUrlTemplate: string;
 }
 
-export type WeatherMapFrame = WeatherMapImageFrame | WeatherMapTileFrame;
+export interface WeatherMapWindFrame extends WeatherMapFrameBase {
+  renderMode: "wind-field";
+  runTimestamp: string;
+  forecastHour: number;
+}
+
+export type WeatherMapFrame = WeatherMapImageFrame | WeatherMapTileFrame | WeatherMapWindFrame;
 
 export interface WeatherMapSource {
   name: string;
@@ -102,6 +111,46 @@ export interface TemperaturePointResponse {
   temperatureC: number;
   model: ResolvedTemperatureModelId;
   modelName: string;
+}
+
+export interface WindDataset {
+  layer: "wind";
+  product: WindModelId;
+  model: ResolvedWindModelId;
+  modelName: string;
+  renderMode: "wind-field";
+  intervalMinutes: number;
+  unit: "m/s";
+  bounds: WeatherMapBounds;
+  frames: WeatherMapWindFrame[];
+  legendUrl: null;
+  source: WeatherMapSource;
+}
+
+export interface EncodedWindField {
+  layer: "wind";
+  model: ResolvedWindModelId;
+  modelName: string;
+  timestamp: string;
+  runTimestamp: string;
+  bounds: WeatherMapBounds;
+  cols: number;
+  rows: number;
+  deltaX: number;
+  deltaY: number;
+  encoding: "int16-base64";
+  scale: number;
+  noDataValue: number;
+  u: string;
+  v: string;
+  minimumSpeed: number;
+  maximumSpeed: number;
+  source: WeatherMapSource;
+}
+
+export interface WindField extends Omit<EncodedWindField, "encoding" | "scale" | "noDataValue" | "u" | "v"> {
+  u: number[];
+  v: number[];
 }
 
 export interface LightningDataset {
@@ -188,6 +237,7 @@ export interface WarningMapDataset {
 export type WeatherMapDataset =
   | RadarDataset
   | TemperatureDataset
+  | WindDataset
   | SatelliteDataset
   | LightningDataset
   | CurrentObservationDataset
