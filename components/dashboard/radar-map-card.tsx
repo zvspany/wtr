@@ -76,10 +76,6 @@ export function RadarMapCard({
                 </div>
               </div>
             )}
-            <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-surface/90 px-4 py-2 text-xs font-medium backdrop-blur-sm">
-              <span>{t("map.products.sri.title")}</span>
-              <span className="text-muted">mm/h</span>
-            </div>
           </div>
         </Card>
       </Link>
