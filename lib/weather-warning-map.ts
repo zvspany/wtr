@@ -1,4 +1,5 @@
 import { getProvinceFromTeryt, normalizeProvinceName } from "@/lib/provinces";
+import { warningMatchesArea } from "@/lib/warning-area-resolution";
 import { isWarningActive, isWarningUnexpired } from "@/lib/warning-status";
 import type { WeatherWarning } from "@/types/imgw";
 import type { Province } from "@/types/province";
@@ -139,16 +140,6 @@ function featureMatchesProvince(feature: WarningAreaGeometryFeature, province: P
   return (feature.properties.province ?? "").split(/[,;/]/).some((value) => normalizeProvinceName(value) === province);
 }
 
-function warningMatchesFeature(
-  warning: WeatherWarning,
-  feature: WarningAreaGeometryFeature,
-  product: WarningMapProductId,
-) {
-  return product === "meteo"
-    ? warning.terytCodes.some((code) => code.trim().slice(0, 4) === feature.properties.id)
-    : warning.catchmentCodes.some((code) => code.trim() === feature.properties.id);
-}
-
 function warningStatus(warnings: WeatherWarning[], now: number): WarningMapStatus {
   if (warnings.some((warning) => isWarningActive(warning, now))) return "active";
   return warnings.length > 0 ? "upcoming" : "inactive";
@@ -194,7 +185,7 @@ export function buildWarningMapDataset({
     const areaWarnings =
       filter === "province" && !featureMatchesProvince(feature, province)
         ? []
-        : sortMapWarnings(matchingWarnings.filter((warning) => warningMatchesFeature(warning, feature, product)));
+        : sortMapWarnings(matchingWarnings.filter((warning) => warningMatchesArea(warning, feature)));
     const status = warningStatus(areaWarnings, now);
     const activeWarnings = areaWarnings.filter((warning) => isWarningActive(warning, now));
     const warningsForLevel = activeWarnings.length > 0 ? activeWarnings : areaWarnings;

@@ -2,11 +2,14 @@ import { normalizeWarning } from "@/lib/weather-utils";
 import { isImgwNoProductsResponse, readImgwResponseBody } from "@/lib/imgw-empty-response";
 import type { RawWarning, WeatherWarning } from "@/types/imgw";
 
-const IMGW_WARNINGS_METEO_URL = "https://danepubliczne.imgw.pl/api/data/warningsmeteo";
-const USER_AGENT = "wtr./1.0 (weather notification worker)";
+const IMGW_WARNINGS_URLS = {
+  meteo: "https://danepubliczne.imgw.pl/api/data/warningsmeteo",
+  hydro: "https://danepubliczne.imgw.pl/api/data/warningshydro",
+} as const;
+const USER_AGENT = "wtr./1.0 (weather data service)";
 
-export async function fetchMeteoWarnings(signal?: AbortSignal): Promise<WeatherWarning[]> {
-  const response = await fetch(IMGW_WARNINGS_METEO_URL, {
+export async function fetchWarningsByKind(kind: "meteo" | "hydro", signal?: AbortSignal): Promise<WeatherWarning[]> {
+  const response = await fetch(IMGW_WARNINGS_URLS[kind], {
     headers: { accept: "application/json", "user-agent": USER_AGENT },
     next: { revalidate: 300 },
     signal,
@@ -15,9 +18,13 @@ export async function fetchMeteoWarnings(signal?: AbortSignal): Promise<WeatherW
     const details = await readImgwResponseBody(response);
     if (response.status === 404 && isImgwNoProductsResponse(details.json)) return [];
     throw new Error(
-      `Unable to load IMGW meteorological warnings: ${response.status}${details.text ? ` ${details.text.slice(0, 240)}` : ""}`,
+      `Unable to load IMGW ${kind} warnings: ${response.status}${details.text ? ` ${details.text.slice(0, 240)}` : ""}`,
     );
   }
   const rows = (await response.json()) as RawWarning[];
-  return Array.isArray(rows) ? rows.map((warning, index) => normalizeWarning(warning, "meteo", index)) : [];
+  return Array.isArray(rows) ? rows.map((warning, index) => normalizeWarning(warning, kind, index)) : [];
+}
+
+export function fetchMeteoWarnings(signal?: AbortSignal) {
+  return fetchWarningsByKind("meteo", signal);
 }
