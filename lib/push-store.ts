@@ -35,6 +35,7 @@ interface PushSubscriptionRow {
   location_name: string | null;
   timezone: string | null;
   county_teryt: string | null;
+  warning_area_mode: string | null;
   temperature_unit: string | null;
   wind_speed_unit: string | null;
   precipitation_unit: string | null;
@@ -87,6 +88,7 @@ export function initializePushDatabase(database: Database.Database) {
       location_name TEXT,
       timezone TEXT,
       county_teryt TEXT,
+      warning_area_mode TEXT NOT NULL DEFAULT 'location',
       temperature_unit TEXT NOT NULL DEFAULT '${DEFAULT_TEMPERATURE_UNIT}',
       wind_speed_unit TEXT NOT NULL DEFAULT '${DEFAULT_WIND_SPEED_UNIT}',
       precipitation_unit TEXT NOT NULL DEFAULT '${DEFAULT_PRECIPITATION_UNIT}',
@@ -162,6 +164,11 @@ export function initializePushDatabase(database: Database.Database) {
       )
       .run();
   }
+  if (!columns.some((column) => column.name === "warning_area_mode")) {
+    database
+      .prepare("ALTER TABLE push_subscriptions ADD COLUMN warning_area_mode TEXT NOT NULL DEFAULT 'location'")
+      .run();
+  }
 }
 
 function getDatabase() {
@@ -193,6 +200,7 @@ function parseSubscription(row: PushSubscriptionRow): WarningPushSubscription | 
       locationName: row.location_name,
       timezone: row.timezone,
       countyTeryt: row.county_teryt,
+      warningAreaMode: row.warning_area_mode === "province" ? "province" : "location",
       temperatureUnit: isTemperatureUnit(row.temperature_unit) ? row.temperature_unit : DEFAULT_TEMPERATURE_UNIT,
       windSpeedUnit: isWindSpeedUnit(row.wind_speed_unit) ? row.wind_speed_unit : DEFAULT_WIND_SPEED_UNIT,
       precipitationUnit: isPrecipitationUnit(row.precipitation_unit)
@@ -229,6 +237,7 @@ export function upsertPushSubscription(
       location_name,
       timezone,
       county_teryt,
+      warning_area_mode,
       temperature_unit,
       wind_speed_unit,
       precipitation_unit,
@@ -250,6 +259,7 @@ export function upsertPushSubscription(
       @locationName,
       @timezone,
       @countyTeryt,
+      @warningAreaMode,
       @temperatureUnit,
       @windSpeedUnit,
       @precipitationUnit,
@@ -271,6 +281,7 @@ export function upsertPushSubscription(
       location_name = excluded.location_name,
       timezone = excluded.timezone,
       county_teryt = excluded.county_teryt,
+      warning_area_mode = excluded.warning_area_mode,
       temperature_unit = excluded.temperature_unit,
       wind_speed_unit = excluded.wind_speed_unit,
       precipitation_unit = excluded.precipitation_unit,
@@ -293,6 +304,7 @@ export function upsertPushSubscription(
       locationName: subscription.locationName,
       timezone: subscription.timezone,
       countyTeryt: subscription.countyTeryt,
+      warningAreaMode: subscription.warningAreaMode,
       temperatureUnit: subscription.temperatureUnit,
       windSpeedUnit: subscription.windSpeedUnit,
       precipitationUnit: subscription.precipitationUnit,

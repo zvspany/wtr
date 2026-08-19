@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { isNotificationCronAuthorized } from "@/lib/notification-cron-auth";
 import { getNotificationErrorMessage } from "@/lib/notification-diagnostics";
+import { fetchWarningAreaGeometry } from "@/lib/server-warning-areas";
 import { fetchMeteoWarnings } from "@/lib/server-warnings";
+import { resolveWarningsForPoint } from "@/lib/warning-area-resolution";
 import {
   getPushSubscriptions,
   hasSentWarning,
@@ -13,7 +15,6 @@ import {
   removePushSubscription,
 } from "@/lib/push-store";
 import { isWebPushConfigured, sendWarningNotification } from "@/lib/push-service";
-import { warningMatchesCounty } from "@/lib/warning-regions";
 import type { WeatherWarning } from "@/types/imgw";
 
 export const runtime = "nodejs";
@@ -41,11 +42,19 @@ export async function GET(request: Request) {
 
   try {
     const now = Date.now();
-    const warnings = (await fetchMeteoWarnings(AbortSignal.timeout(12_000))).filter((warning) =>
-      isRelevantWarning(warning, now),
-    );
+    const [warnings, geometry] = await Promise.all([
+      fetchMeteoWarnings(AbortSignal.timeout(12_000)).then((items) =>
+        items.filter((warning) => isRelevantWarning(warning, now)),
+      ),
+      fetchWarningAreaGeometry("meteo", AbortSignal.timeout(12_000)),
+    ]);
     const subscriptions = getPushSubscriptions().filter(
-      (subscription) => subscription.region === "PL" && subscription.enabled && subscription.province,
+      (subscription) =>
+        subscription.region === "PL" &&
+        subscription.enabled &&
+        (subscription.warningAreaMode === "province"
+          ? subscription.province !== null
+          : Number.isFinite(subscription.latitude) && Number.isFinite(subscription.longitude)),
     );
     const activeWarningIds = new Set(warnings.map((warning) => warning.id));
     let sent = 0;
@@ -55,11 +64,21 @@ export async function GET(request: Request) {
     pruneSentWarnings(activeWarningIds);
 
     for (const subscription of subscriptions) {
-      const matchingWarnings = warnings.filter((warning) =>
-        subscription.countyTeryt
-          ? warningMatchesCounty(warning, subscription.countyTeryt)
-          : subscription.province !== null && warning.provinces.includes(subscription.province),
-      );
+      const pointWarnings =
+        Number.isFinite(subscription.latitude) && Number.isFinite(subscription.longitude)
+          ? resolveWarningsForPoint(
+              geometry,
+              warnings,
+              subscription.latitude as number,
+              subscription.longitude as number,
+            ).warnings
+          : [];
+      const matchingWarnings =
+        subscription.warningAreaMode === "province"
+          ? warnings.filter(
+              (warning) => subscription.province !== null && warning.provinces.includes(subscription.province),
+            )
+          : pointWarnings;
       for (const warning of matchingWarnings) {
         if (hasSentWarning(subscription.endpoint, warning.id)) {
           skipped += 1;

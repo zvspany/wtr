@@ -28,6 +28,7 @@ export interface WarningPushSubscription {
   locationName: string | null;
   timezone: string | null;
   countyTeryt: string | null;
+  warningAreaMode: "location" | "province";
   temperatureUnit: TemperatureUnit;
   windSpeedUnit: WindSpeedUnit;
   precipitationUnit: PrecipitationUnit;

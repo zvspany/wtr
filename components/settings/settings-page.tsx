@@ -29,6 +29,7 @@ import { LanguageToggle } from "@/components/ui/language-toggle";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { NotificationDiagnosticsPanel } from "@/components/settings/notification-diagnostics";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
+import { usePointWarnings } from "@/hooks/use-point-warnings";
 import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { APP_SECTION_SETTINGS, normalizeAppSectionVisibility } from "@/lib/app-sections";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
@@ -275,7 +276,14 @@ export function SettingsPage() {
     : (stationPosition?.longitude ?? null);
   const notificationLocationName = activeLocation?.name ?? selectedStation?.name ?? null;
   const notificationTimezone = activeLocation?.timezone ?? (selectedRegion === "PL" ? "Europe/Warsaw" : null);
-  const notificationCountyTeryt = selectedRegion === "PL" ? (activeLocation?.countyTeryt ?? null) : null;
+  const pointWarningsQuery = usePointWarnings(
+    "meteo",
+    notificationLatitude,
+    notificationLongitude,
+    selectedRegion === "PL",
+  );
+  const notificationCountyTeryt =
+    selectedRegion === "PL" && provinceMode === "selected" ? (pointWarningsQuery.data?.area?.id ?? null) : null;
   const selectedProvince =
     selectedRegion === "PL"
       ? getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID)
@@ -330,6 +338,7 @@ export function SettingsPage() {
         locationName: notificationLocationName,
         timezone: notificationTimezone,
         countyTeryt: notificationCountyTeryt,
+        warningAreaMode: provinceMode === "manual" ? "province" : "location",
         temperatureUnit,
         windSpeedUnit,
         precipitationUnit,
@@ -354,6 +363,7 @@ export function SettingsPage() {
     notificationStatus,
     notificationsEnabled,
     notificationTimezone,
+    provinceMode,
     selectedRegion,
     temperatureUnit,
     precipitationUnit,
@@ -444,6 +454,7 @@ export function SettingsPage() {
         locationName: notificationLocationName,
         timezone: notificationTimezone,
         countyTeryt: notificationCountyTeryt,
+        warningAreaMode: provinceMode === "manual" ? "province" : "location",
         temperatureUnit,
         windSpeedUnit,
         precipitationUnit,
@@ -515,6 +526,7 @@ export function SettingsPage() {
         locationName: notificationLocationName,
         timezone: notificationTimezone,
         countyTeryt: notificationCountyTeryt,
+        warningAreaMode: provinceMode === "manual" ? "province" : "location",
         temperatureUnit,
         windSpeedUnit,
         precipitationUnit,
@@ -544,6 +556,7 @@ export function SettingsPage() {
         locationName: notificationLocationName,
         timezone: notificationTimezone,
         countyTeryt: notificationCountyTeryt,
+        warningAreaMode: provinceMode === "manual" ? "province" : "location",
         temperatureUnit,
         windSpeedUnit,
         precipitationUnit,

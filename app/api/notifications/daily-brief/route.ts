@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { isNotificationCronAuthorized } from "@/lib/notification-cron-auth";
 import { getNotificationErrorMessage } from "@/lib/notification-diagnostics";
 import { fetchServerForecast } from "@/lib/server-forecast";
+import { fetchWarningAreaGeometry } from "@/lib/server-warning-areas";
 import { fetchMeteoWarnings } from "@/lib/server-warnings";
+import { resolveWarningsForPoint } from "@/lib/warning-area-resolution";
 import {
   getPushSubscriptions,
   hasSentMorningBrief,
@@ -74,12 +76,17 @@ export async function GET(request: Request) {
     };
     let warningsUnavailable = false;
     const hasPolishSubscriptions = subscriptions.some((subscription) => subscription.region === "PL");
-    const warnings = hasPolishSubscriptions
-      ? await fetchMeteoWarnings(AbortSignal.timeout(12_000)).catch(() => {
+    const warningResources = hasPolishSubscriptions
+      ? await Promise.all([
+          fetchMeteoWarnings(AbortSignal.timeout(12_000)),
+          fetchWarningAreaGeometry("meteo", AbortSignal.timeout(12_000)),
+        ]).catch(() => {
           warningsUnavailable = true;
-          return [];
+          return null;
         })
-      : [];
+      : null;
+    const warnings = warningResources?.[0] ?? [];
+    const warningGeometry = warningResources?.[1] ?? null;
     let sent = 0;
     let skipped = 0;
     let failed = 0;
@@ -99,6 +106,21 @@ export async function GET(request: Request) {
       }
 
       try {
+        const pointWarnings =
+          subscription.region === "PL" && warningGeometry
+            ? resolveWarningsForPoint(
+                warningGeometry,
+                warnings,
+                subscription.latitude as number,
+                subscription.longitude as number,
+              )
+            : null;
+        const localWarnings =
+          subscription.region !== "PL"
+            ? []
+            : subscription.warningAreaMode === "province"
+              ? warnings
+              : (pointWarnings?.warnings ?? []);
         const forecast = await fetchServerForecast(
           subscription.latitude as number,
           subscription.longitude as number,
@@ -106,9 +128,9 @@ export async function GET(request: Request) {
         );
         const brief = buildWeatherBrief({
           forecast,
-          warnings: subscription.region === "PL" ? warnings : [],
+          warnings: localWarnings,
           province: subscription.province,
-          countyTeryt: subscription.region === "PL" ? subscription.countyTeryt : null,
+          countyTeryt: subscription.warningAreaMode === "location" ? pointWarnings?.area?.properties.id : null,
           locationName: subscription.locationName ?? "wtr.",
           language: subscription.language,
           temperatureUnit: subscription.temperatureUnit ?? DEFAULT_TEMPERATURE_UNIT,

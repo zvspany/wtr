@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchWarningAreaGeometry } from "@/lib/server-warning-areas";
 import { fetchWarningsByKind } from "@/lib/server-warnings";
-import { findWarningAreaForPoint, warningMatchesArea } from "@/lib/warning-area-resolution";
+import { resolveWarningsForPoint } from "@/lib/warning-area-resolution";
 import { isWarningUnexpired } from "@/lib/warning-status";
 import { isWarningMapProduct, sortMapWarnings } from "@/lib/weather-warning-map";
 
@@ -26,18 +26,14 @@ export async function GET(request: Request) {
 
   try {
     const [geometry, warnings] = await Promise.all([fetchWarningAreaGeometry(kind), fetchWarningsByKind(kind)]);
-    const area = findWarningAreaForPoint(geometry, latitude, longitude);
+    const resolved = resolveWarningsForPoint(geometry, warnings, latitude, longitude);
     const now = Date.now();
 
     return NextResponse.json(
       {
         kind,
-        area: area?.properties ?? null,
-        warnings: area
-          ? sortMapWarnings(
-              warnings.filter((warning) => warningMatchesArea(warning, area) && isWarningUnexpired(warning, now)),
-            )
-          : [],
+        area: resolved.area?.properties ?? null,
+        warnings: sortMapWarnings(resolved.warnings.filter((warning) => isWarningUnexpired(warning, now))),
       },
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
     );

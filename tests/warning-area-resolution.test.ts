@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { findWarningAreaForPoint, geometryContainsPoint, warningMatchesArea } from "@/lib/warning-area-resolution";
+import {
+  findWarningAreaForPoint,
+  geometryContainsPoint,
+  resolveWarningsForPoint,
+  warningMatchesArea,
+} from "@/lib/warning-area-resolution";
 import type { WeatherWarning } from "@/types/imgw";
 import type { WarningAreaGeometryDataset, WarningAreaGeometryFeature } from "@/types/weather-map";
 
@@ -84,5 +89,49 @@ describe("warning area point resolution", () => {
     expect(
       warningMatchesArea(warning({ kind: "hydro", terytCodes: [], catchmentCodes: ["Z_W_WA_1"] }), catchment),
     ).toBe(true);
+  });
+
+  it("resolves counties from Mazowieckie and another province without a name lookup", () => {
+    const mazowieckie = feature("1406", [outerRing]);
+    const dolnoslaskie = {
+      ...feature("0201", [
+        [
+          [14, 50],
+          [16, 50],
+          [16, 52],
+          [14, 52],
+          [14, 50],
+        ],
+      ]),
+      properties: {
+        id: "0201",
+        name: "bolesławiecki",
+        province: "dolnośląskie",
+        areaType: "powiat",
+      },
+    } satisfies WarningAreaGeometryFeature;
+    const geometry: WarningAreaGeometryDataset = {
+      kind: "meteo",
+      bounds: [
+        [48, 14],
+        [55, 25],
+      ],
+      features: [mazowieckie, dolnoslaskie],
+      source: { name: "test", url: "https://example.com" },
+    };
+
+    expect(findWarningAreaForPoint(geometry, 53, 21)?.properties.id).toBe("1406");
+    expect(findWarningAreaForPoint(geometry, 51, 15)?.properties.id).toBe("0201");
+    expect(
+      resolveWarningsForPoint(
+        geometry,
+        [
+          warning({ id: "mazowieckie", terytCodes: ["140601"] }),
+          warning({ id: "dolnoslaskie", terytCodes: ["020101"] }),
+        ],
+        51,
+        15,
+      ).warnings.map((item) => item.id),
+    ).toEqual(["dolnoslaskie"]);
   });
 });

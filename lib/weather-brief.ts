@@ -4,7 +4,7 @@ import { formatProvinceName } from "@/lib/provinces";
 import type { HourlyForecast, WeatherForecast } from "@/types/forecast";
 import type { WeatherWarning } from "@/types/imgw";
 import type { Province } from "@/types/province";
-import { warningMatchesCounty } from "@/lib/warning-regions";
+import { warningMatchesCounty } from "@/lib/warning-area-resolution";
 import {
   DEFAULT_TEMPERATURE_UNIT,
   DEFAULT_WIND_SPEED_UNIT,

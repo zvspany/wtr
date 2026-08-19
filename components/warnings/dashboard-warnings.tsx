@@ -6,13 +6,15 @@ import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRight, CalendarClock } from "lucide-react";
 import { useConnectionStatus } from "@/components/layout/connection-status-provider";
 import { OfflineDataNotice } from "@/components/states/offline-data-notice";
-import { useWarnings } from "@/hooks/use-warnings";
+import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
+import { usePointWarnings } from "@/hooks/use-point-warnings";
+import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
+import { locateSynopStations } from "@/lib/location-utils";
 import { formatProvinceName, getProvinceForSelection } from "@/lib/provinces";
 import { useWeatherStore } from "@/lib/store";
 import { formatDateTime } from "@/lib/weather-utils";
-import { warningMatchesLocalSelection } from "@/lib/warning-regions";
 import { getWarningTimestamp, isWarningActive, isWarningUnexpired } from "@/lib/warning-status";
 import type { WeatherWarning } from "@/types/imgw";
 
@@ -29,13 +31,27 @@ function compareDashboardWarnings(a: WeatherWarning, b: WeatherWarning, now: num
 }
 
 export function DashboardWarnings() {
-  const { data: warnings, fetchedAt } = useWarnings();
   const { isUnverified } = useConnectionStatus();
   const { language, t } = useI18n();
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
   const [now, setNow] = useState<number | null>(null);
   const isGlobalLocation = selectedLocation?.region === "GLOBAL";
+  const { data: stations } = useWeatherStations();
+  const { data: positions = [] } = useMeteoStationPositions();
+  const selectedStation =
+    stations?.find((station) => station.id === selectedStationId) ??
+    stations?.find((station) => station.id === DEFAULT_STATION_ID) ??
+    stations?.[0];
+  const stationPosition = selectedStation
+    ? locateSynopStations(stations ?? [], positions).find((station) => station.id === selectedStation.id)
+    : null;
+  const { data: pointWarnings, fetchedAt } = usePointWarnings(
+    "meteo",
+    selectedLocation?.latitude ?? stationPosition?.latitude,
+    selectedLocation?.longitude ?? stationPosition?.longitude,
+    !isGlobalLocation,
+  );
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setNow(Date.now()), 0);
@@ -49,26 +65,18 @@ export function DashboardWarnings() {
   const province = isGlobalLocation
     ? null
     : getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
-  const regionLabel = selectedLocation?.countyTeryt
-    ? (selectedLocation.district ?? selectedLocation.name)
-    : province
-      ? formatProvinceName(province, language)
-      : null;
+  const regionLabel = pointWarnings?.area?.name ?? (province ? formatProvinceName(province, language) : null);
   const relevantWarnings = useMemo(() => {
-    if (isGlobalLocation || !warnings || !province || now === null) return [];
+    if (isGlobalLocation || !pointWarnings || now === null) return [];
 
-    return warnings
+    return pointWarnings.warnings
       .filter((warning) => {
-        return (
-          warning.kind === "meteo" &&
-          warningMatchesLocalSelection(warning, province, selectedLocation) &&
-          isWarningUnexpired(warning, now)
-        );
+        return warning.kind === "meteo" && isWarningUnexpired(warning, now);
       })
       .sort((a, b) => compareDashboardWarnings(a, b, now));
-  }, [isGlobalLocation, now, province, selectedLocation, warnings]);
+  }, [isGlobalLocation, now, pointWarnings]);
 
-  if (!province || !regionLabel || !relevantWarnings.length || now === null) return null;
+  if (!regionLabel || !relevantWarnings.length || now === null) return null;
 
   const visibleWarnings = relevantWarnings.slice(0, MAX_VISIBLE_WARNINGS);
   const hiddenWarningsCount = relevantWarnings.length - visibleWarnings.length;

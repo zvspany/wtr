@@ -60,7 +60,7 @@ Daty godzin i dni są oceniane w strefie czasowej zwróconej z prognozą. Dashbo
 
 ## Ostrzeżenia
 
-Ostrzeżenia meteorologiczne IMGW zawierają kody powiatów TERYT. Ostrzeżenia hydrologiczne zawierają jawne województwa. Normalizacja odbywa się przez `lib/provinces.ts` i `lib/warning-regions.ts`.
+Ostrzeżenia meteorologiczne IMGW zawierają kody powiatów TERYT, a ostrzeżenia hydrologiczne kody zlewni. `lib/warning-area-resolution.ts` ustala oficjalny obszar zawierający współrzędne lokalizacji i dopasowuje komunikaty do powiatu albo zlewni. Dashboard, mapa, briefy i endpoint punktowy korzystają z tego samego resolvera.
 
 Ostrzeżenia są capability tylko dla `PL`. Dla `GLOBAL` widok `/warnings` pokazuje stan niedostępności oficjalnych ostrzeżeń i nie traktuje prognozy modelowej jako oficjalnego alertu.
 
@@ -68,8 +68,9 @@ Zasady UI:
 
 - lokalny obszar jest priorytetyzowany,
 - ostrzeżenia meteo są pokazywane przed hydrologicznymi,
-- jeśli lokalizacja ma powiat TERYT, meteo jest filtrowane po powiecie,
-- jeśli powiat nie jest znany, stosowany jest fallback wojewódzki,
+- dla lokalizacji punktowej meteo jest filtrowane po powiecie wyznaczonym z geometrii,
+- hydro jest filtrowane po zlewni zawierającej punkt,
+- ręczny wybór obszaru powiadomień zachowuje filtrowanie wojewódzkie,
 - dashboard pokazuje kompaktowo tylko aktywne i nadchodzące ostrzeżenia meteo dla wybranego obszaru,
 - wygasłe ostrzeżenia są filtrowane po `validTo` względem czasu przeglądarki.
 

@@ -62,8 +62,26 @@ function normalizeTerytCountyCode(value: string) {
   return /^\d{4}/.test(code) ? code.slice(0, 4) : null;
 }
 
+export function warningMatchesCounty(warning: WeatherWarning, countyTeryt: string | null | undefined) {
+  if (!countyTeryt || !warning.terytCodes.length) return false;
+  return warning.terytCodes.some((code) => normalizeTerytCountyCode(code) === countyTeryt);
+}
+
 export function warningMatchesArea(warning: WeatherWarning, area: WarningAreaGeometryFeature) {
   return warning.kind === "meteo"
-    ? warning.terytCodes.some((code) => normalizeTerytCountyCode(code) === area.properties.id)
+    ? warningMatchesCounty(warning, area.properties.id)
     : warning.catchmentCodes.some((code) => code.trim() === area.properties.id);
+}
+
+export function resolveWarningsForPoint(
+  geometry: WarningAreaGeometryDataset,
+  warnings: WeatherWarning[],
+  latitude: number,
+  longitude: number,
+) {
+  const area = findWarningAreaForPoint(geometry, latitude, longitude);
+  return {
+    area,
+    warnings: area ? warnings.filter((warning) => warningMatchesArea(warning, area)) : [],
+  };
 }

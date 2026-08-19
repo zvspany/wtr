@@ -4,16 +4,19 @@ import { useEffect, useState } from "react";
 import { Map, MapPinned, WifiOff } from "lucide-react";
 import { useConnectionStatus } from "@/components/layout/connection-status-provider";
 import { OfflineDataNotice } from "@/components/states/offline-data-notice";
+import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
 import { useWarnings } from "@/hooks/use-warnings";
+import { usePointWarnings } from "@/hooks/use-point-warnings";
+import { useWeatherStations } from "@/hooks/use-weather-stations";
 import { WarningCard } from "@/components/warnings/warning-card";
 import { PageLoadingSkeleton } from "@/components/states/loading-skeleton";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
+import { locateSynopStations } from "@/lib/location-utils";
 import { formatProvinceName, getProvinceForSelection } from "@/lib/provinces";
 import { useWeatherStore } from "@/lib/store";
-import { warningMatchesLocalSelection } from "@/lib/warning-regions";
 import { isWarningUnexpired } from "@/lib/warning-status";
 import type { WeatherWarning } from "@/types/imgw";
 
@@ -34,6 +37,20 @@ export function WarningsPanel() {
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
   const [now, setNow] = useState<number | null>(null);
+  const isGlobalLocation = selectedLocation?.region === "GLOBAL";
+  const { data: stations } = useWeatherStations();
+  const { data: positions = [] } = useMeteoStationPositions();
+  const selectedStation =
+    stations?.find((station) => station.id === selectedStationId) ??
+    stations?.find((station) => station.id === DEFAULT_STATION_ID) ??
+    stations?.[0];
+  const stationPosition = selectedStation
+    ? locateSynopStations(stations ?? [], positions).find((station) => station.id === selectedStation.id)
+    : null;
+  const localLatitude = selectedLocation?.latitude ?? stationPosition?.latitude;
+  const localLongitude = selectedLocation?.longitude ?? stationPosition?.longitude;
+  const meteoPointQuery = usePointWarnings("meteo", localLatitude, localLongitude, !isGlobalLocation);
+  const hydroPointQuery = usePointWarnings("hydro", localLatitude, localLongitude, !isGlobalLocation);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setNow(Date.now()), 0);
@@ -44,7 +61,7 @@ export function WarningsPanel() {
     };
   }, []);
 
-  if (selectedLocation?.region === "GLOBAL") {
+  if (isGlobalLocation) {
     return (
       <EmptyState
         title={t("warnings.globalUnavailableTitle")}
@@ -91,24 +108,14 @@ export function WarningsPanel() {
       fetchedAt={fetchedAt}
     />
   ) : null;
-  if (!province)
-    return (
-      <div className="space-y-4">
-        {offlineNotice}
-        <WarningGrid warnings={visibleWarnings} />
-      </div>
-    );
-
-  const provinceLabel = formatProvinceName(province, language);
-  const localLabel = selectedLocation?.countyTeryt
-    ? (selectedLocation.district ?? selectedLocation.name)
-    : provinceLabel;
-  const localWarnings = visibleWarnings.filter((warning) =>
-    warningMatchesLocalSelection(warning, province, selectedLocation),
-  );
-  const otherWarnings = visibleWarnings.filter(
-    (warning) => !warningMatchesLocalSelection(warning, province, selectedLocation),
-  );
+  const provinceLabel = province ? formatProvinceName(province, language) : null;
+  const localLabel = meteoPointQuery.data?.area?.name ?? provinceLabel ?? selectedLocation?.name ?? "IMGW";
+  const localWarningIds = new Set([
+    ...(meteoPointQuery.data?.warnings ?? []).map((warning) => warning.id),
+    ...(hydroPointQuery.data?.warnings ?? []).map((warning) => warning.id),
+  ]);
+  const localWarnings = visibleWarnings.filter((warning) => localWarningIds.has(warning.id));
+  const otherWarnings = visibleWarnings.filter((warning) => !localWarningIds.has(warning.id));
 
   return (
     <div className="space-y-9">

@@ -25,6 +25,7 @@ interface SavePushSubscriptionOptions {
   locationName?: string | null;
   timezone?: string | null;
   countyTeryt?: string | null;
+  warningAreaMode?: "location" | "province";
   temperatureUnit?: TemperatureUnit;
   windSpeedUnit?: WindSpeedUnit;
   precipitationUnit?: PrecipitationUnit;
@@ -54,6 +55,7 @@ export async function savePushSubscription(
       locationName: options.locationName ?? null,
       timezone: options.timezone ?? null,
       countyTeryt: options.countyTeryt ?? null,
+      warningAreaMode: options.warningAreaMode ?? "location",
       temperatureUnit: options.temperatureUnit,
       windSpeedUnit: options.windSpeedUnit,
       precipitationUnit: options.precipitationUnit,

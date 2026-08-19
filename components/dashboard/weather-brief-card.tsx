@@ -7,7 +7,7 @@ import { LoadingSkeleton } from "@/components/states/loading-skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useForecast } from "@/hooks/use-forecast";
-import { useWarnings } from "@/hooks/use-warnings";
+import { usePointWarnings } from "@/hooks/use-point-warnings";
 import { DEFAULT_STATION_ID } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
 import { getProvinceForSelection } from "@/lib/provinces";
@@ -28,17 +28,20 @@ export function WeatherBriefCard({
 }) {
   const { language, t } = useI18n();
   const { data: forecast, isPending, isError, refetch } = useForecast(latitude, longitude, region);
-  const { data: warnings = [] } = useWarnings();
   const selectedStationId = useWeatherStore((state) => state.selectedStationId);
   const selectedLocation = useWeatherStore((state) => state.selectedLocation);
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const precipitationUnit = useWeatherStore((state) => state.precipitationUnit);
   const isGlobalLocation = region === "GLOBAL";
+  const { data: pointWarnings } = usePointWarnings("meteo", latitude, longitude, !isGlobalLocation);
   const province = isGlobalLocation
     ? null
     : getProvinceForSelection(selectedLocation?.province, selectedStationId ?? DEFAULT_STATION_ID);
-  const relevantWarnings = useMemo(() => (isGlobalLocation ? [] : warnings), [isGlobalLocation, warnings]);
+  const relevantWarnings = useMemo(
+    () => (isGlobalLocation ? [] : (pointWarnings?.warnings ?? [])),
+    [isGlobalLocation, pointWarnings?.warnings],
+  );
 
   const brief = useMemo(() => {
     if (!forecast) return null;
@@ -46,7 +49,7 @@ export function WeatherBriefCard({
       forecast,
       warnings: relevantWarnings,
       province,
-      countyTeryt: isGlobalLocation ? null : selectedLocation?.countyTeryt,
+      countyTeryt: isGlobalLocation ? null : pointWarnings?.area?.id,
       locationName,
       language,
       temperatureUnit,
@@ -60,7 +63,7 @@ export function WeatherBriefCard({
     locationName,
     province,
     relevantWarnings,
-    selectedLocation?.countyTeryt,
+    pointWarnings?.area?.id,
     temperatureUnit,
     windSpeedUnit,
     precipitationUnit,
@@ -71,7 +74,7 @@ export function WeatherBriefCard({
       forecast,
       warnings: relevantWarnings,
       province,
-      countyTeryt: isGlobalLocation ? null : selectedLocation?.countyTeryt,
+      countyTeryt: isGlobalLocation ? null : pointWarnings?.area?.id,
       locationName,
       language,
       temperatureUnit,
@@ -85,7 +88,7 @@ export function WeatherBriefCard({
     locationName,
     province,
     relevantWarnings,
-    selectedLocation?.countyTeryt,
+    pointWarnings?.area?.id,
     temperatureUnit,
     windSpeedUnit,
     precipitationUnit,

@@ -51,10 +51,10 @@ Subskrypcja Web Push zapisuje:
 - czy aktywny jest brief poranny,
 - czy aktywny jest brief na jutro,
 - współrzędne i nazwę lokalizacji,
-- opcjonalny powiat TERYT,
+- powiat TERYT rozwiązany przestrzennie dla trybu lokalizacji,
 - wybrane jednostki prezentacyjne dla briefów wysyłanych z serwera: temperaturę, wiatr, opad, ciśnienie i dystans.
 
-Ostrzeżenia meteo są filtrowane po powiecie TERYT, jeśli lokalizacja go dostarcza. W przeciwnym razie używany jest fallback wojewódzki.
+W trybie lokalizacji worker wyznacza powiat bezpośrednio ze współrzędnych i oficjalnej geometrii IMGW, a następnie filtruje ostrzeżenia po TERYT. Tryb ręcznego wyboru województwa pozostaje jawnie wojewódzki. Ta sama geometria jest używana przez brief poranny i wieczorny.
 
 Dla subskrypcji `GLOBAL` oficjalne ostrzeżenia IMGW są wyłączone, `province` może być puste, a powiadomienia mogą obejmować brief poranny i brief na jutro oparte o prognozę modelową Open-Meteo.
 

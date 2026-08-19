@@ -41,7 +41,8 @@ function isWeatherApiRequest(url) {
     url.pathname === "/api/map/radar" ||
     url.pathname === "/api/map/satellite" ||
     url.pathname === "/api/map/lightning" ||
-    url.pathname === "/api/map/warning-areas"
+    url.pathname === "/api/map/warning-areas" ||
+    url.pathname === "/api/warnings/point"
   );
 }
 

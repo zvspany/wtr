@@ -18,6 +18,7 @@ import type {
   WeatherWarning,
   WarningKind,
 } from "@/types/imgw";
+import type { PointWarningsResponse, WarningMapProductId } from "@/types/weather-map";
 
 async function getJsonResource<T>(path: string, signal?: AbortSignal): Promise<ResourceSnapshot<T>> {
   const response = await fetch(`/api/imgw/${path}`, { signal });
@@ -109,4 +110,20 @@ export async function fetchWarnings(signal?: AbortSignal): Promise<ResourceSnaps
     fetchedAt: getOldestFetchedAt(snapshots.map((snapshot) => snapshot.fetchedAt)),
     responseSource: snapshots.some((snapshot) => snapshot.responseSource === "cache") ? "cache" : "network",
   };
+}
+
+export async function fetchPointWarnings(
+  kind: WarningMapProductId,
+  latitude: number,
+  longitude: number,
+  signal?: AbortSignal,
+): Promise<ResourceSnapshot<PointWarningsResponse>> {
+  const searchParams = new URLSearchParams({
+    kind,
+    latitude: latitude.toString(),
+    longitude: longitude.toString(),
+  });
+  const response = await fetch(`/api/warnings/point?${searchParams}`, { signal });
+  if (!response.ok) throw new Error("Nie udało się ustalić ostrzeżeń dla lokalizacji.");
+  return createResourceSnapshot(response, (await response.json()) as PointWarningsResponse);
 }

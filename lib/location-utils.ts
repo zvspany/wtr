@@ -1,6 +1,5 @@
 import type { MeteoStationPosition, SynopStation } from "@/types/imgw";
 import type { LocationSearchResult, SelectedLocation } from "@/types/location";
-import { getCountyTerytForLocation } from "@/lib/warning-regions";
 import { getWeatherRegionForCountryCode } from "@/types/weather-region";
 
 const stationAliases: Record<string, string> = {
@@ -72,7 +71,7 @@ export function findNearestSynopStation(
     admin2: location.district,
     timezone: "Europe/Warsaw",
     region: "PL",
-    countyTeryt: getCountyTerytForLocation(location.province, location.district, location.name),
+    countyTeryt: null,
     latitude: location.latitude,
     longitude: location.longitude,
     stationId: nearest.station.id,
@@ -118,8 +117,7 @@ export function createSelectedLocation(
     admin2: location.admin2,
     timezone: location.timezone,
     region,
-    countyTeryt:
-      region === "PL" ? getCountyTerytForLocation(location.province, location.district, location.name) : null,
+    countyTeryt: null,
     latitude: location.latitude,
     longitude: location.longitude,
     stationId: nearest?.station.id ?? null,

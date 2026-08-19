@@ -34,6 +34,7 @@ const subscription: WarningPushSubscription = {
   locationName: "Warszawa",
   timezone: "Europe/Warsaw",
   countyTeryt: null,
+  warningAreaMode: "location",
   temperatureUnit: "c",
   windSpeedUnit: "kmh",
   precipitationUnit: "mm",

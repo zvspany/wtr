@@ -49,6 +49,7 @@ export async function POST(request: Request) {
     locationName?: unknown;
     timezone?: unknown;
     countyTeryt?: unknown;
+    warningAreaMode?: unknown;
     temperatureUnit?: unknown;
     windSpeedUnit?: unknown;
     precipitationUnit?: unknown;
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
       typeof body?.locationName === "string" && body.locationName.trim() ? body.locationName.trim().slice(0, 80) : null,
     timezone: typeof body?.timezone === "string" && body.timezone.trim() ? body.timezone.trim().slice(0, 80) : null,
     countyTeryt: typeof body?.countyTeryt === "string" && /^\d{4}$/.test(body.countyTeryt) ? body.countyTeryt : null,
+    warningAreaMode: body?.warningAreaMode === "province" ? "province" : "location",
     temperatureUnit: isTemperatureUnit(rawTemperatureUnit) ? rawTemperatureUnit : DEFAULT_TEMPERATURE_UNIT,
     windSpeedUnit: isWindSpeedUnit(rawWindSpeedUnit) ? rawWindSpeedUnit : DEFAULT_WIND_SPEED_UNIT,
     precipitationUnit: isPrecipitationUnit(rawPrecipitationUnit) ? rawPrecipitationUnit : DEFAULT_PRECIPITATION_UNIT,

@@ -207,6 +207,12 @@ export interface WarningAreaGeometryDataset {
   source: WeatherMapSource;
 }
 
+export interface PointWarningsResponse {
+  kind: WarningMapProductId;
+  area: WarningAreaGeometryProperties | null;
+  warnings: WeatherWarning[];
+}
+
 export type WarningMapStatus = "active" | "upcoming" | "inactive";
 
 export interface WarningMapFeatureProperties extends WarningAreaGeometryProperties {
