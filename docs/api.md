@@ -2,6 +2,8 @@
 
 Wszystkie zewnętrzne źródła danych są wywoływane przez route handlery Next.js w `app/api`. Dzięki temu aplikacja ma jedno miejsce na walidację parametrów, cache, normalizację błędów i obsługę ograniczeń przeglądarki.
 
+Publiczny dokument OpenAPI dla integracji Open WebUI jest dostępny pod `GET /openapi.json`. Opisuje wyłącznie stabilny zestaw pięciu narzędzi AI: wyszukiwanie i odwrotne ustalanie lokalizacji, bieżącą pogodę, prognozę oraz ostrzeżenia IMGW dla punktu. Nie obejmuje endpointów administracyjnych, powiadomień, map ani surowych danych IMGW.
+
 `GET /api/health` zwraca niecache'owany stan dostępności aplikacji. Klient używa go do odróżnienia braku internetu od niedostępnego serwera i do odświeżenia danych po ponownym połączeniu.
 
 ## Dane Pogodowe i Lokalizacje

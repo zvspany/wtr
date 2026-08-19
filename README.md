@@ -110,6 +110,7 @@ docs/         szczegółowa dokumentacja techniczna
 
 ## Dokumentacja
 
+- Publiczne OpenAPI dla Open WebUI: [`https://wtr.zvcloud.net/openapi.json`](https://wtr.zvcloud.net/openapi.json)
 - [Architektura i przepływ danych](docs/architecture.md)
 - [Wewnętrzne endpointy API](docs/api.md)
 - [Źródła danych i cache](docs/data-sources.md)
