@@ -19,12 +19,13 @@ describe("GET /openapi.json", () => {
     expect(schema.openapi).toMatch(/^3\./);
     expect(schema.servers).toContainEqual(expect.objectContaining({ url: "https://wtr.zvcloud.net" }));
     expect(operations).toEqual([
-      { path: "/api/locations/search", method: "get", operationId: "search_location" },
-      { path: "/api/locations/reverse", method: "get", operationId: "reverse_location" },
-      { path: "/api/current-weather", method: "get", operationId: "get_current_weather" },
-      { path: "/api/forecast", method: "get", operationId: "get_forecast" },
-      { path: "/api/warnings/point", method: "get", operationId: "get_point_warnings" },
+      { path: "/api/ai/locations/search", method: "get", operationId: "search_location" },
+      { path: "/api/ai/locations/reverse", method: "get", operationId: "reverse_location" },
+      { path: "/api/ai/current-weather", method: "get", operationId: "get_current_weather" },
+      { path: "/api/ai/forecast", method: "get", operationId: "get_forecast" },
+      { path: "/api/ai/warnings/point", method: "get", operationId: "get_point_warnings" },
     ]);
+    expect(operations.every(({ path }) => path.startsWith("/api/ai/"))).toBe(true);
     expect(JSON.stringify(schema.paths)).not.toMatch(/cron|notification/i);
   });
 });

@@ -2,7 +2,17 @@
 
 Wszystkie zewnętrzne źródła danych są wywoływane przez route handlery Next.js w `app/api`. Dzięki temu aplikacja ma jedno miejsce na walidację parametrów, cache, normalizację błędów i obsługę ograniczeń przeglądarki.
 
-Publiczny dokument OpenAPI dla integracji Open WebUI jest dostępny pod `GET /openapi.json`. Opisuje wyłącznie stabilny zestaw pięciu narzędzi AI: wyszukiwanie i odwrotne ustalanie lokalizacji, bieżącą pogodę, prognozę oraz ostrzeżenia IMGW dla punktu. Nie obejmuje endpointów administracyjnych, powiadomień, map ani surowych danych IMGW.
+Publiczny dokument OpenAPI dla integracji Open WebUI jest dostępny pod `GET /openapi.json`. Opisuje wyłącznie kompaktowy zestaw pięciu endpointów `/api/ai/*`: wyszukiwanie i odwrotne ustalanie lokalizacji, bieżącą pogodę, prognozę oraz ostrzeżenia IMGW dla punktu. AI API korzysta z tych samych funkcji serwerowych co pełne endpointy aplikacji, ale usuwa pola frontendowe i ogranicza prognozę godzinową do maksymalnie 48 godzin. Nie obejmuje endpointów administracyjnych, powiadomień, map ani surowych danych IMGW.
+
+### Kompaktowe API dla AI
+
+| Metoda | Endpoint                                                                                                                        | Przeznaczenie                                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/ai/locations/search?query={query}&language={pl\|en}`                                                                      | Zwraca maksymalnie trzy dopasowane lokalizacje bez zduplikowanych pól administracyjnych.                                                  |
+| `GET`  | `/api/ai/locations/reverse?latitude={lat}&longitude={lon}&language={pl\|en}`                                                    | Zwraca zwięzłą nazwę i kontekst administracyjny punktu.                                                                                   |
+| `GET`  | `/api/ai/current-weather?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                                    | Zwraca najważniejsze bieżące parametry bez technicznych metadanych źródła.                                                                |
+| `GET`  | `/api/ai/forecast?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}&startDate={YYYY-MM-DD}&days={1..7}&detail={daily\|hourly}` | Zwraca agregaty dzienne albo wyłącznie godziny z żądanego zakresu; `days` domyślnie wynosi `1`, a wariant godzinowy ma limit 48 rekordów. |
+| `GET`  | `/api/ai/warnings/point?latitude={lat}&longitude={lon}&kind={meteo\|hydro\|all}`                                                | Zwraca ostrzeżenia dotyczące punktu bez kodów TERYT, zlewni i innych pól matchingu.                                                       |
 
 `GET /api/health` zwraca niecache'owany stan dostępności aplikacji. Klient używa go do odróżnienia braku internetu od niedostępnego serwera i do odświeżenia danych po ponownym połączeniu.
 

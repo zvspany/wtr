@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
-import { fetchWarningAreaGeometry } from "@/lib/server-warning-areas";
-import { fetchWarningsByKind } from "@/lib/server-warnings";
-import { resolveWarningsForPoint } from "@/lib/warning-area-resolution";
-import { isWarningUnexpired } from "@/lib/warning-status";
-import { isWarningMapProduct, sortMapWarnings } from "@/lib/weather-warning-map";
+import { fetchServerPointWarnings } from "@/lib/server-point-warnings";
+import { isWarningMapProduct } from "@/lib/weather-warning-map";
 
 function parseCoordinate(value: string | null, minimum: number, maximum: number) {
   if (value === null) return null;
@@ -25,18 +22,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [geometry, warnings] = await Promise.all([fetchWarningAreaGeometry(kind), fetchWarningsByKind(kind)]);
-    const resolved = resolveWarningsForPoint(geometry, warnings, latitude, longitude);
-    const now = Date.now();
-
-    return NextResponse.json(
-      {
-        kind,
-        area: resolved.area?.properties ?? null,
-        warnings: sortMapWarnings(resolved.warnings.filter((warning) => isWarningUnexpired(warning, now))),
-      },
-      { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
-    );
+    return NextResponse.json(await fetchServerPointWarnings(kind, latitude, longitude), {
+      headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" },
+    });
   } catch (error) {
     return NextResponse.json(
       {
