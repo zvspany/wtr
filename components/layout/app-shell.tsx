@@ -9,6 +9,7 @@ import { isAppNavItemVisible, normalizeAppSectionVisibility } from "@/lib/app-se
 import { NAV_ITEMS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { InstallPWAButton } from "@/components/ui/install-pwa-button";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { useConnectionStatus } from "@/components/layout/connection-status-provider";
 import { useI18n } from "@/lib/i18n";
 import { useWeatherStore } from "@/lib/store";
@@ -48,9 +49,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="text-2xl font-semibold tracking-[-0.09em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label="wtr."
+            className="text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            wtr<span className="text-accent">.</span>
+            <BrandLogo />
           </Link>
           <nav aria-label={t("nav.main")} className="hidden items-center gap-1 md:flex">
             {visibleNavItems.map((item) => {
