@@ -1,92 +1,94 @@
-# Architektura i Przepływ Danych
+# Architecture and Data Flow
 
-`wtr.` jest aplikacją Next.js App Router z komponentami React, cache'owaniem przez TanStack Query i stanem preferencji w Zustand.
+English | [Polski](pl/architecture.md)
 
-## Struktura
+`wtr.` is a Next.js App Router application with React components, TanStack Query caching, and Zustand preference state.
+
+## Structure
 
 ```text
-app/          routing, layout, route handlery i strony
-components/   komponenty widoków, UI, stanów, prognozy, hydro i ostrzeżeń
-hooks/        hooki TanStack Query
-lib/          fetchery, normalizacja danych, Web Push, i18n, store i helpery
-types/        typy danych IMGW, prognozy, lokalizacji i powiadomień
-public/       manifest, service worker i ikony PWA
-scripts/      worker powiadomień dla self-hostingu
-docs/         dokumentacja techniczna
+app/          routing, layout, route handlers, and pages
+components/   view, UI, state, forecast, hydrology, and warning components
+hooks/        TanStack Query hooks
+lib/          fetchers, data normalization, Web Push, i18n, store, and helpers
+types/        IMGW, forecast, location, and notification data types
+public/       manifest, service worker, and PWA icons
+scripts/      self-hosted notification worker
+docs/         technical documentation
 ```
 
 ## Routing
 
-Najważniejsze widoki:
+Main views:
 
-- `/` - dashboard pogody, wyszukiwarka lokalizacji, hero, prognoza, briefy i ostrzeżenia regionalne,
-- `/warnings` - pełny widok ostrzeżeń meteo i hydro,
-- `/map` - interaktywna mapa pogodowa z bieżącymi pomiarami IMGW, modelową temperaturą ICON/ALARO/GFS, radarem, zobrazowaniami satelitarnymi Meteosat, wyładowaniami PERUN, ostrzeżeniami meteo i hydro oraz osią czasu,
-- `/hydro` - stacje hydrologiczne,
-- `/settings` - język, motyw, widoczność sekcji aplikacji i dashboardu, lokalizacja powiadomień i Web Push,
-- `/station/[id]` - szczegóły stacji,
-- `/station/meteo/[id]` - najnowsze dostępne pomiary czujników stacji meteorologicznej wybranej z mapy,
-- `/offline` - fallback offline.
+- `/` - weather dashboard, location search, hero, forecast, briefs, and regional warnings,
+- `/warnings` - complete weather and hydrological warning view,
+- `/map` - interactive weather map with current IMGW observations, ICON/ALARO/GFS model temperature, radar, Meteosat imagery, PERUN lightning, weather and hydrological warnings, and a timeline,
+- `/hydro` - hydrological stations,
+- `/settings` - language, theme, app and dashboard section visibility, notification location, and Web Push,
+- `/station/[id]` - station details,
+- `/station/meteo/[id]` - latest available sensor readings for a weather station selected on the map,
+- `/offline` - offline fallback.
 
-## Przepływ Danych
+## Data Flow
 
-1. Komponenty UI wywołują hooki z `hooks/`.
-2. Hooki używają TanStack Query i fetcherów z `lib/`.
-3. Fetchery pobierają dane przez route handlery w `app/api/`.
-4. Route handlery walidują parametry, odpytują zewnętrzne usługi, ustawiają cache i normalizują błędy.
-5. Moduły w `lib/` normalizują odpowiedzi do typów z `types/`.
-6. Komponenty prezentują loading, error, retry oraz empty states.
+1. UI components call hooks from `hooks/`.
+2. Hooks use TanStack Query and fetchers from `lib/`.
+3. Fetchers request data through route handlers in `app/api/`.
+4. Route handlers validate parameters, query external services, set caching, and normalize errors.
+5. Modules in `lib/` normalize responses into types from `types/`.
+6. Components present loading, error, retry, and empty states.
 
-## Stan Aplikacji
+## Application State
 
-Zustand w `lib/store.ts` przechowuje trwałe preferencje użytkownika w `localStorage`, m.in.:
+Zustand in `lib/store.ts` persists user preferences in `localStorage`, including:
 
-- ulubione stacje SYNOP oraz pełne lokalizacje z nazwą, współrzędnymi i regionem,
-- wybraną stację albo lokalizację,
-- ustawienia powiadomień,
-- tryb wyboru województwa dla alertów,
-- widoczność opcjonalnych sekcji dashboardu,
-- widoczność opcjonalnych sekcji aplikacji w nawigacji.
+- favorite SYNOP stations and complete locations with name, coordinates, and region,
+- the selected station or location,
+- notification settings,
+- province selection mode for alerts,
+- optional dashboard section visibility,
+- optional navigation section visibility.
 
-Język interfejsu jest przechowywany osobno w `localStorage` pod kluczem `wtr:language`.
+The interface language is stored separately in `localStorage` under `wtr:language`.
 
-## PWA i Offline
+## PWA and Offline
 
-Manifest znajduje się w `public/manifest.json`, a service worker w `public/sw.js`.
+The manifest is in `public/manifest.json`, and the service worker is in `public/sw.js`.
 
-Service worker:
+The service worker:
 
-- cache'uje powłokę aplikacji,
-- obsługuje fallback `/offline` dla nawigacji i zapisuje udane nawigacje do cache,
-- pozostawia nową wersję w stanie oczekiwania i aktywuje ją dopiero po potwierdzeniu aktualizacji w interfejsie,
-- cache'uje statyczne assety Next.js, style, skrypty, fonty, obrazy, manifest i ikony,
-- cache'uje wybrane odpowiedzi API: `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/wind`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning`,
-- obsługuje zdarzenia `push` i kliknięcia w powiadomienia.
+- caches the application shell,
+- handles the `/offline` fallback for navigation and caches successful navigations,
+- leaves a new version waiting and activates it only after update confirmation in the UI,
+- caches static Next.js assets, styles, scripts, fonts, images, the manifest, and icons,
+- caches selected API responses: `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/wind`, `/api/map/radar`, `/api/map/satellite`, and `/api/map/lightning`,
+- handles `push` events and notification clicks.
 
-Rejestracja service workera działa w buildzie produkcyjnym.
+Service worker registration is enabled in production builds.
 
-Stan subskrypcji Web Push, deduplikacja wysyłek, heartbeat workera i ostatnie wyniki zadań powiadomień są przechowywane w tym samym pliku SQLite wskazanym przez `WTR_DATABASE_PATH`.
+Web Push subscription state, delivery deduplication, the worker heartbeat, and the latest notification-task results are stored in the same SQLite file selected by `WTR_DATABASE_PATH`.
 
 ## i18n
 
-Interfejs jest dostępny po polsku i angielsku. Teksty są w `lib/i18n.tsx`. Nazwy stacji i oryginalne treści IMGW nie są automatycznie tłumaczone.
+The interface is available in Polish and English. Copy lives in `lib/i18n.tsx`. Station names and original IMGW content are not translated automatically.
 
-## Warstwy Mapy
+## Map Layers
 
-Definicje warstw i produktów mapowych są scentralizowane w `lib/weather-map.ts`, konfiguracja modeli temperatury w `lib/weather-map-temperature.ts`, a modeli wiatru w `lib/weather-map-wind.ts`. Warstwa określa identyfikator, tryb renderowania, domyślny produkt i dostępne produkty. `current` z produktami `temperature` i `wind` renderuje punktowe pomiary stacji IMGW. Osobna warstwa `temperature` renderuje kafelki prognozy ICON 2.5 km, ALARO 4 km albo GFS 0.25° i udostępnia odczyt punktowy zgodny z wybraną klatką. `wind` renderuje pole 10 m z ICON-EU lub GFS jako rastrowy Canvas i animację cząstek. `radar` z produktami `sri` i `cmax` jest renderowany jako rastrowa nakładka. `satellite` z produktami `clouds`, `color`, `microphysics` i `water-vapor` oraz pojedynczy produkt `lightning/perun` są renderowane jako kafelki Leaflet. `warnings` używa trybu GeoJSON i produktów `meteo` oraz `hydro`.
+Map layer and product definitions are centralized in `lib/weather-map.ts`, temperature model configuration in `lib/weather-map-temperature.ts`, and wind model configuration in `lib/weather-map-wind.ts`. A layer defines its identifier, rendering mode, default product, and available products. `current`, with `temperature` and `wind`, renders point observations from IMGW stations. The separate `temperature` layer renders ICON 2.5 km, ALARO 4 km, or GFS 0.25° forecast tiles and provides a point reading consistent with the selected frame. `wind` renders the ICON-EU or GFS 10 m field as a Canvas raster and particle animation. `radar`, with `sri` and `cmax`, is rendered as a raster overlay. `satellite`, with `clouds`, `color`, `microphysics`, and `water-vapor`, and the single `lightning/perun` product are rendered as Leaflet tiles. `warnings` uses GeoJSON with `meteo` and `hydro` products.
 
-Geometrie warstwy ostrzeżeń pobiera `/api/map/warning-areas`. `lib/warning-area-resolution.ts` zawiera wspólne point-in-polygon oraz dopasowanie komunikatów po TERYT lub `kod_zlewni`; korzystają z niego mapa, endpoint `/api/warnings/point`, dashboard, briefy i worker powiadomień. `lib/weather-warning-map.ts` usuwa komunikaty wygasłe i wylicza stan oraz najwyższy stopień każdego obszaru. Filtry kategorii i stopnia działają przed połączeniem z geometrią, natomiast `Moje woj.` dodatkowo ogranicza widoczne obszary do województwa lokalizacji. UI otrzymuje znormalizowany dataset i nie interpretuje surowych pól IMGW.
+Warning geometries come from `/api/map/warning-areas`. `lib/warning-area-resolution.ts` contains the shared point-in-polygon logic and message matching by TERYT or `kod_zlewni`; it is used by the map, `/api/warnings/point`, dashboard, briefs, and notification worker. `lib/weather-warning-map.ts` removes expired messages and calculates each area's state and highest severity. Category and severity filters run before geometry joins, while `My province` additionally restricts visible areas to the location's province. The UI receives a normalized dataset and does not interpret raw IMGW fields.
 
-Współdzielony renderer rozróżnia tryby `markers`, `image-overlay`, `tile`, `wind-field` i `geojson`. Warstwa pomiarowa wybiera etykiety na podstawie aktualnego obszaru, skali i kolizji ekranowych, dzięki czemu nie renderuje wszystkich stacji jednocześnie. Markery są dostępne z klawiatury i prowadzą do `/station/meteo/[id]`; powrót zachowuje wybrany produkt mapy. Kafelki satelitarne i PERUN są podwójnie buforowane, aby poprzednia klatka pozostała widoczna do załadowania kolejnej. Pole ICON-EU jest pobierane jako stabilne kafelki wyrównane do chunków źródła, składane progresywnie w hooku i wykorzystywane jednocześnie przez warstwę koloru, odczyt punktowy i animację. GFS zachowuje pojedynczy szybki wycinek widoku. W trybie automatycznym szeroki widok kontynentu korzysta z GFS, a zbliżenie w domenie europejskiej przełącza się na ICON-EU; ręczny wybór modelu pozostaje bez zmian. TanStack Query ponownie wykorzystuje wspólne kafelki po przesunięciu mapy i przygotowuje sąsiednie terminy po zakończeniu aktywnego pobrania. Każdy dataset przekazuje rendererowi własną rozdzielczość lub geometrię. Stan warstwy i produktu jest zapisany w adresie `/map?layer=...&product=...`; warstwa ostrzeżeń zapisuje także `filter=...`. Dane pobierają hooki TanStack Query przez właściwy route handler.
+The shared renderer distinguishes `markers`, `image-overlay`, `tile`, `wind-field`, and `geojson` modes. The observation layer selects labels by current bounds, scale, and screen collisions instead of rendering every station at once. Markers are keyboard-accessible and link to `/station/meteo/[id]`; returning preserves the selected map product. Satellite and PERUN tiles are double-buffered so the previous frame remains visible until the next loads. ICON-EU fields are fetched as stable tiles aligned to native source chunks, assembled progressively in the hook, and shared by the color layer, point lookup, and animation. GFS retains one fast viewport slice. In automatic mode, a wide continental view uses GFS and a zoomed European view switches to ICON-EU; manual selection remains unchanged. TanStack Query reuses shared tiles while panning and prefetches adjacent forecast times after the active request completes. Every dataset passes its own resolution or geometry to the renderer. Layer and product state is stored in `/map?layer=...&product=...`; the warning layer also stores `filter=...`. TanStack Query hooks fetch data through the appropriate route handler.
 
-Na ekranach mobilnych `/map` korzysta z immersyjnego wariantu `AppShell`: mapa wypełnia przestrzeń między obszarami bezpiecznymi systemu i dolną nawigacją, a wybór warstwy, produktu, czasu oraz legendy działa jako nakładka. Na desktopie pozostaje standardowy nagłówek strony i panel kontrolek nad mapą.
+On mobile, `/map` uses an immersive `AppShell` variant: the map fills the space between system safe areas and bottom navigation, while layer, product, time, and legend controls appear as overlays. Desktop retains the standard page header and controls panel above the map.
 
-Globalne granice państw i regionów pierwszego poziomu są pobierane jako kafle wektorowe OpenStreetMap Shortbread i rysowane lokalnie przez nieinteraktywną warstwę Leaflet. Nakładka znajduje się nad kryjącymi zobrazowaniami temperatury, wiatru, radaru i satelity, a jej pojedyncze linie pozostają niezależne od ustawienia pokrycia. Dla przezroczystego PERUN i warstw punktowych dodatkowa nakładka nie jest tworzona.
+Global country and first-level region boundaries are fetched as OpenStreetMap Shortbread vector tiles and drawn locally by a non-interactive Leaflet layer. The overlay sits above opaque temperature, wind, radar, and satellite imagery, and its single lines remain independent of the coverage slider. It is not created for transparent PERUN or point layers.
 
-## Zasady Integracji
+## Integration Rules
 
-- Dane zewnętrzne przechodzą przez route handlery Next.js.
-- IMGW pozostaje źródłem bieżących pomiarów, hydro i ostrzeżeń dla Polski.
-- Poza Polską Open-Meteo jest źródłem modelowych bieżących warunków i prognozy.
-- Prognoza modelowa jest opisana oddzielnie i nie jest przedstawiana jako pomiar IMGW ani oficjalny alert.
-- Braki danych są pokazywane jawnie, bez generowania fikcyjnych wartości.
+- External data passes through Next.js route handlers.
+- IMGW remains the source of current observations, hydrology, and warnings for Poland.
+- Outside Poland, Open-Meteo provides modelled current conditions and forecasts.
+- Model forecasts are labelled separately and are not presented as IMGW observations or official alerts.
+- Missing data is shown explicitly without generating fictional values.

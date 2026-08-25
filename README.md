@@ -1,20 +1,22 @@
 # wtr.
 
-`wtr.` to mobilna PWA pogodowa z pełnym trybem dla Polski i globalną prognozą modelową przez Open-Meteo.
+English | [Polski](README.pl.md)
 
-Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki bieżące Open-Meteo poza Polską, prognozę godzinową i 7-dniową, ostrzeżenia IMGW dla Polski, dane hydro oraz deterministyczne briefy pogodowe bez użycia zewnętrznego modelu AI.
+`wtr.` is a mobile-first weather PWA with a full-featured mode for Poland and global model forecasts powered by Open-Meteo.
 
-## Najważniejsze funkcje
+The app presents current IMGW Hybrid analysis for Poland, Open-Meteo modelled current conditions outside Poland, hourly and 7-day forecasts, IMGW warnings for Poland, hydrological data, and deterministic weather briefs without using an external AI model.
 
-- Bieżące warunki: IMGW Hybrid w Polsce, Open-Meteo jako modelowe warunki bieżące poza Polską.
-- Prognoza modelowa 7 dni: IMGW ALARO dla Polski oraz Open-Meteo jako globalny provider i fallback.
-- Globalne wyszukiwanie miejscowości oraz opcjonalny wybór lokalizacji GPS.
-- Ostrzeżenia IMGW dla Polski rozwiązywane przestrzennie dla punktu: meteo po geometrii powiatu i TERYT, hydro po geometrii oraz kodzie zlewni.
-- Interaktywna mapa bieżących pomiarów IMGW, modelowej temperatury ICON/ALARO/GFS, animowanego wiatru ICON-EU/GFS, radaru, zobrazowań satelitarnych Meteosat, wyładowań PERUN oraz ostrzeżeń meteo i hydro.
-- Powiadomienia Web Push o nowych ostrzeżeniach, porannym briefie dnia i wieczornym briefie na jutro.
-- Widoki dashboardu, prognozy szczegółowej dnia, ostrzeżeń, hydro, stacji i ustawień.
-- PWA z manifestem, własnym service workerem i podstawowym fallbackiem offline.
-- Interfejs po polsku i angielsku.
+## Key Features
+
+- Current conditions: IMGW Hybrid in Poland and Open-Meteo modelled current conditions elsewhere.
+- 7-day model forecast: IMGW ALARO for Poland, with Open-Meteo as the global provider and fallback.
+- Global place search and optional GPS location selection.
+- Spatially resolved IMGW warnings for points in Poland: weather warnings by county geometry and TERYT code, and hydrological warnings by geometry and catchment code.
+- Interactive map of current IMGW observations, ICON/ALARO/GFS model temperature, animated ICON-EU/GFS wind, radar, Meteosat satellite imagery, PERUN lightning, and weather and hydrological warnings.
+- Web Push notifications for new warnings, a morning daily brief, and an evening brief for tomorrow.
+- Dashboard, detailed daily forecast, warnings, hydrology, station, and settings views.
+- PWA with a manifest, custom service worker, and basic offline fallback.
+- Polish and English interface.
 
 ## Stack
 
@@ -27,25 +29,25 @@ Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki 
 - Leaflet
 - Lucide React
 - `web-push`
-- SQLite przez `better-sqlite3` dla trwałego magazynu subskrypcji Web Push
-- własny service worker i manifest PWA
+- SQLite through `better-sqlite3` for persistent Web Push subscription storage
+- custom service worker and PWA manifest
 
-## Szybki Start
+## Quick Start
 
-Wymagany jest Node.js 20.9 lub nowszy.
+Node.js 20.9 or newer is required.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Aplikacja będzie dostępna pod adresem `http://localhost:3000`.
+The app will be available at `http://localhost:3000`.
 
-## Konfiguracja
+## Configuration
 
-Do podstawowego uruchomienia aplikacji pogodowej nie są potrzebne klucze API. Publiczne dane IMGW, Open-Meteo i Nominatim są pobierane przez route handlery Next.js.
+No API keys are required to run the core weather app. Public IMGW, Open-Meteo, and Nominatim data is fetched through Next.js route handlers.
 
-Powiadomienia Web Push wymagają zmiennych środowiskowych:
+Web Push notifications require these environment variables:
 
 ```bash
 WEB_PUSH_VAPID_PUBLIC_KEY=
@@ -60,30 +62,30 @@ NOTIFICATIONS_MORNING_BRIEF_TIME=07:00
 NOTIFICATIONS_TOMORROW_BRIEF_TIME=18:00
 ```
 
-Przykład znajduje się w [.env.example](.env.example).
+See [.env.example](.env.example) for an example.
 
-## Komendy
+## Commands
 
-| Komenda                        | Opis                                                                                    |
-| ------------------------------ | --------------------------------------------------------------------------------------- |
-| `npm run dev`                  | Uruchamia serwer deweloperski Next.js.                                                  |
-| `npm run lint`                 | Uruchamia ESLint.                                                                       |
-| `npm run format`               | Formatuje obsługiwane pliki przez Prettier.                                             |
-| `npm run format:check`         | Sprawdza formatowanie Prettier bez zapisywania zmian.                                   |
-| `npm run test`                 | Uruchamia testy jednostkowe logiki pogodowej przez Vitest.                              |
-| `npm run test:watch`           | Uruchamia Vitest w trybie obserwowania zmian.                                           |
-| `npm run typecheck`            | Uruchamia `tsc --noEmit`.                                                               |
-| `npm run build`                | Buduje aplikację produkcyjnie i uruchamia kontrolę TypeScript wykonywaną przez Next.js. |
-| `npm run start`                | Uruchamia zbudowaną aplikację.                                                          |
-| `npm run notifications:worker` | Uruchamia self-hostowany worker powiadomień. Wymaga działającej aplikacji Next.js.      |
+| Command                        | Description                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `npm run dev`                  | Starts the Next.js development server.                                                       |
+| `npm run lint`                 | Runs ESLint.                                                                                 |
+| `npm run format`               | Formats supported files with Prettier.                                                       |
+| `npm run format:check`         | Checks Prettier formatting without writing changes.                                          |
+| `npm run test`                 | Runs weather-logic unit tests with Vitest.                                                   |
+| `npm run test:watch`           | Runs Vitest in watch mode.                                                                   |
+| `npm run typecheck`            | Runs `tsc --noEmit`.                                                                         |
+| `npm run build`                | Creates a production build and runs the TypeScript checks performed by Next.js.              |
+| `npm run start`                | Starts the built application.                                                                |
+| `npm run notifications:worker` | Starts the self-hosted notification worker. A running Next.js application is also required. |
 
-Testy jednostkowe korzystają z Vitest i obejmują kluczową logikę pogodową, m.in. briefy, jednostki, ikony prognozy oraz dopasowanie ostrzeżeń do regionu. Formatowanie jest obsługiwane przez Prettier.
+Unit tests use Vitest and cover core weather logic, including briefs, units, forecast icons, and warning-to-region matching. Formatting is handled by Prettier.
 
 ## CI
 
-Repozytorium używa Gitea Actions. Workflow znajduje się w [.gitea/workflows/ci.yml](.gitea/workflows/ci.yml) i uruchamia się przy pushu do `main` oraz przy pull requestach.
+The repository uses Gitea Actions. The workflow is located at [.gitea/workflows/ci.yml](.gitea/workflows/ci.yml) and runs on pushes to `main` and on pull requests.
 
-Pipeline działa na `ubuntu-latest`, instaluje zależności przez `npm ci`, a następnie uruchamia:
+The pipeline runs on `ubuntu-latest`, installs dependencies with `npm ci`, and then runs:
 
 - `npm run lint`,
 - `npm run format:check`,
@@ -91,37 +93,37 @@ Pipeline działa na `ubuntu-latest`, instaluje zależności przez `npm ci`, a na
 - `npm run test`,
 - `npm run build`.
 
-Na instancji Gitea musi być włączony Actions runner kompatybilny z etykietą `ubuntu-latest`.
+The Gitea instance must have an Actions runner compatible with the `ubuntu-latest` label.
 
-CI jest ostateczną bramką jakości po pushu. Lokalnie dobieraj komendy proporcjonalnie do ryzyka zmiany: dokumentacja zwykle wymaga tylko przeglądu diffu, drobne zmiany UI nie wymagają rutynowego builda, a pełny zestaw `lint`, `typecheck` i `build` zostaw dla zmian wysokiego ryzyka.
+CI is the final quality gate after a push. Choose local checks in proportion to the risk of a change: documentation normally needs only a diff review, small UI changes do not routinely require a build, and the full `lint`, `typecheck`, and `build` set is reserved for high-risk changes.
 
-## Struktura Projektu
+## Project Structure
 
 ```text
-app/          routing, layout, route handlery i strony
-components/   komponenty widoków, UI, stanów, prognozy, hydro i ostrzeżeń
-hooks/        hooki TanStack Query
-lib/          fetchery, normalizacja danych, Web Push, i18n, store i helpery
-types/        typy danych IMGW, prognozy, lokalizacji i powiadomień
-public/       manifest, service worker i ikony PWA
-scripts/      worker powiadomień dla self-hostingu
-docs/         szczegółowa dokumentacja techniczna
+app/          routing, layout, route handlers, and pages
+components/   view, UI, state, forecast, hydrology, and warning components
+hooks/        TanStack Query hooks
+lib/          fetchers, data normalization, Web Push, i18n, store, and helpers
+types/        IMGW, forecast, location, and notification data types
+public/       manifest, service worker, and PWA icons
+scripts/      self-hosted notification worker
+docs/         detailed technical documentation
 ```
 
-## Dokumentacja
+## Documentation
 
-- Publiczne OpenAPI dla Open WebUI: [`https://wtr.zvcloud.net/openapi.json`](https://wtr.zvcloud.net/openapi.json)
-- [Architektura i przepływ danych](docs/architecture.md)
-- [Wewnętrzne endpointy API](docs/api.md)
-- [Źródła danych i cache](docs/data-sources.md)
-- [Logika pogody i fallbacki](docs/weather-logic.md)
-- [Powiadomienia Web Push](docs/notifications.md)
-- [Wdrożenie i uruchamianie](docs/deployment.md)
+- Public OpenAPI document for Open WebUI: [`https://wtr.zvcloud.net/openapi.json`](https://wtr.zvcloud.net/openapi.json)
+- [Architecture and data flow](docs/architecture.md)
+- [Internal API endpoints](docs/api.md)
+- [Data sources and caching](docs/data-sources.md)
+- [Weather logic and fallbacks](docs/weather-logic.md)
+- [Web Push notifications](docs/notifications.md)
+- [Deployment and operation](docs/deployment.md)
 
-## Status i Ograniczenia
+## Status and Limitations
 
-- `lib/push-store.ts` przechowuje subskrypcje Web Push i historię wysyłek w lokalnym SQLite. Na self-hostingu zadbaj o trwały katalog dla `WTR_DATABASE_PATH` i backup pliku bazy.
-- Oficjalne ostrzeżenia pogodowe i dane hydrologiczne są obsługiwane tylko dla Polski przez IMGW. Poza Polską aplikacja pokazuje prognozę modelową Open-Meteo i briefy bez oficjalnych alertów.
-- Endpoint IMGW Hybrid używany przez dashboard pochodzi z publicznego frontendu `meteo.imgw.pl`, a nie ze stabilnie opisanej dokumentacji `danepubliczne.imgw.pl`.
-- Publiczne API IMGW potrafi zwrócić `404` z komunikatem `No products were found` dla pustych list ostrzeżeń; aplikacja traktuje to jako brak ostrzeżeń.
-- Prognoza jest prognozą modelową, nie pomiarem IMGW. Bieżące pomiary, modelowe warunki bieżące i prognozy są w UI rozdzielane.
+- `lib/push-store.ts` stores Web Push subscriptions and delivery history in local SQLite. For self-hosting, use a persistent directory for `WTR_DATABASE_PATH` and back up the database file.
+- Official weather warnings and hydrological data are available only for Poland through IMGW. Outside Poland, the app provides Open-Meteo model forecasts and briefs without official alerts.
+- The IMGW Hybrid endpoint used by the dashboard belongs to the public `meteo.imgw.pl` frontend and is not part of the stable documentation for `danepubliczne.imgw.pl`.
+- The public IMGW API may return `404` with `No products were found` for empty warning lists; the app treats this as no warnings.
+- A forecast is model output, not an IMGW observation. Current observations, modelled current conditions, and forecasts are kept distinct in the UI.

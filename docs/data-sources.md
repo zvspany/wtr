@@ -1,169 +1,171 @@
-# Źródła Danych i Cache
+# Data Sources and Caching
 
-`wtr.` korzysta z publicznych źródeł danych pogodowych i lokalizacyjnych. Dane zewnętrzne są pobierane przez route handlery Next.js, a UI pokazuje brak danych jawnie zamiast uzupełniać je estymacją.
+English | [Polski](pl/data-sources.md)
+
+`wtr.` uses public weather and location data sources. External data is fetched through Next.js route handlers, and the UI explicitly displays missing data instead of filling gaps with estimates.
 
 ## IMGW
 
-| Dane                             | Źródło                                                 |
-| -------------------------------- | ------------------------------------------------------ |
-| Bieżąca analiza IMGW Hybrid      | `https://meteo.imgw.pl/api/v1/forecast/fcapi`          |
-| Prognoza godzinowa IMGW ALARO    | `https://meteo.imgw.pl/api/v1/forecast/fcapi?m=alaro`  |
-| Dane synoptyczne                 | `https://danepubliczne.imgw.pl/api/data/synop`         |
-| Pojedyncza stacja synoptyczna    | `https://danepubliczne.imgw.pl/api/data/synop/id/{id}` |
-| Dane hydrologiczne               | `https://danepubliczne.imgw.pl/api/data/hydro/`        |
-| Ostrzeżenia meteorologiczne      | `https://danepubliczne.imgw.pl/api/data/warningsmeteo` |
-| Ostrzeżenia hydrologiczne        | `https://danepubliczne.imgw.pl/api/data/warningshydro` |
-| Dane meteorologiczne             | `https://danepubliczne.imgw.pl/api/data/meteo/`        |
-| Lista produktów                  | `https://danepubliczne.imgw.pl/api/data/product`       |
-| Lista obrazów radaru             | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
-| Katalog zobrazowań satelitarnych | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
-| Katalog wyładowań PERUN          | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
-| Katalog prognoz temperatury      | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
-| Punktowe prognozy ICON i ALARO   | `https://forecastapi.imgw.pl/get`                      |
-| Punktowe prognozy GFS            | `https://fcapi-gfs.imgw.pl/get`                        |
-| Granice powiatów ostrzegawczych  | `https://meteo.imgw.pl/dyn/data/out1proc.json?v=1.2`   |
-| Zlewnie ostrzegawcze             | `https://meteo.imgw.pl/dyn/data/zlew.json?v=1.38`      |
+| Data                              | Source                                                 |
+| --------------------------------- | ------------------------------------------------------ |
+| Current IMGW Hybrid analysis      | `https://meteo.imgw.pl/api/v1/forecast/fcapi`          |
+| Hourly IMGW ALARO forecast        | `https://meteo.imgw.pl/api/v1/forecast/fcapi?m=alaro`  |
+| Synoptic data                     | `https://danepubliczne.imgw.pl/api/data/synop`         |
+| Individual synoptic station       | `https://danepubliczne.imgw.pl/api/data/synop/id/{id}` |
+| Hydrological data                 | `https://danepubliczne.imgw.pl/api/data/hydro/`        |
+| Weather warnings                  | `https://danepubliczne.imgw.pl/api/data/warningsmeteo` |
+| Hydrological warnings             | `https://danepubliczne.imgw.pl/api/data/warningshydro` |
+| Meteorological data               | `https://danepubliczne.imgw.pl/api/data/meteo/`        |
+| Product list                      | `https://danepubliczne.imgw.pl/api/data/product`       |
+| Radar image list                  | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
+| Satellite imagery catalog         | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| PERUN lightning catalog           | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| Temperature forecast catalog      | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| ICON and ALARO point forecasts    | `https://forecastapi.imgw.pl/get`                      |
+| GFS point forecasts               | `https://fcapi-gfs.imgw.pl/get`                        |
+| Warning county boundaries         | `https://meteo.imgw.pl/dyn/data/out1proc.json?v=1.2`   |
+| Warning catchments                | `https://meteo.imgw.pl/dyn/data/zlew.json?v=1.38`      |
 
-IMGW jest traktowane jako źródło bieżących pomiarów, hydro i ostrzeżeń. Prognoza modelowa jest w interfejsie rozdzielona od pomiarów.
+IMGW is treated as the source of current observations, hydrology, and warnings. Model forecasts are kept separate from observations in the interface.
 
-IMGW jest używane tylko dla lokalizacji w Polsce. Dla lokalizacji globalnych oficjalne ostrzeżenia IMGW, dane hydrologiczne IMGW, TERYT i powiatowe filtrowanie ostrzeżeń są niedostępne.
+IMGW is used only for locations in Poland. Official IMGW warnings, IMGW hydrological data, TERYT, and county warning filters are unavailable for global locations.
 
-### Bieżące pomiary na mapie
+### Current observations on the map
 
-Warstwa `Teraz` pobiera przez `/api/imgw/meteo` pomiary ze stacji meteorologicznych IMGW i udostępnia dwa produkty: temperaturę powietrza oraz średnią prędkość i kierunek wiatru. Wartości są obserwacjami punktowymi, a nie interpolowaną mapą warunków pomiędzy stacjami. Kliknięcie markera otwiera szczegóły rekordu, w tym dostępne odczyty wilgotności, maksymalnej prędkości i porywu wiatru, opadu 10-minutowego oraz temperatury gruntu. Każdy parametr zachowuje własny czas pomiaru; wartości niedostępne nie są estymowane, a odczyt starszy o ponad dwie godziny od najnowszego parametru stacji jest jawnie oznaczany jako starszy.
+The `Current` layer fetches IMGW weather-station observations through `/api/imgw/meteo` and exposes air temperature plus average wind speed and direction. These values are point observations, not an interpolated conditions map between stations. Selecting a marker opens record details, including available humidity, maximum wind speed, gust, 10-minute precipitation, and ground-temperature readings. Each parameter keeps its own measurement time; unavailable values are not estimated, and a reading more than two hours older than the station's latest parameter is explicitly marked as older.
 
-UI odrzuca rekordy bez poprawnych współrzędnych, wartości albo czasu pomiaru. Dla wybranego produktu zachowuje pomiary nie starsze niż dwie godziny względem najnowszego rekordu w tej samej odpowiedzi. Etykiety są wybierane ponownie po przesunięciu i zmianie skali mapy z zachowaniem minimalnych odstępów oraz niższego limitu na urządzeniach mobilnych. Jednostki temperatury i wiatru respektują ustawienia użytkownika.
+The UI rejects records without valid coordinates, values, or measurement times. For the selected product, it retains observations no more than two hours older than the newest record in the response. Labels are recalculated after panning or zooming, with minimum spacing and a lower mobile limit. Temperature and wind units follow user preferences.
 
-### Radar IMGW
+### IMGW radar
 
-Widok `/map` korzysta z obrazów radarowych udostępnianych przez publiczny frontend `meteo.imgw.pl`. Aplikacja obsługuje dwa produkty w jednej warstwie `Radar`:
+The `/map` view uses radar images published by the public `meteo.imgw.pl` frontend. One `Radar` layer supports two products:
 
-- `SRI` - szacowane natężenie opadu przy powierzchni w `mm/h`, domyślny produkt dla użytkownika,
-- `CMAX` - maksymalna odbiciowość radarowa w całej kolumnie atmosfery w `dBZ`.
+- `SRI` - estimated surface precipitation intensity in `mm/h`, the default user-facing product,
+- `CMAX` - maximum radar reflectivity across the atmospheric column in `dBZ`.
 
-CMAX nie jest bezpośrednim pomiarem natężenia deszczu przy powierzchni i nie jest prezentowany jako synonim SRI. Route handler `/api/map/radar` waliduje produkt, normalizuje listę klatek oraz wymusza HTTPS dla allowlistowanych hostów obrazów IMGW. Same obrazy są pobierane przez przeglądarkę bezpośrednio z IMGW, aby serwer aplikacji nie pośredniczył w transferze dużych plików.
+CMAX is not a direct measurement of surface rain intensity and is not presented as synonymous with SRI. `/api/map/radar` validates the product, normalizes the frame list, and enforces HTTPS for allowlisted IMGW image hosts. The browser downloads images directly from IMGW so the application server does not proxy large files.
 
-### Modelowa temperatura na mapie
+### Model temperature on the map
 
-Warstwa `Temperatura` pokazuje prognozę temperatury powietrza na wysokości 2 metrów. Nie jest pomiarem stacyjnym i pozostaje oddzielona od obserwacyjnej warstwy `Teraz`. Obsługiwane są modele publikowane przez frontend IMGW:
+The `Temperature` layer presents a 2-metre air-temperature forecast. It is not a station observation and remains separate from the observational `Current` layer. It supports models published by the IMGW frontend:
 
-- `ICON 2.5 km` dla Polski i części Europy Środkowej,
-- `ALARO 4 km` dla szerszego obszaru Europy Środkowej,
-- `GFS 0.25°` dla szerszego zasięgu i dalszego horyzontu.
+- `ICON 2.5 km` for Poland and part of Central Europe,
+- `ALARO 4 km` for a broader Central European area,
+- `GFS 0.25°` for wider coverage and a longer horizon.
 
-Tryb `Automatyczny` preferuje ICON w jego domenie, następnie ALARO, a poza domenami regionalnymi wybiera GFS. Wybór dotyczy całej warstwy, dlatego aplikacja nie tworzy mozaiki modeli z niespójnymi wartościami na granicach domen. Kliknięcie mapy pobiera wartość punktową z tego samego modelu i dla czasu najbliższego wybranej klatce. Dane źródłowe są w kelwinach, normalizacja zwraca stopnie Celsjusza, a UI respektuje ustawienie `°C` lub `°F`.
+`Automatic` prefers ICON in its domain, then ALARO, and selects GFS outside the regional domains. The choice applies to the whole layer, avoiding a mosaic of inconsistent model values at domain boundaries. A map click fetches a point value from the same model and nearest time of the selected frame. Source values are Kelvin, normalization returns Celsius, and the UI follows the `°C` or `°F` setting.
 
-Kafelki mają maksymalną natywną skalę 7 i przy większym zbliżeniu są powiększane przez Leaflet. Dostępna warstwa nie jest pełnym globalnym produktem Windy: zasięg GFS publikowany w katalogu IMGW obejmuje Europę i jej otoczenie. Pełny ICON-EU lub ECMWF wymagałby osobnego procesu przetwarzania danych GRIB i generowania kafelków.
+Tiles have a maximum native zoom of 7 and are enlarged by Leaflet at higher zoom levels. This is not a complete global Windy-style product: GFS coverage in the IMGW catalog includes Europe and its surroundings. Full ICON-EU or ECMWF coverage would require a separate GRIB-processing and tile-generation pipeline.
 
-### Modelowy wiatr na mapie
+### Model wind on the map
 
-Warstwa `Wiatr` pokazuje prognozę wiatru na wysokości 10 metrów jako kolorowe pole prędkości i animowane cząstki poruszające się zgodnie ze składowymi `u` i `v`. Kliknięcie mapy interpoluje wektor w najbliższych komórkach tej samej siatki i pokazuje prędkość w jednostce użytkownika oraz meteorologiczny kierunek, z którego wieje wiatr.
+The `Wind` layer presents the 10-metre wind forecast as a colored speed field and animated particles moving with the `u` and `v` components. Clicking the map interpolates a vector from nearby cells in the same grid and displays speed in the user's unit and the meteorological direction from which the wind blows.
 
-Tryb `Automatyczny` korzysta z regionalnego DWD ICON-EU 7 km dla zbliżeń w domenie europejskiej, z globalnego NOAA GFS 0.25° dla szerokiego widoku kontynentu i z GFS poza domeną ICON-EU. Zapobiega to pobieraniu wielu ciężkich chunków regionalnego modelu wtedy, gdy dodatkowa rozdzielczość nie jest widoczna w danej skali. Ręczny wybór modelu nie jest nadpisywany. ICON-EU jest odczytywany z publicznego archiwum Icechunk/Zarr przygotowanego przez dynamical.org, natomiast dla GFS serwer pobiera wyłącznie składowe `UGRD` i `VGRD` oraz widoczny wycinek przez NOAA NOMADS Grib Filter. ECMWF nie jest używany, ponieważ publiczny dostęp do pełnego pola operacyjnego nie zapewnia tu równie prostego, bezkluczowego kontraktu dla aplikacji.
+`Automatic` uses regional DWD ICON-EU 7 km for zoomed views inside its European domain, global NOAA GFS 0.25° for broad continental views, and GFS outside the ICON-EU domain. This avoids downloading many heavy regional chunks when their additional resolution would not be visible. A manual model selection is never overridden. ICON-EU is read from the public Icechunk/Zarr archive prepared by dynamical.org; for GFS, the server fetches only `UGRD`, `VGRD`, and the visible slice through NOAA NOMADS Grib Filter. ECMWF is not used because public access to its full operational field does not offer an equally simple, keyless contract for this application.
 
-Route handler nie wysyła do klienta surowego GRIB-a. Normalizuje obie siatki do wspólnego kontraktu, ogranicza liczbę punktów zależnie od obszaru i koduje składowe jako `Int16` w Base64. Widok ICON-EU jest dzielony na stabilne kafelki zgodne z natywnym układem chunków źródła. Kafelki zachowują wspólną siatkę próbkowania, są pobierane równolegle i składane progresywnie w przeglądarce, dlatego przesunięcie mapy ponownie wykorzystuje nakładające się fragmenty. UI rysuje złożone pole na Canvas i wykorzystuje `leaflet-wind` do adwekcji cząstek. Animację można wyłączyć; jest też automatycznie pomijana przy systemowej preferencji ograniczonego ruchu.
+The route handler does not send raw GRIB to the client. It normalizes both grids to one contract, limits point count according to area, and Base64-encodes components as `Int16`. The ICON-EU view is divided into stable tiles aligned with the source's native chunks. Tiles share one sampling grid, are fetched concurrently, and are assembled progressively in the browser, allowing overlapping fragments to be reused while panning. The UI draws the combined field on Canvas and uses `leaflet-wind` for particle advection. Animation can be disabled and is skipped automatically when reduced motion is preferred.
 
-### Zobrazowania satelitarne
+### Satellite imagery
 
-Warstwa `Satelita` korzysta z produktów Meteosat publikowanych przez oficjalny frontend IMGW jako kafelki TMS:
+The `Satellite` layer uses Meteosat products published by the official IMGW frontend as TMS tiles:
 
-- `Chmury` - `mtg-hrv-eurol`,
-- `Kolor` - `mtg-natural-color`,
-- `Mikro` - `mtg-day-night-microphysics`,
-- `Para wodna` - `mtg-wv-63`.
+- `Clouds` - `mtg-hrv-eurol`,
+- `Color` - `mtg-natural-color`,
+- `Microphysics` - `mtg-day-night-microphysics`,
+- `Water vapor` - `mtg-wv-63`.
 
-Route handler `/api/map/satellite` pobiera katalog TMS, przyjmuje wyłącznie produkty z allowlisty i zwraca maksymalnie 24 najnowsze klatki. Źródłowy timestamp pozostaje częścią adresu kafelka, natomiast czas prezentowany użytkownikowi uwzględnia 10-minutowe przesunięcie stosowane przez frontend IMGW dla produktów MTG. Kafelki i legendy są pobierane bezpośrednio z serwerów IMGW, bez proxy dużych plików przez wtr.
+`/api/map/satellite` fetches the TMS catalog, accepts only allowlisted products, and returns up to 24 latest frames. The source timestamp remains part of the tile address, while the time shown to users includes the 10-minute offset used by the IMGW frontend for MTG products. Tiles and legends are fetched directly from IMGW rather than proxied as large files through `wtr.`
 
-Zobrazowania obejmują obszar Meteosat udostępniany przez IMGW, a nie cały świat. UI zachowuje atrybucję IMGW-PIB, OpenStreetMap i EUMETSAT. Warunki dalszego wykorzystania danych satelitarnych zależą od kategorii produktu i zastosowania; przed wdrożeniem komercyjnym należy zweryfikować aktualną politykę danych EUMETSAT.
+The imagery covers the Meteosat area made available by IMGW, not the entire world. The UI retains IMGW-PIB, OpenStreetMap, and EUMETSAT attribution. Satellite-data reuse terms depend on the product category and purpose; verify the current EUMETSAT data policy before commercial deployment.
 
-Mapa bazowa korzysta z kafli OpenStreetMap i pokazuje wymaganą atrybucję. Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę publicznego serwera kafli albo skonfigurować dedykowanego dostawcę.
+The base map uses OpenStreetMap tiles and displays the required attribution. Before a high-traffic deployment, review the current public tile-server policy or configure a dedicated provider.
 
-### Wyładowania PERUN
+### PERUN lightning
 
-Warstwa `Wyładowania` korzysta z przezroczystych kafelków `lightnings-5-minute-base-*` publikowanych przez frontend IMGW. Route handler `/api/map/lightning` odczytuje katalog TMS, waliduje ścisły format identyfikatorów i zwraca maksymalnie 96 najnowszych klatek, czyli około 8 godzin historii przy typowym interwale 5 minut. Kafelki są pobierane przez przeglądarkę bezpośrednio z serwerów IMGW.
+The `Lightning` layer uses transparent `lightnings-5-minute-base-*` tiles published by the IMGW frontend. `/api/map/lightning` reads the TMS catalog, validates the strict identifier format, and returns up to 96 latest frames, or roughly 8 hours at the usual five-minute interval. The browser fetches tiles directly from IMGW servers.
 
-PERUN jest systemem detekcji i lokalizacji wyładowań działającym dla Polski i jej otoczenia. Warstwa przedstawia obserwacje, a nie prognozę lub oficjalne ostrzeżenie. Publiczne kafelki nie udostępniają aplikacji osobnych rekordów z polaryzacją, typem i dokładnymi parametrami każdego wyładowania, dlatego UI nie wyświetla takich szczegółów ani liczników.
+PERUN detects and locates lightning over Poland and its surroundings. The layer is an observation, not a forecast or official warning. Public tiles do not expose separate records containing polarity, type, and exact parameters for each discharge, so the UI does not show those details or counters.
 
-### Mapa ostrzeżeń
+### Warning map
 
-Warstwa `Ostrzeżenia` łączy komunikaty z publicznych endpointów `warningsmeteo` i `warningshydro` z oficjalnymi geometriami używanymi przez frontend IMGW. Ostrzeżenia meteorologiczne są przypisywane do powiatów po kodach TERYT, a hydrologiczne do zlewni po `kod_zlewni`. Aplikacja nie wyznacza obszarów na podstawie opisów komunikatów ani nie zastępuje ich uproszczonymi granicami województw.
+The `Warnings` layer joins messages from `warningsmeteo` and `warningshydro` with official geometries used by the IMGW frontend. Weather warnings are assigned to counties by TERYT code, and hydrological warnings to catchments by `kod_zlewni`. The app does not infer areas from message descriptions or replace them with simplified province boundaries.
 
-Filtry `Moje woj.` korzystają z województwa zapisanej lokalizacji. Pozostałe filtry działają na rodzaju zjawiska albo stopniu ostrzeżenia. Kliknięcie obszaru pokazuje wszystkie aktualne i nadchodzące komunikaty przypisane do tej geometrii, z zachowaniem najwyższego aktywnego stopnia jako koloru obszaru.
+`My province` filters use the saved location's province. Other filters apply to phenomenon type or warning severity. Selecting an area shows all current and upcoming messages assigned to that geometry, while the highest active severity determines its color.
 
-### Granice administracyjne mapy
+### Administrative map boundaries
 
-Nakładka granic korzysta bezpośrednio z globalnych kafli wektorowych OpenStreetMap Shortbread. Renderer odczytuje liniowe obiekty `boundaries`: `admin_level=2` jako granice państw oraz `admin_level=4` jako województwa, stany i inne regiony pierwszego poziomu. Regiony są dorysowywane od skali kontynentalnej/krajowej, a przy większym oddaleniu pozostają czytelne granice państw.
+The boundary overlay uses global OpenStreetMap Shortbread vector tiles directly. The renderer reads linear `boundaries` objects: `admin_level=2` for countries and `admin_level=4` for provinces, states, and other first-level regions. Regions are added from continental/country zoom levels, while country boundaries remain legible farther out.
 
-Nakładka stosuje pojedyncze linie bez obwódki i poświaty. Jest renderowana wyłącznie nad kryjącymi zobrazowaniami temperatury, wiatru, radaru i satelity oraz pozostaje niezależna od suwaka pokrycia. Warstwy przezroczyste, takie jak PERUN, korzystają z granic widocznych już na mapie bazowej, dzięki czemu nie powstają podwójne ani świecące kontury. Atrybucja OpenStreetMap pozostaje widoczna na mapie.
+The overlay uses single lines without casing or glow. It is rendered only above opaque temperature, wind, radar, and satellite imagery and remains independent of the coverage slider. Transparent layers such as PERUN use boundaries already visible on the base map, avoiding doubled or glowing outlines. OpenStreetMap attribution remains visible.
 
 ## Open-Meteo
 
-Open-Meteo Forecast API (`https://api.open-meteo.com/v1/forecast`) dostarcza pełny 7-dniowy horyzont prognozy, prawdopodobieństwo opadu i fallback, jeśli IMGW ALARO nie odpowiada. Poza Polską dostarcza także modelowe warunki bieżące dla dashboardu.
+The Open-Meteo Forecast API (`https://api.open-meteo.com/v1/forecast`) supplies the complete 7-day forecast horizon, precipitation probability, and a fallback when IMGW ALARO is unavailable. Outside Poland, it also supplies modelled current conditions for the dashboard.
 
-Open-Meteo Geocoding API (`https://geocoding-api.open-meteo.com/v1/search`) służy do globalnego wyszukiwania miejscowości. Wynik zawiera m.in. `countryCode`, `admin1`, `admin2`, `timezone` i współrzędne, które aplikacja zapisuje w modelu lokalizacji.
+The Open-Meteo Geocoding API (`https://geocoding-api.open-meteo.com/v1/search`) provides global place search. Results include `countryCode`, `admin1`, `admin2`, `timezone`, and coordinates stored in the app's location model.
 
-Przed większym, publicznym lub komercyjnym wdrożeniem należy sprawdzić aktualne warunki korzystania, limity i licencję Open-Meteo albo zastąpić usługę własnym dostawcą.
+Before a larger public or commercial deployment, review current Open-Meteo terms, limits, and licensing, or replace the service with a dedicated provider.
 
-## Capabilities per Region
+## Capabilities by Region
 
-| Capability            | Polska                         | Global                       |
-| --------------------- | ------------------------------ | ---------------------------- |
-| Bieżące warunki       | IMGW Hybrid + fallback `synop` | Open-Meteo model             |
-| Prognoza godzinowa    | IMGW ALARO + Open-Meteo        | Open-Meteo                   |
-| Prognoza dzienna      | IMGW ALARO/Open-Meteo          | Open-Meteo                   |
-| Oficjalne ostrzeżenia | IMGW                           | niedostępne                  |
-| Filtrowanie powiatowe | TERYT                          | niedostępne                  |
-| Briefy                | tak                            | tak, bez oficjalnych alertów |
-| Push alerty oficjalne | IMGW                           | niedostępne                  |
+| Capability             | Poland                          | Global                         |
+| ---------------------- | ------------------------------- | ------------------------------ |
+| Current conditions     | IMGW Hybrid + `synop` fallback  | Open-Meteo model               |
+| Hourly forecast        | IMGW ALARO + Open-Meteo         | Open-Meteo                     |
+| Daily forecast         | IMGW ALARO/Open-Meteo           | Open-Meteo                     |
+| Official warnings      | IMGW                            | unavailable                    |
+| County filtering       | TERYT                           | unavailable                    |
+| Briefs                 | yes                             | yes, without official alerts   |
+| Official push alerts   | IMGW                            | unavailable                    |
 
 ## Nominatim / OpenStreetMap
 
-Opcjonalny reverse geocoding GPS korzysta z publicznego endpointu:
+Optional GPS reverse geocoding uses the public endpoint:
 
 ```text
 https://nominatim.openstreetmap.org/reverse
 ```
 
-Wywołanie następuje wyłącznie po zgodzie użytkownika. Interfejs pokazuje atrybucję OpenStreetMap. Pozycja GPS jest zaokrąglana do trzech miejsc po przecinku, czyli około 100 metrów.
+It is called only after the user consents. The interface displays OpenStreetMap attribution. GPS coordinates are rounded to three decimal places, or approximately 100 metres.
 
-Przed wdrożeniem o większym ruchu należy sprawdzić aktualną politykę użycia publicznej instancji Nominatim albo użyć własnej usługi.
+Before a high-traffic deployment, review the current public Nominatim usage policy or use a dedicated service.
 
-## Cache
+## Caching
 
-| Dane                                | Cache                                      |
-| ----------------------------------- | ------------------------------------------ |
-| IMGW Hybrid                         | 120 sekund, `stale-while-revalidate=300`   |
-| Modelowe warunki bieżące Open-Meteo | 120 sekund, `stale-while-revalidate=300`   |
-| Prognoza modelowa                   | 900 sekund, `stale-while-revalidate=1800`  |
-| Proxy IMGW `danepubliczne.imgw.pl`  | 300 sekund, `stale-while-revalidate=600`   |
-| Pomiary warstwy `Teraz`             | przez cache proxy IMGW                     |
-| Lista klatek radaru IMGW            | 60 sekund, `stale-while-revalidate=300`    |
-| Katalog klatek satelitarnych IMGW   | 60 sekund, `stale-while-revalidate=300`    |
-| Katalog klatek wyładowań PERUN      | 60 sekund, `stale-while-revalidate=300`    |
-| Katalog temperatury modelowej       | 300 sekund, `stale-while-revalidate=900`   |
-| Punktowa temperatura modelowa       | 900 sekund, `stale-while-revalidate=1800`  |
-| Katalog modelowej prognozy wiatru   | 300 sekund, `stale-while-revalidate=900`   |
-| Pole modelowej prognozy wiatru      | 6 godzin; stale fallback do 48 godzin      |
-| Geometrie obszarów ostrzegawczych   | 24 godziny, `stale-while-revalidate=7 dni` |
-| Wyszukiwanie miejscowości           | 24 godziny, `stale-while-revalidate=7 dni` |
-| Reverse geocoding                   | 24 godziny, `stale-while-revalidate=7 dni` |
+| Data                                  | Cache                                      |
+| ------------------------------------- | ------------------------------------------ |
+| IMGW Hybrid                           | 120 seconds, `stale-while-revalidate=300`  |
+| Open-Meteo modelled current conditions| 120 seconds, `stale-while-revalidate=300`  |
+| Model forecast                        | 900 seconds, `stale-while-revalidate=1800` |
+| IMGW `danepubliczne.imgw.pl` proxy    | 300 seconds, `stale-while-revalidate=600`  |
+| `Current` layer observations          | through the IMGW proxy cache               |
+| IMGW radar frame list                 | 60 seconds, `stale-while-revalidate=300`   |
+| IMGW satellite frame catalog          | 60 seconds, `stale-while-revalidate=300`   |
+| PERUN lightning frame catalog         | 60 seconds, `stale-while-revalidate=300`   |
+| Model temperature catalog             | 300 seconds, `stale-while-revalidate=900`  |
+| Model temperature at a point          | 900 seconds, `stale-while-revalidate=1800` |
+| Model wind forecast catalog           | 300 seconds, `stale-while-revalidate=900`  |
+| Model wind forecast field             | 6 hours; stale fallback up to 48 hours     |
+| Warning-area geometries               | 24 hours, `stale-while-revalidate=7 days`  |
+| Place search                          | 24 hours, `stale-while-revalidate=7 days`  |
+| Reverse geocoding                     | 24 hours, `stale-while-revalidate=7 days`  |
 
-Pobrania bieżącej analizy IMGW Hybrid i modelowych warunków bieżących Open-Meteo omijają trwały Data Cache Next.js. Dwuminutowy cache pozostaje na odpowiedzi route handlera, a service worker zachowuje ostatnią poprawną odpowiedź do użycia offline. Dzięki temu wpis zachowany przez poprzedni build nie może zastąpić aktualnych warunków po zmianie lokalizacji.
+Current IMGW Hybrid analysis and Open-Meteo modelled current-condition fetches bypass the persistent Next.js Data Cache. A two-minute cache remains on the route-handler response, and the service worker retains the latest successful response for offline use. This prevents an entry from a previous build from replacing current conditions after a location change.
 
-Service worker dodatkowo może cache'ować odpowiedzi `GET` dla `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/wind`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning` i `/api/map/warning-areas`, aby ostatnio pobrane metadane i geometrie były dostępne przy problemach z siecią. Zewnętrzne obrazy radaru oraz kafelki temperatury, satelitarne, PERUN i granic Shortbread nie są dodawane do nieograniczonego cache service workera; ich dostępność offline zależy od cache HTTP przeglądarki.
+The service worker may additionally cache `GET` responses for `/api/imgw/*`, `/api/imgw-current`, `/api/current-weather`, `/api/forecast`, `/api/map/temperature`, `/api/map/wind`, `/api/map/radar`, `/api/map/satellite`, `/api/map/lightning`, and `/api/map/warning-areas`, keeping recently fetched metadata and geometries available during network problems. External radar images and temperature, satellite, PERUN, and Shortbread boundary tiles are not added to an unbounded service-worker cache; offline availability depends on the browser HTTP cache.
 
-Pola wiatru mają dodatkowy cache serwerowy: pamięć procesu oraz opcjonalne, skompresowane pliki w `WTR_WIND_CACHE_PATH` (domyślnie `./data/wind-cache`). Cache deduplikuje równoległe żądania i może zwrócić ostatnią poprawną siatkę przez maksymalnie 48 godzin, gdy dostawca chwilowo nie odpowiada. Katalog jest ograniczony do 1536 plików, aby pomieścić stabilne kafelki kilku terminów.
+Wind fields have an additional server cache: process memory and optional compressed files in `WTR_WIND_CACHE_PATH` (default `./data/wind-cache`). The cache deduplicates concurrent requests and can return the latest valid grid for up to 48 hours when the provider is temporarily unavailable. The directory is capped at 1,536 files to hold stable tiles for several forecast times.
 
-Odczyty ICON-EU współdzielą również ograniczony pamięciowy cache surowych zakresów Icechunk/Zarr. Jego domyślny limit wynosi 96 MiB i można go zmienić przez `WTR_WIND_BYTE_CACHE_MB`. Jest szczególnie istotny przy przełączaniu terminów, ponieważ natywny chunk ICON-EU zawiera wszystkie 93 kroki prognozy. Po pełnym pobraniu bieżącego pola klient bez blokowania interfejsu przygotowuje sąsiednie terminy dla tych samych kafelków.
+ICON-EU reads also share a bounded in-memory cache of raw Icechunk/Zarr ranges. Its default limit is 96 MiB and can be changed with `WTR_WIND_BYTE_CACHE_MB`. This is especially useful when switching forecast times because a native ICON-EU chunk contains all 93 forecast steps. After the current field is fully fetched, the client prepares adjacent times for the same tiles without blocking the UI.
 
-## Ograniczenia Źródeł
+## Source Limitations
 
-- Endpoint IMGW Hybrid jest częścią publicznego frontendu `meteo.imgw.pl`, ale nie jest opisany w stabilnej dokumentacji `danepubliczne.imgw.pl`.
-- Endpoint listy obrazów radaru także jest częścią publicznego frontendu `meteo.imgw.pl`, a nie stabilnie wersjonowanej dokumentacji API.
-- Katalog TMS oraz adresy kafelków satelitarnych są elementem publicznego frontendu IMGW, a nie stabilnie wersjonowanym API; parser i allowlista izolują ewentualną zmianę formatu od UI.
-- Kafelki wyładowań PERUN pochodzą z tego samego niewersjonowanego katalogu frontendu IMGW i mogą wymagać dostosowania parsera, jeśli IMGW zmieni nazwy albo sposób publikacji produktu.
-- Kafelki temperatury oraz punktowe endpointy ICON, ALARO i GFS pochodzą z publicznego frontendu IMGW, nie ze stabilnie wersjonowanego API. Zmiana nazw produktów, tokenu frontendu albo formatu odpowiedzi może wymagać aktualizacji integracji.
-- Pliki geometrii powiatów i zlewni pochodzą z publicznego frontendu IMGW, ale nie są stabilnie wersjonowanym API. Route handler waliduje ich strukturę i zwraca kontrolowany błąd, gdy format przestaje być obsługiwany.
-- Publiczny endpoint synoptyczny IMGW zwraca najnowszy pomiar, a nie historię odczytów.
-- IMGW ALARO zwykle dostarcza krótszy horyzont godzinowy niż 7 dni; Open-Meteo uzupełnia dalszy zakres.
-- `wtr.` nie generuje fikcyjnych danych pogodowych.
+- The IMGW Hybrid endpoint is part of the public `meteo.imgw.pl` frontend but is not documented in the stable `danepubliczne.imgw.pl` documentation.
+- The radar image-list endpoint is also part of the public `meteo.imgw.pl` frontend rather than a stable, versioned API.
+- The TMS catalog and satellite tile URLs belong to the public IMGW frontend rather than a stable, versioned API; the parser and allowlist isolate possible format changes from the UI.
+- PERUN lightning tiles come from the same unversioned IMGW frontend catalog and may require parser changes if IMGW changes product naming or publication.
+- Temperature tiles and ICON, ALARO, and GFS point endpoints come from the public IMGW frontend, not a stable, versioned API. Changes to product names, frontend tokens, or response formats may require integration updates.
+- County and catchment geometry files come from the public IMGW frontend and are not a stable, versioned API. The route handler validates their structure and returns a controlled error when the format is no longer supported.
+- The public IMGW synoptic endpoint returns the latest observation, not a measurement history.
+- IMGW ALARO usually provides a shorter hourly horizon than 7 days; Open-Meteo fills the remaining range.
+- `wtr.` does not generate fictional weather data.

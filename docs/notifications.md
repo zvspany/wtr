@@ -1,17 +1,19 @@
-# Powiadomienia Web Push
+# Web Push Notifications
 
-Powiadomienia obejmują:
+English | [Polski](pl/notifications.md)
 
-- nowe ostrzeżenia meteorologiczne IMGW dla Polski,
-- poranny brief dnia,
-- wieczorny brief z prognozą na jutro,
-- testowe powiadomienie wysyłane z `/settings`.
+Notifications include:
 
-Konfiguracja użytkownika znajduje się w widoku `/settings`.
+- new IMGW weather warnings for Poland,
+- a morning daily brief,
+- an evening forecast brief for tomorrow,
+- a test notification sent from `/settings`.
 
-## Wymagania
+Users configure notifications in `/settings`.
 
-Do wysyłki Web Push potrzebne są klucze VAPID:
+## Requirements
+
+VAPID keys are required to send Web Push notifications:
 
 ```bash
 WEB_PUSH_VAPID_PUBLIC_KEY=
@@ -19,70 +21,70 @@ WEB_PUSH_VAPID_PRIVATE_KEY=
 WEB_PUSH_VAPID_SUBJECT=mailto:admin@example.com
 ```
 
-Klucze można wygenerować poleceniem:
+Generate the keys with:
 
 ```bash
 npx web-push generate-vapid-keys
 ```
 
-Endpointy harmonogramu wymagają też sekretu crona w produkcji:
+Scheduled endpoints also require a cron secret in production:
 
 ```bash
 NOTIFICATIONS_CRON_SECRET=
 ```
 
-Subskrypcje Web Push i historia wysyłek są zapisywane w SQLite:
+Web Push subscriptions and delivery history are stored in SQLite:
 
 ```bash
 WTR_DATABASE_PATH=./data/wtr.sqlite
 ```
 
-Jeśli zmienna nie jest ustawiona, aplikacja używa `./data/wtr.sqlite` względem katalogu projektu.
+When the variable is unset, the app uses `./data/wtr.sqlite` relative to the project directory.
 
-## Preferencje Subskrypcji
+## Subscription Preferences
 
-Subskrypcja Web Push zapisuje:
+A Web Push subscription stores:
 
-- endpoint subskrypcji przeglądarki,
-- region pogodowy `PL` albo `GLOBAL`,
-- województwo dla oficjalnych ostrzeżeń IMGW w Polsce,
-- język interfejsu,
-- czy ostrzeżenia są aktywne,
-- czy aktywny jest brief poranny,
-- czy aktywny jest brief na jutro,
-- współrzędne i nazwę lokalizacji,
-- powiat TERYT rozwiązany przestrzennie dla trybu lokalizacji,
-- wybrane jednostki prezentacyjne dla briefów wysyłanych z serwera: temperaturę, wiatr, opad, ciśnienie i dystans.
+- the browser subscription endpoint,
+- the `PL` or `GLOBAL` weather region,
+- the province used for official IMGW warnings in Poland,
+- the interface language,
+- whether warnings are enabled,
+- whether the morning brief is enabled,
+- whether the brief for tomorrow is enabled,
+- the location coordinates and name,
+- the TERYT county resolved spatially for location mode,
+- the presentation units selected for server-generated briefs: temperature, wind, precipitation, pressure, and distance.
 
-W trybie lokalizacji worker wyznacza powiat bezpośrednio ze współrzędnych i oficjalnej geometrii IMGW, a następnie filtruje ostrzeżenia po TERYT. Tryb ręcznego wyboru województwa pozostaje jawnie wojewódzki. Ta sama geometria jest używana przez brief poranny i wieczorny.
+In location mode, the worker resolves the county directly from the coordinates and official IMGW geometry, then filters warnings by TERYT. Manual province mode remains explicitly province-wide. The morning and evening briefs use the same geometry.
 
-Dla subskrypcji `GLOBAL` oficjalne ostrzeżenia IMGW są wyłączone, `province` może być puste, a powiadomienia mogą obejmować brief poranny i brief na jutro oparte o prognozę modelową Open-Meteo.
+For `GLOBAL` subscriptions, official IMGW warnings are disabled, `province` may be empty, and notifications may include morning and tomorrow briefs based on the Open-Meteo model forecast.
 
-## Worker Self-Hosted
+## Self-Hosted Worker
 
-Worker powiadomień uruchamia się osobno od aplikacji:
+The notification worker runs separately from the app:
 
 ```bash
 npm run notifications:worker
 ```
 
-Wymaga równolegle działającej aplikacji Next.js. Domyślnie odpytuje:
+It requires a running Next.js application. By default, it calls:
 
 ```bash
 http://127.0.0.1:3000
 ```
 
-Jeśli aplikacja działa pod innym adresem albo portem, ustaw:
+When the application uses another address or port, set:
 
 ```bash
 WTR_APP_URL=http://127.0.0.1:4000
 ```
 
-Worker wczytuje `.env` i `.env.local`. Zmienne ustawione bezpośrednio w shellu mają pierwszeństwo.
+The worker loads `.env` and `.env.local`. Variables set directly in the shell take precedence.
 
-## Harmonogram
+## Schedule
 
-Domyślna konfiguracja:
+Default configuration:
 
 ```bash
 NOTIFICATIONS_WARNING_INTERVAL_MINUTES=5
@@ -91,42 +93,41 @@ NOTIFICATIONS_MORNING_BRIEF_TIME=07:00
 NOTIFICATIONS_TOMORROW_BRIEF_TIME=18:00
 ```
 
-Worker:
+The worker:
 
-- co minutę zapisuje heartbeat używany przez diagnostykę w `/settings`,
-- sprawdza nowe ostrzeżenia co 5 minut,
-- co 5 minut odpytuje endpointy briefów,
-- endpoint `/api/notifications/daily-brief` wysyła po 07:00 lokalnego czasu zapisanego w subskrypcji,
-- endpoint `/api/notifications/tomorrow-brief` wysyła po 18:00 lokalnego czasu zapisanego w subskrypcji,
-- uruchamia należne zadania równolegle, więc wolne sprawdzanie IMGW nie blokuje briefu porannego ani wieczornego,
-- ogranicza czas pojedynczego wywołania endpointu i ponawia niewysłane briefy przy kolejnych przebiegach.
+- records a heartbeat every minute for diagnostics in `/settings`,
+- checks for new warnings every 5 minutes,
+- polls the brief endpoints every 5 minutes,
+- lets `/api/notifications/daily-brief` send after 07:00 in the local time stored with the subscription,
+- lets `/api/notifications/tomorrow-brief` send after 18:00 in the local time stored with the subscription,
+- runs due tasks concurrently, so a slow IMGW warning check does not block either brief,
+- limits each endpoint call and retries unsent briefs on subsequent passes.
 
-Endpointy harmonogramu nie uruchamiają się same bez workera albo zewnętrznego crona.
+Scheduled endpoints do not run on their own without the worker or an external cron service.
 
-Endpointy briefów zwracają diagnostykę JSON z polami `subscriptions`, `eligibleSubscriptions`, `sent`, `skipped`,
-`failed` oraz `skippedReasons`. Dla problemów z harmonogramem najważniejsze powody to:
+The brief endpoints return JSON diagnostics with `subscriptions`, `eligibleSubscriptions`, `sent`, `skipped`, `failed`, and `skippedReasons`. The most relevant schedule-related reasons are:
 
-- `disabled` - subskrypcja istnieje, ale dany brief nie jest włączony w zapisanym stanie serwera,
-- `missingLocation` - brief jest włączony, ale subskrypcja nie ma współrzędnych,
-- `beforeTime` - lokalny czas subskrypcji jest jeszcze przed skonfigurowaną godziną,
-- `alreadySent` - brief dla tej lokalnej daty został już oznaczony jako wysłany,
-- `noBrief` - prognoza nie pozwoliła zbudować treści briefu.
+- `disabled` - the subscription exists, but that brief is not enabled in the server-side state,
+- `missingLocation` - the brief is enabled, but the subscription has no coordinates,
+- `beforeTime` - the subscription's local time is earlier than the configured delivery time,
+- `alreadySent` - a brief for that local date has already been marked as sent,
+- `noBrief` - the forecast could not produce brief content.
 
-## Diagnostyka
+## Diagnostics
 
-SQLite przechowuje pojedynczy heartbeat workera oraz ostatnią próbę, sukces, awarię i wynik każdego zadania harmonogramu. Nie jest tworzony nieograniczony dziennik przebiegów.
+SQLite stores one worker heartbeat plus the last attempt, success, failure, and result for each scheduled task. It does not create an unbounded execution log.
 
-W `/settings` urządzenie może odczytać:
+In `/settings`, a device can read:
 
-- czy heartbeat workera jest nie starszy niż 2 minuty,
-- czas ostatniego poprawnego sprawdzenia ostrzeżeń,
-- ostatni brief poranny i wieczorny wysłany na endpoint Web Push tego urządzenia.
+- whether the worker heartbeat is no more than 2 minutes old,
+- the time of the latest successful warning check,
+- the latest morning and evening briefs sent to that device's Web Push endpoint.
 
-Endpoint `/api/notifications/status` wymaga istniejącego endpointu subskrypcji i nie zwraca historii innych urządzeń.
+`/api/notifications/status` requires an existing subscription endpoint and does not return the history of other devices.
 
-## Zewnętrzny Cron
+## External Cron
 
-Jeśli nie używasz `npm run notifications:worker`, zewnętrzny cron powinien wywoływać:
+When `npm run notifications:worker` is not used, an external cron service should call:
 
 ```text
 POST /api/notifications/heartbeat
@@ -135,21 +136,21 @@ GET /api/notifications/daily-brief
 GET /api/notifications/tomorrow-brief
 ```
 
-W produkcji dodaj jeden z nagłówków:
+In production, include either header:
 
 ```http
 Authorization: Bearer <NOTIFICATIONS_CRON_SECRET>
 x-cron-secret: <NOTIFICATIONS_CRON_SECRET>
 ```
 
-## Platformy
+## Platforms
 
-- iOS/iPadOS wymaga dodania PWA do ekranu początkowego i uruchomienia aplikacji z ikony.
-- Android i desktop nie są blokowane wymogiem `standalone`, jeśli przeglądarka obsługuje Web Push.
-- GPS i powiadomienia wymagają bezpiecznego kontekstu HTTPS poza wyjątkami typu `localhost`.
+- iOS/iPadOS requires installing the PWA on the Home Screen and opening it from its icon.
+- Android and desktop are not blocked by a `standalone` requirement when the browser supports Web Push.
+- GPS and notifications require a secure HTTPS context, except for cases such as `localhost`.
 
-## Ograniczenia
+## Limitations
 
-`lib/push-store.ts` przechowuje subskrypcje i historię wysyłek w lokalnym SQLite przez `better-sqlite3`. Dane przetrwają restart procesu, jeśli plik wskazany przez `WTR_DATABASE_PATH` znajduje się w trwałym katalogu. Na self-hostingu warto backupować plik bazy razem z plikami `-wal` i `-shm`, jeśli istnieją.
+`lib/push-store.ts` stores subscriptions and delivery history in local SQLite through `better-sqlite3`. Data survives a process restart when the file selected by `WTR_DATABASE_PATH` is in persistent storage. For self-hosting, back up the database together with its `-wal` and `-shm` files when present.
 
-Powiadomienie testowe jest wysyłane na konkretny endpoint subskrypcji przekazany z `/settings`, a nie broadcastowane do wszystkich urządzeń.
+The test notification is sent to the specific subscription endpoint provided by `/settings`; it is not broadcast to every device.

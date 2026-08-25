@@ -1,148 +1,150 @@
-# Logika Pogody i Fallbacki
+# Weather Logic and Fallbacks
 
-`wtr.` rozdziela bieżące pomiary, lokalną analizę IMGW Hybrid, prognozę modelową i ostrzeżenia. Prognoza nie jest przedstawiana jako pomiar IMGW.
+English | [Polski](pl/weather-logic.md)
 
-## Region i Kontrakt Danych
+`wtr.` keeps current observations, local IMGW Hybrid analysis, model forecasts, and warnings separate. A forecast is not presented as an IMGW observation.
 
-Aplikacja rozpoznaje dwa regiony pogodowe:
+## Region and Data Contract
 
-- `PL` - lokalizacje w Polsce,
-- `GLOBAL` - wszystkie pozostałe lokalizacje.
+The app recognizes two weather regions:
 
-Region jest częścią modelu lokalizacji i odpowiedzi pogodowych. UI powinien bazować na capabilities i metadanych źródła, a nie rozsiewać własne warunki po kraju.
+- `PL` - locations in Poland,
+- `GLOBAL` - all other locations.
 
-Każda znormalizowana odpowiedź bieżących warunków zawiera metadane:
+The region is part of both the location model and weather responses. The UI should use capabilities and source metadata instead of scattering country-specific conditions throughout the interface.
 
-- `source`, np. `IMGW` albo `OPEN_METEO`,
-- `sourceLabel` dla UI,
-- `sourceType`, np. `hybrid` albo `model`,
+Each normalized current-conditions response includes:
+
+- `source`, such as `IMGW` or `OPEN_METEO`,
+- `sourceLabel` for the UI,
+- `sourceType`, such as `hybrid` or `model`,
 - `isOfficial`,
 - `region`,
-- `fetchedAt` i `measuredAt`/czas aktualizacji.
+- `fetchedAt` and `measuredAt`/update time.
 
-## Bieżące Warunki
+## Current Conditions
 
-Dashboard hero korzysta z `/api/current-weather`.
+The dashboard hero uses `/api/current-weather`.
 
-Dla `PL` endpoint używa publicznego endpointu IMGW Hybrid oficjalnego portalu `meteo.imgw.pl`. Dla `GLOBAL` używa modelowych bieżących warunków Open-Meteo i nie opisuje ich jako pomiaru.
+For `PL`, the endpoint uses the IMGW Hybrid endpoint exposed by the official `meteo.imgw.pl` portal. For `GLOBAL`, it uses Open-Meteo modelled current conditions and does not describe them as observations.
 
-Normalizacja w `lib/imgw-current-api.ts`:
+Normalization in `lib/imgw-current-api.ts`:
 
-- bierze pod uwagę tylko rekordy `Type_Ten_Minutes` i `Type_Hour`,
-- wymaga realnych wartości liczbowych dla pełnego rekordu pogodowego,
-- nie traktuje `null` jako kompletnej wartości,
-- preferuje pełny rekord 10-minutowy,
-- jeśli pełny rekord 10-minutowy jest o ponad 2 godziny starszy od pełnego rekordu godzinowego, wybiera świeższy rekord godzinowy,
-- zachowuje lokalny opad MERGE jako częściową analizę, jeśli nie ma pełnych parametrów.
+- considers only `Type_Ten_Minutes` and `Type_Hour` records,
+- requires actual numeric values for a complete weather record,
+- does not treat `null` as a complete value,
+- prefers a complete 10-minute record,
+- selects the newer hourly record when a complete 10-minute record is more than 2 hours older than a complete hourly record,
+- preserves local MERGE precipitation as a partial analysis when complete parameters are unavailable.
 
-Jeśli Hybrid nie dostarcza pełnych danych, UI jawnie korzysta z fallbacku `synop`. Gdy najbliższa stacja jest oddalona o co najmniej 30 km, aplikacja ostrzega, że lokalne warunki mogą się różnić.
+When Hybrid does not provide complete data, the UI explicitly uses the `synop` fallback. If the nearest station is at least 30 km away, the app warns that local conditions may differ.
 
-## Prognoza Modelowa
+## Model Forecast
 
-Route handler `/api/forecast` dla `PL` pobiera równolegle:
+For `PL`, `/api/forecast` fetches concurrently:
 
-- pełne 7 dni Open-Meteo,
-- godzinowe IMGW ALARO.
+- the full 7 days from Open-Meteo,
+- hourly IMGW ALARO data.
 
-W godzinach pokrytych przez ALARO parametry IMGW mają pierwszeństwo. Open-Meteo dostarcza prawdopodobieństwo opadu i dalszy horyzont do 7 dni. Awaria ALARO pozostawia działający fallback Open-Meteo.
+IMGW parameters take precedence during hours covered by ALARO. Open-Meteo supplies precipitation probability and extends the horizon to 7 days. If ALARO fails, Open-Meteo remains a working fallback.
 
-Dla `GLOBAL` route handler nie odpytuje IMGW ALARO i używa Open-Meteo z `timezone=auto`.
+For `GLOBAL`, the route handler does not query IMGW ALARO and uses Open-Meteo with `timezone=auto`.
 
-Dashboard pokazuje:
+The dashboard shows:
 
-- regułowy brief dnia,
-- najbliższe 24 przyszłe godziny,
-- wykresy pełnego bieżącego dnia.
+- a rule-based daily brief,
+- the next 24 future hours,
+- charts for the full current day.
 
-Widok szczegółowy dnia korzysta z pełnego zestawu godzin dla wybranej daty.
+The detailed day view uses the complete set of hours for the selected date.
 
-Daty godzin i dni są oceniane w strefie czasowej zwróconej z prognozą. Dashboard odrzuca minione dni z odpowiedzi zapisanej w cache, nadaje etykietę „Dzisiaj” wyłącznie rekordowi o faktycznie bieżącej dacie i odświeża prognozę co 15 minut podczas aktywnej sesji.
+Hourly and daily dates are evaluated in the time zone returned with the forecast. The dashboard discards past days from cached responses, assigns “Today” only to the record whose date is actually current, and refreshes the forecast every 15 minutes during an active session.
 
-## Ostrzeżenia
+## Warnings
 
-Ostrzeżenia meteorologiczne IMGW zawierają kody powiatów TERYT, a ostrzeżenia hydrologiczne kody zlewni. `lib/warning-area-resolution.ts` ustala oficjalny obszar zawierający współrzędne lokalizacji i dopasowuje komunikaty do powiatu albo zlewni. Dashboard, mapa, briefy i endpoint punktowy korzystają z tego samego resolvera.
+IMGW weather warnings contain county TERYT codes, while hydrological warnings contain catchment codes. `lib/warning-area-resolution.ts` finds the official area containing the location coordinates and matches messages to the county or catchment. The dashboard, map, briefs, and point endpoint use the same resolver.
 
-Ostrzeżenia są capability tylko dla `PL`. Dla `GLOBAL` widok `/warnings` pokazuje stan niedostępności oficjalnych ostrzeżeń i nie traktuje prognozy modelowej jako oficjalnego alertu.
+Warnings are a capability only for `PL`. For `GLOBAL`, `/warnings` displays that official warnings are unavailable and does not treat model output as an official alert.
 
-Zasady UI:
+UI rules:
 
-- lokalny obszar jest priorytetyzowany,
-- ostrzeżenia meteo są pokazywane przed hydrologicznymi,
-- dla lokalizacji punktowej meteo jest filtrowane po powiecie wyznaczonym z geometrii,
-- hydro jest filtrowane po zlewni zawierającej punkt,
-- ręczny wybór obszaru powiadomień zachowuje filtrowanie wojewódzkie,
-- dashboard pokazuje kompaktowo tylko aktywne i nadchodzące ostrzeżenia meteo dla wybranego obszaru,
-- wygasłe ostrzeżenia są filtrowane po `validTo` względem czasu przeglądarki.
+- prioritize the local area,
+- display weather warnings before hydrological warnings,
+- filter weather warnings for a point location by the county resolved from geometry,
+- filter hydrological warnings by the catchment containing the point,
+- preserve province-wide filtering for manually selected notification areas,
+- show only active and upcoming weather warnings for the selected area in the compact dashboard view,
+- filter expired warnings by comparing `validTo` with the browser time.
 
-## Briefy
+## Briefs
 
-Brief dnia i brief na jutro są generowane deterministycznie w `lib/weather-brief.ts`. Nie są odpowiedzią modelu AI i nie wymagają klucza OpenAI API.
+The daily brief and tomorrow brief are generated deterministically in `lib/weather-brief.ts`. They are not AI model responses and require no OpenAI API key.
 
-Brief dnia analizuje najbliższe 24 godziny prognozy modelowej oraz aktywne i nadchodzące ostrzeżenia meteo dla obszaru użytkownika.
+The daily brief analyzes the next 24 hours of model forecasts and active or upcoming weather warnings for the user's area.
 
-Brief na jutro analizuje pełny jutrzejszy dzień prognozy. Może informować o burzach na podstawie kodów pogodowych modelu nawet wtedy, gdy IMGW nie opublikowało oficjalnego ostrzeżenia.
+The tomorrow brief analyzes the full next day. It may mention thunderstorms based on model weather codes even when IMGW has not issued an official warning.
 
-Dla `GLOBAL` briefy korzystają z Open-Meteo i pomijają oficjalne ostrzeżenia IMGW.
+For `GLOBAL`, briefs use Open-Meteo and omit official IMGW warnings.
 
-## Opad i Pomiary Synoptyczne
+## Precipitation and Synoptic Observations
 
-Pole `synop.suma_opadu` jest akumulowaną sumą opadu. Nie oznacza, że pada w tej chwili, i nie steruje animacją deszczu.
+`synop.suma_opadu` is accumulated precipitation. It does not indicate that precipitation is currently falling and does not control the rain animation.
 
-IMGW Hybrid dostarcza m.in. opad 10-minutowy. Ten parametr jest prezentowany oddzielnie od akumulowanej sumy opadu stacji.
+IMGW Hybrid includes, among other fields, 10-minute precipitation. This parameter is presented separately from a station's accumulated precipitation.
 
-## Stany Pogody
+## Weather Conditions
 
-Prognoza godzinowa i dzienna rozpoznaje:
+Hourly and daily forecasts recognize:
 
-| Stan           | Opis w interfejsie     |
-| -------------- | ---------------------- |
-| `clear`        | Bezchmurnie            |
-| `partlyCloudy` | Częściowe zachmurzenie |
-| `cloudy`       | Pochmurno              |
-| `fog`          | Mgła                   |
-| `drizzle`      | Mżawka                 |
-| `rain`         | Opady deszczu          |
-| `snow`         | Opady śniegu           |
-| `thunderstorm` | Burza                  |
-| `unknown`      | Brak opisu             |
+| Condition      | Interface description |
+| -------------- | --------------------- |
+| `clear`        | Clear                 |
+| `partlyCloudy` | Partly cloudy         |
+| `cloudy`       | Cloudy                |
+| `fog`          | Fog                   |
+| `drizzle`      | Drizzle               |
+| `rain`         | Rain                  |
+| `snow`         | Snow                  |
+| `thunderstorm` | Thunderstorm          |
+| `unknown`      | No description        |
 
-Bieżąca analiza IMGW Hybrid rozpoznaje bezpośrednio opad deszczu, śnieg i burzę. Dashboard hero używa opisu warunków w następującym priorytecie:
+Current IMGW Hybrid analysis directly identifies rain, snow, and thunderstorms. The dashboard hero selects its conditions description in this order:
 
-1. bieżące zjawisko z IMGW Hybrid: `Burza`, `Opady śniegu`, `Opady deszczu`,
-2. silny wiatr od `8 m/s`: `Silny wiatr`,
-3. bieżący kod pogody i zachmurzenie z IMGW Hybrid,
-4. najbliższa godzina prognozy modelowej, jeśli Hybrid nie daje opisu nieba,
-5. wysoka wilgotność od `90%`: `Wilgotno`,
-6. fallback: `Pogodnie`.
+1. current IMGW Hybrid phenomenon: `Thunderstorm`, `Snow`, `Rain`,
+2. strong wind from `8 m/s`: `Strong wind`,
+3. current IMGW Hybrid weather code and cloud cover,
+4. the nearest model-forecast hour when Hybrid supplies no sky description,
+5. high humidity from `90%`: `Humid`,
+6. fallback: `Fair`.
 
-Pole `Cloud` z IMGW Hybrid jest używane jako opis nieba:
+The IMGW Hybrid `Cloud` field is used for the sky description:
 
-| Cloud   | Opis w hero                      |
-| ------- | -------------------------------- |
-| `>= 75` | Pochmurno                        |
-| `>= 25` | Częściowe zachmurzenie           |
-| `< 25`  | brak osobnego opisu zachmurzenia |
+| Cloud   | Hero description            |
+| ------- | --------------------------- |
+| `>= 75` | Cloudy                      |
+| `>= 25` | Partly cloudy               |
+| `< 25`  | no separate cloud description |
 
-Jednostki temperatury, wiatru, opadu, ciśnienia i dystansu wybierane w `/settings` dotyczą prezentacji w UI, briefach i powiadomieniach. Dane źródłowe oraz progi logiki pogody pozostają liczone w `°C`, `m/s`, `mm`, `hPa` i `km`.
+Temperature, wind, precipitation, pressure, and distance units selected in `/settings` affect presentation in the UI, briefs, and notifications. Source data and weather-logic thresholds remain in `°C`, `m/s`, `mm`, `hPa`, and `km`.
 
-## Mood i Efekty Wizualne
+## Mood and Visual Effects
 
-Hero aktualnej pogody używa uproszczonego moodu do wyboru ikony, tekstu i małego akcentu stanu.
+The current-weather hero uses a simplified mood to choose its icon, text, and small state accent.
 
-| Mood     | Reguła                               |
-| -------- | ------------------------------------ |
-| `night`  | godzina przed `06:00` lub od `21:00` |
-| `wind`   | wiatr od `8 m/s`                     |
-| `cold`   | temperatura do `3°C`                 |
-| `cloudy` | wilgotność od `80%`                  |
-| `warm`   | temperatura od `20°C`                |
-| `mild`   | pozostałe przypadki                  |
+| Mood     | Rule                                  |
+| -------- | ------------------------------------- |
+| `night`  | before `06:00` or from `21:00`        |
+| `wind`   | wind from `8 m/s`                     |
+| `cold`   | temperature up to `3°C`               |
+| `cloudy` | humidity from `80%`                   |
+| `warm`   | temperature from `20°C`               |
+| `mild`   | all remaining cases                   |
 
-Warstwa efektów wizualnych jest ograniczona do subtelnych efektów informacyjnych: kropli przy lokalnym opadzie oraz błysku przy burzy. Mood hero jest heurystyką, a nie pełną klasyfikacją sterowaną kodem warunków IMGW Hybrid.
+Visual effects are limited to subtle informational cues: drops for local precipitation and a flash for thunderstorms. The hero mood is a heuristic, not a complete classification driven by the IMGW Hybrid condition code.
 
-## Podgląd Efektów w Development
+## Development Effect Preview
 
-W trybie deweloperskim można wymusić samą nakładkę efektu na karcie pogody przez parametr URL. Nie zmienia to danych pogodowych, temperatury, opisu ani ikon.
+In development, a URL parameter can force only the visual-effect overlay on the weather card. It does not alter weather data, temperature, descriptions, or icons.
 
 ```text
 /?effect=rain
@@ -151,4 +153,4 @@ W trybie deweloperskim można wymusić samą nakładkę efektu na karcie pogody 
 /?effect=none
 ```
 
-Ten mechanizm działa tylko przy `NODE_ENV=development`, np. podczas `npm run dev`. Produkcyjny build ignoruje te parametry i używa wyłącznie rzeczywistych danych pogodowych.
+This mechanism works only with `NODE_ENV=development`, for example during `npm run dev`. Production builds ignore these parameters and use only actual weather data.

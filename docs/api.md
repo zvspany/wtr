@@ -1,76 +1,78 @@
-# Wewnętrzne Endpointy API
+# Internal API Endpoints
 
-Wszystkie zewnętrzne źródła danych są wywoływane przez route handlery Next.js w `app/api`. Dzięki temu aplikacja ma jedno miejsce na walidację parametrów, cache, normalizację błędów i obsługę ograniczeń przeglądarki.
+English | [Polski](pl/api.md)
 
-Publiczny dokument OpenAPI dla integracji Open WebUI jest dostępny pod `GET /openapi.json`. Opisuje wyłącznie kompaktowy zestaw pięciu endpointów `/api/ai/*`: wyszukiwanie i odwrotne ustalanie lokalizacji, bieżącą pogodę, prognozę oraz ostrzeżenia IMGW dla punktu. AI API korzysta z tych samych funkcji serwerowych co pełne endpointy aplikacji, ale usuwa pola frontendowe i ogranicza prognozę godzinową do maksymalnie 48 godzin. Nie obejmuje endpointów administracyjnych, powiadomień, map ani surowych danych IMGW.
+All external data sources are accessed through Next.js route handlers in `app/api`. This provides one place for parameter validation, caching, error normalization, and browser-related constraints.
 
-### Kompaktowe API dla AI
+The public OpenAPI document for Open WebUI integrations is available at `GET /openapi.json`. It describes only a compact set of five `/api/ai/*` endpoints: location search and reverse lookup, current weather, forecast, and IMGW warnings for a point. The AI API uses the same server functions as the full application endpoints, but removes frontend fields and limits hourly forecasts to at most 48 hours. It excludes administrative, notification, map, and raw IMGW endpoints.
 
-| Metoda | Endpoint                                                                                                                        | Przeznaczenie                                                                                                                             |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/ai/locations/search?query={query}&language={pl\|en}`                                                                      | Zwraca maksymalnie trzy dopasowane lokalizacje bez zduplikowanych pól administracyjnych.                                                  |
-| `GET`  | `/api/ai/locations/reverse?latitude={lat}&longitude={lon}&language={pl\|en}`                                                    | Zwraca zwięzłą nazwę i kontekst administracyjny punktu.                                                                                   |
-| `GET`  | `/api/ai/current-weather?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                                    | Zwraca najważniejsze bieżące parametry bez technicznych metadanych źródła.                                                                |
-| `GET`  | `/api/ai/forecast?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}&startDate={YYYY-MM-DD}&days={1..7}&detail={daily\|hourly}` | Zwraca agregaty dzienne albo wyłącznie godziny z żądanego zakresu; `days` domyślnie wynosi `1`, a wariant godzinowy ma limit 48 rekordów. |
-| `GET`  | `/api/ai/warnings/point?latitude={lat}&longitude={lon}&kind={meteo\|hydro\|all}`                                                | Zwraca ostrzeżenia dotyczące punktu bez kodów TERYT, zlewni i innych pól matchingu.                                                       |
+### Compact AI API
 
-`GET /api/health` zwraca niecache'owany stan dostępności aplikacji. Klient używa go do odróżnienia braku internetu od niedostępnego serwera i do odświeżenia danych po ponownym połączeniu.
+| Method | Endpoint                                                                                                                        | Purpose                                                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/ai/locations/search?query={query}&language={pl\|en}`                                                                      | Returns up to three matching locations without duplicate administrative fields.                                                                      |
+| `GET`  | `/api/ai/locations/reverse?latitude={lat}&longitude={lon}&language={pl\|en}`                                                    | Returns a concise place name and administrative context for a point.                                                                                  |
+| `GET`  | `/api/ai/current-weather?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                                    | Returns the most important current parameters without technical source metadata.                                                                     |
+| `GET`  | `/api/ai/forecast?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}&startDate={YYYY-MM-DD}&days={1..7}&detail={daily\|hourly}` | Returns daily aggregates or only the hours in the requested range; `days` defaults to `1`, and hourly detail is limited to 48 records.                |
+| `GET`  | `/api/ai/warnings/point?latitude={lat}&longitude={lon}&kind={meteo\|hydro\|all}`                                                | Returns warnings for the point without TERYT codes, catchment codes, or other matching fields.                                                        |
 
-## Dane Pogodowe i Lokalizacje
+`GET /api/health` returns an uncached application availability status. The client uses it to distinguish an offline device from an unavailable server and to refresh data after reconnecting.
 
-| Metoda | Endpoint                                                                                                           | Przeznaczenie                                                                                                                                                                                                                             |
-| ------ | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/current-weather?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                          | Zwraca znormalizowane bieżące warunki. Dla `PL` używa IMGW Hybrid, dla `GLOBAL` modelowych warunków Open-Meteo.                                                                                                                           |
-| `GET`  | `/api/forecast?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                                 | Zwraca 7-dniową prognozę modelową dla współrzędnych. Dla `PL` łączy IMGW ALARO z Open-Meteo, dla `GLOBAL` używa Open-Meteo. Niepoprawne współrzędne zwracają `400`, awaria źródła `502`.                                                  |
-| `GET`  | `/api/imgw-current?latitude={lat}&longitude={lon}`                                                                 | Pobiera surową lokalną analizę IMGW Hybrid dla współrzędnych. Niepoprawne współrzędne zwracają `400`, awaria źródła `502`.                                                                                                                |
-| `GET`  | `/api/map/radar?product={sri\|cmax}`                                                                               | Zwraca znormalizowaną listę obrazów radaru IMGW, interwał, granice nakładki, legendę i metadane źródła. Nieobsługiwany produkt zwraca `400`, a awaria IMGW `502`.                                                                         |
-| `GET`  | `/api/map/temperature?model={auto\|icon2k5\|alaro4k0\|gfs0d25}&latitude={lat}&longitude={lon}`                     | Zwraca klatki kafelkowe prognozy temperatury 2 m. Tryb `auto` dobiera ICON 2.5 km, ALARO 4 km albo GFS 0.25° na podstawie opcjonalnych współrzędnych.                                                                                     |
-| `GET`  | `/api/map/temperature/point?model={icon2k5\|alaro4k0\|gfs0d25}&latitude={lat}&longitude={lon}&timestamp={ISO}`     | Zwraca modelową temperaturę dla punktu i klatki mapy w stopniach Celsjusza wraz z faktycznym czasem i modelem. UI przelicza wynik do jednostki użytkownika.                                                                               |
-| `GET`  | `/api/map/wind?model={auto\|icon-eu\|gfs}&latitude={lat}&longitude={lon}`                                          | Zwraca katalog terminów prognozy wiatru na wysokości 10 m. Tryb `auto` wybiera ICON-EU w jego domenie i globalny GFS poza nią.                                                                                                            |
-| `GET`  | `/api/map/wind/field?model={icon-eu\|gfs}&run={ISO}&timestamp={ISO}&bounds={south,west,north,east}&stride={1..16}` | Zwraca skompresowane pole składowych `u` i `v` dla widocznego obszaru lub stabilnego kafelka mapy. Opcjonalny `stride` ustala próbkowanie siatki; zakres żądania i wartość kroku są walidowane.                                           |
-| `GET`  | `/api/map/satellite?product={clouds\|color\|microphysics\|water-vapor}`                                            | Zwraca znormalizowaną listę klatek kafelkowych Meteosat, interwał, granice, legendę i atrybucję źródła. Nieobsługiwany produkt zwraca `400`, a awaria katalogu IMGW `502`.                                                                |
-| `GET`  | `/api/map/lightning`                                                                                               | Zwraca maksymalnie 96 najnowszych pięciominutowych klatek kafelkowych wyładowań wykrytych przez system PERUN, granice i metadane IMGW. Awaria katalogu albo brak użytecznych klatek zwraca `502`.                                         |
-| `GET`  | `/api/map/warning-areas?kind={meteo\|hydro}`                                                                       | Zwraca znormalizowane oficjalne geometrie obszarów ostrzegawczych IMGW: powiaty TERYT dla `meteo` albo zlewnie ostrzegawcze dla `hydro`. Nieobsługiwany rodzaj zwraca `400`, a awaria lub niepoprawna odpowiedź IMGW `502`.               |
-| `GET`  | `/api/warnings/point?latitude={lat}&longitude={lon}&kind={meteo\|hydro}`                                           | Ustala oficjalny obszar ostrzegawczy zawierający punkt i zwraca jego metadane oraz dotyczące go, niewygasłe ostrzeżenia. Dla `meteo` łączy powiat z ostrzeżeniami po TERYT, a dla `hydro` zlewnię po kodzie zlewni. Nie zwraca geometrii. |
-| `GET`  | `/api/imgw/{path}`                                                                                                 | Proxy allowlistowanych endpointów IMGW `danepubliczne.imgw.pl`. Obsługuje kolekcje `synop`, `hydro`, `meteo`, `warningsmeteo`, `warningshydro`, `product` oraz szczegół `synop/id/{id}`. Nieobsługiwana ścieżka zwraca `404`.             |
-| `GET`  | `/api/locations/search?query={query}&language={pl\|en}`                                                            | Wyszukuje miejscowości globalnie przez Open-Meteo Geocoding. Wyniki zawierają `countryCode`, `admin1`, `admin2`, `timezone` i region `PL` albo `GLOBAL`. Zapytania krótsze niż 2 znaki albo dłuższe niż 80 znaków zwracają pustą listę.   |
-| `GET`  | `/api/locations/reverse?latitude={lat}&longitude={lon}&language={pl\|en}`                                          | Ustala nazwę miejsca dla pozycji GPS przez Nominatim / OpenStreetMap. Współrzędne są zaokrąglane do trzech miejsc po przecinku.                                                                                                           |
+## Weather Data and Locations
 
-## Powiadomienia
+| Method | Endpoint                                                                                                           | Purpose                                                                                                                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/current-weather?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                          | Returns normalized current conditions. Uses IMGW Hybrid for `PL` and Open-Meteo modelled current conditions for `GLOBAL`.                                                                                                                                |
+| `GET`  | `/api/forecast?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                                 | Returns a 7-day model forecast for the coordinates. Combines IMGW ALARO with Open-Meteo for `PL` and uses Open-Meteo for `GLOBAL`. Invalid coordinates return `400`; source failure returns `502`.                                                      |
+| `GET`  | `/api/imgw-current?latitude={lat}&longitude={lon}`                                                                 | Fetches raw local IMGW Hybrid analysis for the coordinates. Invalid coordinates return `400`; source failure returns `502`.                                                                                                                             |
+| `GET`  | `/api/map/radar?product={sri\|cmax}`                                                                               | Returns a normalized IMGW radar image list, interval, overlay bounds, legend, and source metadata. Unsupported products return `400`; IMGW failure returns `502`.                                                                                        |
+| `GET`  | `/api/map/temperature?model={auto\|icon2k5\|alaro4k0\|gfs0d25}&latitude={lat}&longitude={lon}`                     | Returns 2 m temperature forecast tile frames. `auto` selects ICON 2.5 km, ALARO 4 km, or GFS 0.25° from optional coordinates.                                                                                                                            |
+| `GET`  | `/api/map/temperature/point?model={icon2k5\|alaro4k0\|gfs0d25}&latitude={lat}&longitude={lon}&timestamp={ISO}`     | Returns model temperature in Celsius for the point and map frame, together with the actual time and model. The UI converts it to the user's unit.                                                                                                    |
+| `GET`  | `/api/map/wind?model={auto\|icon-eu\|gfs}&latitude={lat}&longitude={lon}`                                          | Returns a catalog of 10 m wind forecast times. `auto` selects ICON-EU in its domain and global GFS elsewhere.                                                                                                                                           |
+| `GET`  | `/api/map/wind/field?model={icon-eu\|gfs}&run={ISO}&timestamp={ISO}&bounds={south,west,north,east}&stride={1..16}` | Returns a compressed `u`/`v` field for a visible area or stable map tile. Optional `stride` controls grid sampling; request extent and stride are validated.                                                                                          |
+| `GET`  | `/api/map/satellite?product={clouds\|color\|microphysics\|water-vapor}`                                            | Returns a normalized Meteosat tile-frame list, interval, bounds, legend, and source attribution. Unsupported products return `400`; IMGW catalog failure returns `502`.                                                                                |
+| `GET`  | `/api/map/lightning`                                                                                               | Returns up to 96 latest five-minute PERUN lightning tile frames, bounds, and IMGW metadata. Catalog failure or no usable frames returns `502`.                                                                                                         |
+| `GET`  | `/api/map/warning-areas?kind={meteo\|hydro}`                                                                       | Returns normalized official IMGW warning-area geometries: TERYT counties for `meteo` or warning catchments for `hydro`. Unsupported kinds return `400`; invalid or failed IMGW responses return `502`.                                                 |
+| `GET`  | `/api/warnings/point?latitude={lat}&longitude={lon}&kind={meteo\|hydro}`                                           | Resolves the official warning area containing a point and returns its metadata and relevant unexpired warnings. Weather uses county TERYT; hydrology uses catchment code. Geometry is not returned.                                                  |
+| `GET`  | `/api/imgw/{path}`                                                                                                 | Proxies allowlisted `danepubliczne.imgw.pl` endpoints: `synop`, `hydro`, `meteo`, `warningsmeteo`, `warningshydro`, `product`, and `synop/id/{id}`. Unsupported paths return `404`.                                                                   |
+| `GET`  | `/api/locations/search?query={query}&language={pl\|en}`                                                            | Searches globally through Open-Meteo Geocoding. Results include `countryCode`, `admin1`, `admin2`, `timezone`, and a `PL` or `GLOBAL` region. Queries shorter than 2 or longer than 80 characters return an empty list.                               |
+| `GET`  | `/api/locations/reverse?latitude={lat}&longitude={lon}&language={pl\|en}`                                          | Resolves a GPS position through Nominatim/OpenStreetMap. Coordinates are rounded to three decimal places.                                                                                                                                              |
 
-Endpointy powiadomień działają w runtime Node.js, bo korzystają z `web-push` i lokalnego magazynu SQLite dla subskrypcji.
+## Notifications
 
-| Metoda   | Endpoint                            | Przeznaczenie                                                                                                                                                                                                                                                              |
-| -------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/notifications/vapid-key`      | Zwraca publiczny klucz VAPID oraz informację, czy Web Push jest skonfigurowany.                                                                                                                                                                                            |
-| `POST`   | `/api/notifications/subscriptions`  | Zapisuje lub aktualizuje subskrypcję Web Push dla urządzenia. Przyjmuje region `PL`/`GLOBAL`, preferencje ostrzeżeń i briefów, lokalizację, język oraz tryb obszaru `location` albo `province`; powiat dla trybu lokalizacji jest weryfikowany przestrzennie przez worker. |
-| `DELETE` | `/api/notifications/subscriptions`  | Usuwa subskrypcję Web Push po jej endpointcie.                                                                                                                                                                                                                             |
-| `POST`   | `/api/notifications/test`           | Wysyła powiadomienie testowe na wskazany endpoint subskrypcji.                                                                                                                                                                                                             |
-| `POST`   | `/api/notifications/status`         | Zwraca stan workera, ostatnie wykonania zadań i historię briefów wyłącznie dla przekazanego, istniejącego endpointu subskrypcji.                                                                                                                                           |
-| `POST`   | `/api/notifications/heartbeat`      | Chroniony endpoint zapisu sygnału aktywności workera powiadomień.                                                                                                                                                                                                          |
-| `GET`    | `/api/notifications/check`          | Endpoint harmonogramu sprawdzający nowe ostrzeżenia meteorologiczne IMGW i wysyłający Web Push do pasujących subskrypcji.                                                                                                                                                  |
-| `GET`    | `/api/notifications/daily-brief`    | Endpoint harmonogramu wysyłający raz dziennie poranny brief dla subskrypcji z włączoną opcją i zapisaną lokalizacją.                                                                                                                                                       |
-| `GET`    | `/api/notifications/tomorrow-brief` | Endpoint harmonogramu wysyłający wieczorny brief z prognozą na kolejny dzień.                                                                                                                                                                                              |
+Notification endpoints use the Node.js runtime because they depend on `web-push` and local SQLite subscription storage.
 
-## Autoryzacja Harmonogramu
+| Method   | Endpoint                            | Purpose                                                                                                                                                                                                                                                                |
+| -------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/notifications/vapid-key`      | Returns the public VAPID key and whether Web Push is configured.                                                                                                                                                                                                       |
+| `POST`   | `/api/notifications/subscriptions`  | Creates or updates a device subscription. Accepts `PL`/`GLOBAL`, warning and brief preferences, location, language, and `location` or `province` area mode; the worker spatially verifies the county for location mode.                                                |
+| `DELETE` | `/api/notifications/subscriptions`  | Deletes a Web Push subscription by endpoint.                                                                                                                                                                                                                           |
+| `POST`   | `/api/notifications/test`           | Sends a test notification to a specified subscription endpoint.                                                                                                                                                                                                       |
+| `POST`   | `/api/notifications/status`         | Returns worker state, latest task executions, and brief history only for the supplied existing subscription endpoint.                                                                                                                                                 |
+| `POST`   | `/api/notifications/heartbeat`      | Protected endpoint that records notification-worker activity.                                                                                                                                                                                                         |
+| `GET`    | `/api/notifications/check`          | Scheduled endpoint that checks for new IMGW weather warnings and sends Web Push messages to matching subscriptions.                                                                                                                                                  |
+| `GET`    | `/api/notifications/daily-brief`    | Scheduled endpoint that sends one morning brief per day to subscriptions with the option enabled and a saved location.                                                                                                                                                |
+| `GET`    | `/api/notifications/tomorrow-brief` | Scheduled endpoint that sends an evening brief with the next day's forecast.                                                                                                                                                                                           |
 
-Endpointy harmonogramu:
+## Schedule Authorization
+
+In production, these scheduled endpoints:
 
 - `/api/notifications/check`
 - `/api/notifications/daily-brief`
 - `/api/notifications/tomorrow-brief`
 - `/api/notifications/heartbeat`
 
-w produkcji wymagają sekretu `NOTIFICATIONS_CRON_SECRET` przekazanego jednym z nagłówków:
+require `NOTIFICATIONS_CRON_SECRET` in either header:
 
 ```http
 Authorization: Bearer <NOTIFICATIONS_CRON_SECRET>
 x-cron-secret: <NOTIFICATIONS_CRON_SECRET>
 ```
 
-Jeśli `NOTIFICATIONS_CRON_SECRET` nie jest ustawiony, endpointy harmonogramu są dostępne tylko poza `NODE_ENV=production`.
+When `NOTIFICATIONS_CRON_SECRET` is unset, scheduled endpoints are available only outside `NODE_ENV=production`.
 
-## Cache i Odpowiedzi
+## Caching and Responses
 
 | Endpoint                     | Cache                                             |
 | ---------------------------- | ------------------------------------------------- |
@@ -89,14 +91,14 @@ Jeśli `NOTIFICATIONS_CRON_SECRET` nie jest ustawiony, endpointy harmonogramu s�
 | `/api/locations/search`      | `s-maxage=86400`, `stale-while-revalidate=604800` |
 | `/api/locations/reverse`     | `s-maxage=86400`, `stale-while-revalidate=604800` |
 
-Route handlery zwracają kontrolowane odpowiedzi JSON. Błędy zewnętrznych usług są mapowane na czytelne statusy HTTP, zwykle `400`, `404`, `502` albo `503`.
+Route handlers return controlled JSON responses. External-service errors are mapped to clear HTTP statuses, usually `400`, `404`, `502`, or `503`.
 
-## Szczególny Przypadek IMGW
+## Special IMGW Case
 
-Publiczne endpointy ostrzeżeń IMGW potrafią zwrócić HTTP `404` z treścią:
+The public IMGW warning endpoints may return HTTP `404` with:
 
 ```json
 { "status": false, "message": "No products were found" }
 ```
 
-Dla `warningsmeteo` i `warningshydro` aplikacja traktuje ten wariant jako poprawną pustą listę ostrzeżeń, a nie awarię źródła danych.
+For `warningsmeteo` and `warningshydro`, the app treats this as a valid empty warning list rather than a data-source failure.

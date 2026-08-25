@@ -1,58 +1,60 @@
-# Wdrożenie i Uruchamianie
+# Deployment and Operation
 
-## Lokalnie
+English | [Polski](pl/deployment.md)
 
-Wymagany jest Node.js 20.9 lub nowszy.
+## Local Development
+
+Node.js 20.9 or newer is required.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Domyślny adres lokalny:
+Default local address:
 
 ```text
 http://localhost:3000
 ```
 
-## Build Produkcyjny
+## Production Build
 
 ```bash
 npm run build
 npm run start
 ```
 
-`npm run build` uruchamia build Next.js oraz kontrolę TypeScript wykonywaną przez Next.js.
+`npm run build` runs the Next.js build and the TypeScript checks performed by Next.js.
 
-## Self-Hosting z Workerem Powiadomień
+## Self-Hosting with the Notification Worker
 
-Worker powiadomień musi działać obok uruchomionej aplikacji:
+The notification worker must run alongside the application:
 
 ```bash
 npm run start
 npm run notifications:worker
 ```
 
-Jeśli aplikacja działa na innym porcie, ustaw `WTR_APP_URL`:
+If the app runs on another port, set `WTR_APP_URL`:
 
 ```bash
 WTR_APP_URL=http://127.0.0.1:4000 npm run notifications:worker
 ```
 
-Worker sam wczytuje `.env` i `.env.local`, ale zmienne ustawione w shellu mają pierwszeństwo.
+The worker loads `.env` and `.env.local` itself, while variables set in the shell take precedence.
 
 ## Vercel
 
-1. Umieść repozytorium w serwisie Git.
-2. Importuj projekt do Vercel jako aplikację Next.js.
-3. Nie dodawaj kluczy API dla danych pogodowych: publiczne endpointy IMGW, Open-Meteo i Nominatim nie wymagają ich w obecnej integracji.
-4. Wdróż standardowym buildem `npm run build`.
+1. Publish the repository through a Git service.
+2. Import the project into Vercel as a Next.js application.
+3. Do not add weather-data API keys: the public IMGW, Open-Meteo, and Nominatim endpoints require none in the current integration.
+4. Deploy with the standard `npm run build` command.
 
-Proxy IMGW działa jako route handler Next.js i jest zgodne z hostingiem Vercel.
+The IMGW proxy is implemented as a Next.js route handler and is compatible with Vercel hosting.
 
-Jeśli używasz powiadomień na Vercel, endpointy harmonogramu muszą być wywoływane zewnętrznym cronem albo innym schedulerem. Sam route handler nie uruchamia się cyklicznie bez zewnętrznego wywołania.
+When notifications are used on Vercel, the scheduled endpoints must be invoked by an external cron service or another scheduler. A route handler does not run periodically without an external request.
 
-## Zmienne Środowiskowe
+## Environment Variables
 
 ```bash
 WEB_PUSH_VAPID_PUBLIC_KEY=
@@ -68,25 +70,25 @@ NOTIFICATIONS_MORNING_BRIEF_TIME=07:00
 NOTIFICATIONS_TOMORROW_BRIEF_TIME=18:00
 ```
 
-Do zwykłego uruchomienia aplikacji pogodowej zmienne Web Push nie są wymagane. Są potrzebne dopiero dla powiadomień.
+Web Push variables are not required for normal use of the weather app. They are needed only for notifications.
 
-`WTR_DATABASE_PATH` wskazuje plik SQLite z subskrypcjami Web Push i historią wysyłek. Na self-hostingu ustaw go na ścieżkę w trwałym katalogu, np. `/home/admin/wtr-data/wtr.sqlite`, jeśli katalog projektu jest podmieniany podczas deploya.
+`WTR_DATABASE_PATH` points to the SQLite file containing Web Push subscriptions and delivery history. When self-hosting, set it to a persistent directory such as `/home/admin/wtr-data/wtr.sqlite` if the project directory is replaced during deployment.
 
-`WTR_WIND_CACHE_PATH` jest opcjonalnym katalogiem skompresowanego cache'u pól ICON-EU i GFS. Na self-hostingu może wskazywać trwały katalog; na hostingu z efemerycznym lub tylko do odczytu systemem plików aplikacja nadal korzysta z cache'u pamięci i HTTP.
+`WTR_WIND_CACHE_PATH` is an optional directory for the compressed ICON-EU and GFS field cache. It may point to persistent storage when self-hosting. On platforms with ephemeral or read-only filesystems, the app continues to use its memory and HTTP caches.
 
-`WTR_WIND_BYTE_CACHE_MB` ogranicza pamięciowy cache surowych zakresów ICON-EU. Domyślne `96` MiB ogranicza ponowne transfery chunków przy przesuwaniu mapy i zmianie terminu. Na urządzeniu z małą ilością RAM można ustawić niższą wartość kosztem częstszych odczytów z upstreamu.
+`WTR_WIND_BYTE_CACHE_MB` limits the in-memory cache of raw ICON-EU ranges. The default `96` MiB reduces repeated chunk transfers when panning the map or changing forecast time. A lower value can be used on low-memory systems at the cost of more upstream reads.
 
-## Jakość
+## Quality
 
-Repozytorium używa Gitea Actions jako końcowej bramki jakości po pushu. Lokalna weryfikacja powinna być proporcjonalna do ryzyka zmiany:
+The repository uses Gitea Actions as the final quality gate after a push. Local verification should be proportional to the risk of the change:
 
-- dokumentacja, teksty i komentarze: przegląd diffu oraz opcjonalnie `git diff --check`,
-- drobne zmiany wizualne: bez rutynowego builda; `npm run lint` tylko przy ryzyku błędu składni lub reguł lintingu,
-- zmiany w logice, hookach, typach, parserach i danych pogodowych: `npm run typecheck`, a dla TS/TSX także `npm run lint`; dodaj `npm run test`, jeśli zmiana dotyka logiki objętej testami,
-- routing Next.js, config, zależności, `package-lock`, PWA/service worker, API/server code, build config i obsługa env: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test` oraz `npm run build`.
+- documentation, copy, and comments: review the diff and optionally run `git diff --check`,
+- small visual changes: no routine build; run `npm run lint` only when syntax or lint-rule breakage is plausible,
+- logic, hook, type, parser, and weather-data changes: run `npm run typecheck`, plus `npm run lint` for TS/TSX; add `npm run test` when covered logic changes,
+- Next.js routing, configuration, dependencies, `package-lock`, PWA/service worker, API/server code, build configuration, and environment handling: run `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`, and `npm run build`.
 
-Testy jednostkowe korzystają z Vitest (`npm run test`) i obejmują kluczową logikę pogodową. Formatowanie jest obsługiwane przez Prettier (`npm run format` i `npm run format:check`).
+Unit tests use Vitest (`npm run test`) and cover core weather logic. Prettier handles formatting (`npm run format` and `npm run format:check`).
 
-## Bezpieczeństwo Zależności
+## Dependency Security
 
-Projekt używa Next.js `16.2.6`. Znany status zależności obejmuje umiarkowane zgłoszenie `GHSA-qx2v-qp2m-jg93` dla PostCSS `8.4.31` bundlowanego bezpośrednio przez Next.js. Główna konfiguracja projektu korzysta z PostCSS `8.4.49`. Po publikacji poprawki upstream należy zaktualizować Next.js i ponownie uruchomić audyt.
+The project uses Next.js `16.2.6`. The known dependency status includes the moderate `GHSA-qx2v-qp2m-jg93` advisory for PostCSS `8.4.31`, bundled directly by Next.js. The project's top-level configuration uses PostCSS `8.4.49`. After an upstream fix is released, update Next.js and run the audit again.
