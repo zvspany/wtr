@@ -18,6 +18,14 @@ The app presents current IMGW Hybrid analysis for Poland, Open-Meteo modelled cu
 - PWA with a manifest, custom service worker, and basic offline fallback.
 - Polish and English interface.
 
+### Nearby precipitation
+
+For Polish locations, the main weather card checks the latest IMGW SRI radar image for nearby precipitation, independently of radar-section visibility. Settings offers radii of 5, 10, 20 (default), 30 and 50 km, saved on this device and displayed using the selected distance unit. The notice links to the SRI map and shows the image time in Europe/Warsaw.
+
+The browser analyses native EPSG:3857 pixels fetched through the restricted `/api/map/radar/image` PNG proxy, sharing radar metadata through TanStack Query. Detection requires at least three edge-connected pixels at or above 0.18 mm/h within the selected radius; isolated echoes are ignored. Distance to the closest qualifying pixel is approximate; within 2 km the notice says precipitation is in the local area. Images expire after 15 minutes from their observation time, including cached images. Missing coverage and unrecognised pixels do not establish absence of precipitation: when no qualifying echo is found in an incomplete area, the notice reports unavailable data. Positive detections remain usable even if another part of the search area is incomplete.
+
+This is a threshold-based interpretation of a radar image, not an official warning, precipitation-type classifier, arrival-time forecast or push notification. Light echoes and very small cells may be omitted; the fixed pixel filter depends on the native image resolution. Source data for the existing current-weather card and its animations remains unchanged.
+
 ## Stack
 
 - Next.js App Router, React, TypeScript
@@ -66,17 +74,17 @@ See [.env.example](.env.example) for an example.
 
 ## Commands
 
-| Command                        | Description                                                                                  |
-| ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `npm run dev`                  | Starts the Next.js development server.                                                       |
-| `npm run lint`                 | Runs ESLint.                                                                                 |
-| `npm run format`               | Formats supported files with Prettier.                                                       |
-| `npm run format:check`         | Checks Prettier formatting without writing changes.                                          |
-| `npm run test`                 | Runs weather-logic unit tests with Vitest.                                                   |
-| `npm run test:watch`           | Runs Vitest in watch mode.                                                                   |
-| `npm run typecheck`            | Runs `tsc --noEmit`.                                                                         |
-| `npm run build`                | Creates a production build and runs the TypeScript checks performed by Next.js.              |
-| `npm run start`                | Starts the built application.                                                                |
+| Command                        | Description                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `npm run dev`                  | Starts the Next.js development server.                                                      |
+| `npm run lint`                 | Runs ESLint.                                                                                |
+| `npm run format`               | Formats supported files with Prettier.                                                      |
+| `npm run format:check`         | Checks Prettier formatting without writing changes.                                         |
+| `npm run test`                 | Runs weather-logic unit tests with Vitest.                                                  |
+| `npm run test:watch`           | Runs Vitest in watch mode.                                                                  |
+| `npm run typecheck`            | Runs `tsc --noEmit`.                                                                        |
+| `npm run build`                | Creates a production build and runs the TypeScript checks performed by Next.js.             |
+| `npm run start`                | Starts the built application.                                                               |
 | `npm run notifications:worker` | Starts the self-hosted notification worker. A running Next.js application is also required. |
 
 Unit tests use Vitest and cover core weather logic, including briefs, units, forecast icons, and warning-to-region matching. Formatting is handled by Prettier.

@@ -12,6 +12,7 @@ export interface WeatherCapabilities {
   countyFiltering: boolean;
   brief: boolean;
   pushOfficialAlerts: boolean;
+  nearbyPrecipitation: boolean;
 }
 
 export interface WeatherSourceMetadata {
@@ -32,6 +33,7 @@ export const WEATHER_CAPABILITIES: Record<WeatherRegion, WeatherCapabilities> = 
     countyFiltering: true,
     brief: true,
     pushOfficialAlerts: true,
+    nearbyPrecipitation: true,
   },
   GLOBAL: {
     current: true,
@@ -41,6 +43,7 @@ export const WEATHER_CAPABILITIES: Record<WeatherRegion, WeatherCapabilities> = 
     countyFiltering: false,
     brief: true,
     pushOfficialAlerts: false,
+    nearbyPrecipitation: false,
   },
 };
 

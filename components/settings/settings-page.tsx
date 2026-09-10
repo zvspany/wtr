@@ -49,12 +49,14 @@ import {
 } from "@/lib/notification-api";
 import { formatProvinceName, getProvinceForSelection, PROVINCES } from "@/lib/provinces";
 import { useWeatherStore } from "@/lib/store";
+import { RADAR_NEARBY_RADII_KM, normalizeRadarNearbyRadius } from "@/lib/radar-nearby";
 import {
   DISTANCE_UNITS,
   PRECIPITATION_UNITS,
   PRESSURE_UNITS,
   TEMPERATURE_UNITS,
   WIND_SPEED_UNITS,
+  formatDistance,
 } from "@/lib/weather-utils";
 import type { DistanceUnit, PrecipitationUnit, PressureUnit, TemperatureUnit, WindSpeedUnit } from "@/types/units";
 
@@ -242,6 +244,8 @@ export function SettingsPage() {
   const precipitationUnit = useWeatherStore((state) => state.precipitationUnit);
   const pressureUnit = useWeatherStore((state) => state.pressureUnit);
   const distanceUnit = useWeatherStore((state) => state.distanceUnit);
+  const radarNearbyRadiusKm = normalizeRadarNearbyRadius(useWeatherStore((state) => state.radarNearbyRadiusKm));
+  const setRadarNearbyRadiusKm = useWeatherStore((state) => state.setRadarNearbyRadiusKm);
   const dashboardSections = normalizeDashboardSectionVisibility(useWeatherStore((state) => state.dashboardSections));
   const dashboardSectionOrder = normalizeDashboardSectionOrder(useWeatherStore((state) => state.dashboardSectionOrder));
   const appSections = normalizeAppSectionVisibility(useWeatherStore((state) => state.appSections));
@@ -729,6 +733,30 @@ export function SettingsPage() {
               </button>
             ))}
           </div>
+        </SettingsRow>
+      </Card>
+
+      <Card className="p-4 sm:p-5">
+        <SettingsRow
+          icon={CloudRain}
+          title={t("settings.radarNearby.title")}
+          description={t("settings.radarNearby.description")}
+        >
+          <label htmlFor="radar-nearby-radius" className="sr-only">
+            {t("settings.radarNearby.radius")}
+          </label>
+          <select
+            id="radar-nearby-radius"
+            value={radarNearbyRadiusKm}
+            onChange={(event) => setRadarNearbyRadiusKm(Number(event.target.value))}
+            className="surface-control min-h-11 w-full rounded-control border border-border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto"
+          >
+            {RADAR_NEARBY_RADII_KM.map((radius) => (
+              <option key={radius} value={radius}>
+                {formatDistance(radius, language, distanceUnit)}
+              </option>
+            ))}
+          </select>
         </SettingsRow>
       </Card>
 

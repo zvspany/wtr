@@ -35,6 +35,7 @@ import {
 import type { WeatherRegion } from "@/types/weather-region";
 import { getWeatherRegionForCountryCode } from "@/types/weather-region";
 import { getFavoriteLocationKey } from "@/lib/favorite-locations";
+import { DEFAULT_RADAR_NEARBY_RADIUS_KM, normalizeRadarNearbyRadius } from "@/lib/radar-nearby";
 
 type NotificationProvinceMode = "selected" | "manual";
 
@@ -53,6 +54,7 @@ interface WeatherStore {
   precipitationUnit: PrecipitationUnit;
   pressureUnit: PressureUnit;
   distanceUnit: DistanceUnit;
+  radarNearbyRadiusKm: number;
   dashboardSections: DashboardSectionVisibility;
   dashboardSectionOrder: DashboardSectionOrder;
   appSections: AppSectionVisibility;
@@ -70,6 +72,7 @@ interface WeatherStore {
   setPrecipitationUnit: (unit: PrecipitationUnit) => void;
   setPressureUnit: (unit: PressureUnit) => void;
   setDistanceUnit: (unit: DistanceUnit) => void;
+  setRadarNearbyRadiusKm: (radiusKm: number) => void;
   setDashboardSectionVisible: (section: DashboardSectionId, visible: boolean) => void;
   moveDashboardSection: (section: DashboardSectionId, direction: -1 | 1) => void;
   setAppSectionVisible: (section: AppSectionId, visible: boolean) => void;
@@ -92,6 +95,7 @@ export const useWeatherStore = create<WeatherStore>()(
       precipitationUnit: DEFAULT_PRECIPITATION_UNIT,
       pressureUnit: DEFAULT_PRESSURE_UNIT,
       distanceUnit: DEFAULT_DISTANCE_UNIT,
+      radarNearbyRadiusKm: DEFAULT_RADAR_NEARBY_RADIUS_KM,
       dashboardSections: DEFAULT_DASHBOARD_SECTION_VISIBILITY,
       dashboardSectionOrder: DEFAULT_DASHBOARD_SECTION_ORDER,
       appSections: DEFAULT_APP_SECTION_VISIBILITY,
@@ -123,6 +127,7 @@ export const useWeatherStore = create<WeatherStore>()(
       setPrecipitationUnit: (unit) => set({ precipitationUnit: unit }),
       setPressureUnit: (unit) => set({ pressureUnit: unit }),
       setDistanceUnit: (unit) => set({ distanceUnit: unit }),
+      setRadarNearbyRadiusKm: (radiusKm) => set({ radarNearbyRadiusKm: normalizeRadarNearbyRadius(radiusKm) }),
       setDashboardSectionVisible: (section, visible) =>
         set((state) => ({
           dashboardSections: { ...state.dashboardSections, [section]: visible },
@@ -144,6 +149,13 @@ export const useWeatherStore = create<WeatherStore>()(
     }),
     {
       name: "wtr:preferences",
+      merge: (persisted, current) => ({
+        ...current,
+        ...(persisted as Partial<WeatherStore>),
+        radarNearbyRadiusKm: normalizeRadarNearbyRadius(
+          (persisted as Partial<WeatherStore> | undefined)?.radarNearbyRadiusKm,
+        ),
+      }),
       migrate: (persisted) => {
         const state = persisted as Partial<WeatherStore> | undefined;
         const location = state?.selectedLocation as

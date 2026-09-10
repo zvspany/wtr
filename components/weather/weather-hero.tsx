@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { AlertTriangle, Droplets, Gauge, Heart, MapPin, Navigation, Umbrella, Wind } from "lucide-react";
 import {
@@ -47,6 +48,7 @@ export function WeatherHero({
   distanceKm,
   showFavoriteButton = false,
   favoriteLocation,
+  nearbyPrecipitation,
 }: {
   station: SynopStation;
   currentWeather?: ImgwCurrentWeather | null;
@@ -57,6 +59,7 @@ export function WeatherHero({
   distanceKm?: number | null;
   showFavoriteButton?: boolean;
   favoriteLocation?: SelectedLocation | null;
+  nearbyPrecipitation?: ReactNode;
 }) {
   const { language, t } = useI18n();
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
@@ -239,6 +242,7 @@ export function WeatherHero({
             className="mb-4 size-20 text-accent sm:size-28"
           />
         </div>
+        {nearbyPrecipitation}
         <div className="mt-8 grid grid-cols-2 gap-2.5 sm:mt-10 lg:grid-cols-4">
           {metrics.map(({ icon: Icon, label, value }) => (
             <div key={label} className="rounded-card border border-border/60 bg-surface-muted p-3.5">

@@ -19,6 +19,7 @@ import { locateSynopStations } from "@/lib/location-utils";
 import { DashboardWarnings } from "@/components/warnings/dashboard-warnings";
 import { WeatherBriefCard } from "@/components/dashboard/weather-brief-card";
 import { RadarMapCard } from "@/components/dashboard/radar-map-card";
+import { NearbyPrecipitationNotice } from "@/components/weather/nearby-precipitation";
 import type { SynopStation } from "@/types/imgw";
 import {
   normalizeDashboardSectionOrder,
@@ -125,6 +126,9 @@ export function DashboardPage() {
         distanceKm={activeLocation?.distanceKm}
         showFavoriteButton
         favoriteLocation={activeLocation}
+        nearbyPrecipitation={
+          <NearbyPrecipitationNotice latitude={forecastLatitude} longitude={forecastLongitude} region={activeRegion} />
+        }
       />
       {dashboardSectionOrder.map(renderDashboardSection)}
     </div>

@@ -13,6 +13,7 @@ Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki 
 - Globalne wyszukiwanie miejscowości oraz opcjonalny wybór lokalizacji GPS.
 - Ostrzeżenia IMGW dla Polski rozwiązywane przestrzennie dla punktu: meteo po geometrii powiatu i TERYT, hydro po geometrii oraz kodzie zlewni.
 - Interaktywna mapa bieżących pomiarów IMGW, modelowej temperatury ICON/ALARO/GFS, animowanego wiatru ICON-EU/GFS, radaru, zobrazowań satelitarnych Meteosat, wyładowań PERUN oraz ostrzeżeń meteo i hydro.
+- Komunikat „Opady w pobliżu” w głównej karcie pogody dla Polski, także przy ukrytej sekcji radaru. Promień w ustawieniach: 5, 10, 20 (domyślnie), 30 lub 50 km, zapisywany na urządzeniu i wyświetlany w wybranej jednostce odległości.
 - Powiadomienia Web Push o nowych ostrzeżeniach, porannym briefie dnia i wieczornym briefie na jutro.
 - Widoki dashboardu, prognozy szczegółowej dnia, ostrzeżeń, hydro, stacji i ustawień.
 - PWA z manifestem, własnym service workerem i podstawowym fallbackiem offline.
