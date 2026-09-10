@@ -13,5 +13,7 @@ export function getNotificationWorkerHealth(
 }
 
 export function getNotificationErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unknown notification job error.";
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))
+    return "Notification upstream timed out.";
+  return "Notification job failed. Check upstream availability and server configuration.";
 }

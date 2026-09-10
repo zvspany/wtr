@@ -7,6 +7,7 @@ export async function GET() {
   try {
     const response = await fetch(IMGW_LIGHTNING_CATALOG_URL, {
       cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
       headers: { Accept: "application/xml, text/xml;q=0.9" },
     });
     if (!response.ok) throw new Error(`IMGW lightning catalog returned ${response.status}.`);

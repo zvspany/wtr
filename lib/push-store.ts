@@ -1,3 +1,5 @@
+import { logServerError } from "@/lib/server-errors";
+import { isBrowserPushSubscription, isIanaTimezone } from "@/lib/push-validation";
 import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
@@ -185,6 +187,17 @@ function getDatabase() {
 function parseSubscription(row: PushSubscriptionRow): WarningPushSubscription | null {
   try {
     const subscription = JSON.parse(row.subscription_json) as WarningPushSubscription["subscription"];
+    if (
+      !isBrowserPushSubscription(subscription) ||
+      subscription.endpoint !== row.endpoint ||
+      (row.timezone !== null && !isIanaTimezone(row.timezone)) ||
+      (row.latitude !== null && (!Number.isFinite(row.latitude) || Math.abs(row.latitude) > 90)) ||
+      (row.longitude !== null && (!Number.isFinite(row.longitude) || Math.abs(row.longitude) > 180)) ||
+      (row.latitude === null) !== (row.longitude === null)
+    ) {
+      logServerError("invalid-stored-subscription");
+      return null;
+    }
     const region: WeatherRegion = row.region === "GLOBAL" || row.province === "global" ? "GLOBAL" : "PL";
     return {
       endpoint: row.endpoint,
@@ -212,6 +225,7 @@ function parseSubscription(row: PushSubscriptionRow): WarningPushSubscription | 
       updatedAt: row.updated_at,
     };
   } catch {
+    logServerError("invalid-stored-subscription");
     return null;
   }
 }
@@ -319,8 +333,8 @@ export function removePushSubscription(endpoint: string) {
   getDatabase().prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(endpoint);
 }
 
-export function getPushSubscriptions() {
-  return getDatabase()
+export function getPushSubscriptions(database: Database.Database = getDatabase()) {
+  return database
     .prepare("SELECT * FROM push_subscriptions ORDER BY created_at ASC")
     .all()
     .map((row) => parseSubscription(row as PushSubscriptionRow))

@@ -12,6 +12,7 @@ export async function GET(request: Request) {
   try {
     const response = await fetch(`${IMGW_RADAR_URL}/${product}`, {
       cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
       headers: { Accept: "application/json" },
     });
     if (!response.ok) {

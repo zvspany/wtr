@@ -16,5 +16,5 @@ export function getDueNotificationJobs({ now, lastRunAt, heartbeatIntervalMs, wa
 }
 
 export async function runNotificationJobsConcurrently(jobs, execute) {
-  await Promise.all(jobs.map((job) => execute(job.path, job.init)));
+  return Promise.allSettled(jobs.map((job) => Promise.resolve().then(() => execute(job.path, job.init))));
 }

@@ -19,6 +19,7 @@ import {
 } from "@/lib/weather-utils";
 import type { SynopStation } from "@/types/imgw";
 import type { ImgwCurrentWeather } from "@/types/imgw-current";
+import type { WeatherRegion } from "@/types/weather-region";
 import type { SelectedLocation } from "@/types/location";
 import { WeatherIcon } from "@/components/weather/weather-icon";
 import { WeatherEffects } from "@/components/weather/weather-effects";
@@ -43,6 +44,7 @@ export function WeatherHero({
   currentWeather,
   fetchedAt,
   currentWeatherLoading = false,
+  region = "PL",
   currentForecastWeatherCode,
   locationName,
   distanceKm,
@@ -54,6 +56,7 @@ export function WeatherHero({
   currentWeather?: ImgwCurrentWeather | null;
   fetchedAt?: string | null;
   currentWeatherLoading?: boolean;
+  region?: WeatherRegion;
   currentForecastWeatherCode?: number | null;
   locationName?: string;
   distanceKm?: number | null;
@@ -78,7 +81,7 @@ export function WeatherHero({
   const favoriteName = favoriteLocation?.name ?? station.name;
   const displayedLocationName = locationName ?? station.name;
   const lastUpdatedAt = fetchedAt ?? currentWeather?.fetchedAt ?? null;
-  const hasGlobalModel = currentWeather?.coverage === "global-model";
+  const hasGlobalModel = region === "GLOBAL" || currentWeather?.coverage === "global-model";
   const hasFullHybridAnalysis = currentWeather?.coverage === "full" || currentWeather?.coverage === "hourly";
   const hasPartialHybridAnalysis = currentWeather?.coverage === "precipitation-only";
   const hasDistantFallback =
@@ -139,14 +142,17 @@ export function WeatherHero({
       : devEffectOverride === "rain" || devEffectOverride === "none"
         ? false
         : currentWeather?.condition === "thunderstorm";
-  const weatherDescription = getWeatherDescription(
-    displayedStation,
-    language,
-    currentWeather?.condition,
-    currentWeather?.weatherCode,
-    currentWeather?.cloudCover,
-    currentForecastWeatherCode,
-  );
+  const weatherDescription =
+    hasGlobalModel && !currentWeather
+      ? t(currentWeatherLoading ? "common.loading" : "common.noData")
+      : getWeatherDescription(
+          displayedStation,
+          language,
+          currentWeather?.condition,
+          currentWeather?.weatherCode,
+          currentWeather?.cloudCover,
+          currentForecastWeatherCode,
+        );
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;
@@ -176,10 +182,10 @@ export function WeatherHero({
             </div>
             <div className="mt-2 space-y-1 text-xs text-muted">
               <p>
-                {currentWeatherLoading
-                  ? t("location.heroHybridLoading", { station: station.name })
-                  : hasGlobalModel
-                    ? t("location.heroGlobalModelSource", { location: displayedLocationName })
+                {hasGlobalModel
+                  ? t("location.heroGlobalModelSource", { location: displayedLocationName })
+                  : currentWeatherLoading
+                    ? t("location.heroHybridLoading", { station: station.name })
                     : hasFullHybridAnalysis
                       ? t("location.heroHybridSource", { location: displayedLocationName })
                       : hasPartialHybridAnalysis
@@ -236,11 +242,13 @@ export function WeatherHero({
               </p>
             )}
           </div>
-          <WeatherIcon
-            mood={mood}
-            condition={currentWeather?.condition}
-            className="mb-4 size-20 text-accent sm:size-28"
-          />
+          {(!hasGlobalModel || currentWeather) && (
+            <WeatherIcon
+              mood={mood}
+              condition={currentWeather?.condition}
+              className="mb-4 size-20 text-accent sm:size-28"
+            />
+          )}
         </div>
         {nearbyPrecipitation}
         <div className="mt-8 grid grid-cols-2 gap-2.5 sm:mt-10 lg:grid-cols-4">

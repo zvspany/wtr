@@ -1,3 +1,6 @@
+import { readLimitedBytes } from "@/lib/request-validation";
+import { ByteLruCache } from "@/lib/byte-lru-cache";
+import { assertWindGrid, MAX_WIND_SOURCE_POINTS, validateWindFieldRequest } from "@/lib/wind-request-validation";
 import { IcechunkStore } from "icechunk-js";
 import { get, open, root, slice, withByteCaching } from "zarrita";
 import { getCachedWindField } from "@/lib/server-wind-cache";
@@ -28,47 +31,25 @@ const WIND_FIELD_NO_DATA = -32_768;
 const ICON_STEP = 0.0625;
 const GFS_STEP = 0.25;
 
-class BoundedWindByteCache {
-  private readonly entries = new Map<string, Uint8Array | undefined>();
-  private size = 0;
-
-  constructor(private readonly maximumBytes: number) {}
-
-  has(key: string) {
-    return this.entries.has(key);
-  }
-
-  get(key: string) {
-    const value = this.entries.get(key);
-    if (!this.entries.has(key)) return undefined;
-    this.entries.delete(key);
-    this.entries.set(key, value);
-    return value;
-  }
-
-  set(key: string, value: Uint8Array | undefined) {
-    const previous = this.entries.get(key);
-    if (previous) this.size -= previous.byteLength;
-    this.entries.delete(key);
-    this.entries.set(key, value);
-    if (value) this.size += value.byteLength;
-    while (this.size > this.maximumBytes && this.entries.size > 1) {
-      const oldestKey = this.entries.keys().next().value;
-      if (oldestKey === undefined) break;
-      const oldest = this.entries.get(oldestKey);
-      if (oldest) this.size -= oldest.byteLength;
-      this.entries.delete(oldestKey);
-    }
-  }
-}
-
 const configuredByteCacheMb = Number(process.env.WTR_WIND_BYTE_CACHE_MB ?? 96);
-const iconByteCache = new BoundedWindByteCache(
-  (Number.isFinite(configuredByteCacheMb) && configuredByteCacheMb > 0 ? configuredByteCacheMb : 96) * 1024 * 1024,
+const iconByteCache = new ByteLruCache<Uint8Array | undefined>(
+  (Number.isFinite(configuredByteCacheMb) && configuredByteCacheMb > 0 ? Math.min(configuredByteCacheMb, 256) : 96) *
+    1024 *
+    1024,
+  (value) => value?.byteLength ?? 0,
 );
 
 function wrapIconStore(store: IcechunkStore) {
-  return withByteCaching(store, { cache: iconByteCache });
+  const signal = (existing?: AbortSignal) =>
+    existing ? AbortSignal.any([existing, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000);
+  return withByteCaching(
+    {
+      get: (...[key, options]: Parameters<IcechunkStore["get"]>) => store.get(key, { signal: signal(options?.signal) }),
+      getRange: (...[key, range, options]: Parameters<IcechunkStore["getRange"]>) =>
+        store.getRange(key, range, { signal: signal(options?.signal) }),
+    },
+    { cache: iconByteCache },
+  );
 }
 
 type CachedIconStore = ReturnType<typeof wrapIconStore>;
@@ -100,6 +81,7 @@ interface DecodedGfsWind {
 let iconCatalogCache: IconCatalogCache | null = null;
 let iconCatalogRequest: Promise<IconCatalogCache> | null = null;
 const datasetCache = new Map<string, DatasetCacheEntry>();
+const datasetRequests = new Map<string, Promise<WindDataset>>();
 
 function asNumbers(values: ArrayLike<number | bigint>) {
   return Array.from(values, (value) => Number(value));
@@ -174,6 +156,8 @@ function decodeSimplePackedValues(sections: Map<number, Uint8Array>) {
   const binaryScale = readSignedMagnitude16(representation, 15);
   const decimalScale = readSignedMagnitude16(representation, 17);
   const bitsPerValue = representation[19];
+  assertWindGrid(pointCount, 1, MAX_WIND_SOURCE_POINTS);
+  if (bitsPerValue > 32) throw new Error("Invalid GFS bit depth.");
   const values = new Float32Array(pointCount);
   const binaryMultiplier = 2 ** binaryScale;
   const decimalDivisor = 10 ** decimalScale;
@@ -205,6 +189,7 @@ function decodeGfsWind(bytes: Uint8Array): DecodedGfsWind {
     if (gridView.getUint16(12, false) !== 0) throw new Error("Unsupported GFS grid projection.");
     const cols = gridView.getUint32(30, false);
     const rows = gridView.getUint32(34, false);
+    assertWindGrid(cols, rows, MAX_WIND_SOURCE_POINTS);
     const scanningMode = gridDefinition[71];
     if ((scanningMode & 0x20) !== 0 || (scanningMode & 0x10) !== 0) {
       throw new Error("Unsupported GFS grid scanning mode.");
@@ -251,7 +236,11 @@ async function getIconCatalog() {
   if (iconCatalogCache && iconCatalogCache.expiresAt > Date.now()) return iconCatalogCache;
   if (iconCatalogRequest) return iconCatalogRequest;
   iconCatalogRequest = (async () => {
-    const baseStore = await IcechunkStore.open(ICON_EU_REPOSITORY_URL, { branch: "main" });
+    const baseStore = await IcechunkStore.open(ICON_EU_REPOSITORY_URL, {
+      branch: "main",
+      signal: AbortSignal.timeout(15_000),
+      maxManifestCacheSize: 2,
+    });
     const store = wrapIconStore(baseStore);
     const [initTimes, leadSeconds] = await Promise.all([
       readCoordinate(store, "init_time"),
@@ -344,12 +333,16 @@ export function parseGfsForecastHours(value: string, runHour: string) {
 }
 
 async function findLatestGfsRun() {
+  const signal = AbortSignal.timeout(15_000);
   for (const run of getUtcRunCandidates()) {
     const { date, hour } = formatGfsRun(run);
     const directory = `${NOAA_GFS_ROOT}/gfs.${date}/${hour}/atmos/`;
-    const response = await fetch(directory, { cache: "no-store", headers: { Accept: "text/html" } });
+    const response = await fetch(directory, { cache: "no-store", signal, headers: { Accept: "text/html" } });
     if (!response.ok) continue;
-    const forecastHours = parseGfsForecastHours(await response.text(), hour);
+    const forecastHours = parseGfsForecastHours(
+      (await readLimitedBytes(response, 2 * 1024 * 1024)).toString("utf8"),
+      hour,
+    );
     if (forecastHours.length) return { run, date, hour, forecastHours };
   }
   throw new Error("NOAA does not expose a usable GFS run.");
@@ -382,9 +375,19 @@ export async function getWindDataset(product: WindModelId, model: ResolvedWindMo
   const key = `${product}:${model}`;
   const cached = datasetCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.dataset;
-  const dataset = model === "icon-eu" ? await getIconDataset(product) : await getGfsDataset(product);
-  datasetCache.set(key, { dataset, expiresAt: Date.now() + CATALOG_TTL_MS });
-  return dataset;
+  const existing = datasetRequests.get(key);
+  if (existing) return existing;
+  const request = (async () => {
+    const dataset = model === "icon-eu" ? await getIconDataset(product) : await getGfsDataset(product);
+    datasetCache.set(key, { dataset, expiresAt: Date.now() + CATALOG_TTL_MS });
+    return dataset;
+  })();
+  datasetRequests.set(key, request);
+  try {
+    return await request;
+  } finally {
+    datasetRequests.delete(key);
+  }
 }
 
 function clampBounds(bounds: WeatherMapBounds, coverage: WeatherMapBounds): WeatherMapBounds {
@@ -413,6 +416,7 @@ function encodeWindField(
   vValues: ArrayLike<number>,
   source: EncodedWindField["source"],
 ): EncodedWindField {
+  assertWindGrid(cols, rows);
   const count = cols * rows;
   if (uValues.length !== count || vValues.length !== count) throw new Error("Wind components have incompatible grids.");
   const u = Buffer.allocUnsafe(count * 2);
@@ -479,6 +483,10 @@ async function readIconWindField(
   const longitudeStart = Math.ceil(rawLongitudeStart / stride) * stride;
   if (latitudeStart > latitudeEnd || longitudeStart > longitudeEnd) throw new Error("ICON-EU wind tile is empty.");
 
+  assertWindGrid(
+    Math.floor((longitudeEnd - longitudeStart) / stride) + 1,
+    Math.floor((latitudeEnd - latitudeStart) / stride) + 1,
+  );
   const [uArray, vArray] = await Promise.all([
     open(root(catalog.store).resolve("/wind_u_10m"), { kind: "array" }),
     open(root(catalog.store).resolve("/wind_v_10m"), { kind: "array" }),
@@ -549,10 +557,11 @@ async function readGfsWindField(runTimestamp: string, timestamp: string, request
   const bounds = clampBounds(requestedBounds, GLOBAL_WIND_BOUNDS);
   const response = await fetch(createGfsFilterUrl(runTimestamp, forecastHour, bounds), {
     cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
     headers: { Accept: "application/octet-stream" },
   });
   if (!response.ok) throw new Error(`NOAA GFS filter returned ${response.status}.`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = new Uint8Array(await readLimitedBytes(response, 4 * 1024 * 1024));
   if (bytes.length < 16 || String.fromCharCode(...bytes.slice(0, 4)) !== "GRIB") {
     throw new Error("NOAA GFS filter did not return GRIB2 data.");
   }
@@ -604,12 +613,14 @@ export async function getWindField(
   bounds: WeatherMapBounds,
   stride?: number,
 ) {
+  validateWindFieldRequest(model, runTimestamp, timestamp, bounds, stride);
   const roundingFactor = model === "icon-eu" ? 16 : 4;
   const roundedBounds = bounds.map(([latitude, longitude]) => [
     Math.round(latitude * roundingFactor) / roundingFactor,
     Math.round(longitude * roundingFactor) / roundingFactor,
   ]) as WeatherMapBounds;
-  const cacheKey = JSON.stringify({ version: 3, model, runTimestamp, timestamp, bounds: roundedBounds, stride });
+  validateWindFieldRequest(model, runTimestamp, timestamp, roundedBounds, stride);
+  const cacheKey = JSON.stringify({ version: 4, model, runTimestamp, timestamp, bounds: roundedBounds, stride });
   return getCachedWindField(cacheKey, () =>
     model === "icon-eu"
       ? readIconWindField(runTimestamp, timestamp, roundedBounds, stride)

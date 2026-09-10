@@ -13,7 +13,7 @@ export async function fetchWarningAreaGeometry(
   const response = await fetch(WARNING_AREA_URLS[kind], {
     headers: { Accept: "application/geo+json, application/json;q=0.9" },
     next: { revalidate: 86_400 },
-    signal,
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
   });
   if (!response.ok) throw new Error(`IMGW warning geometry returned ${response.status}.`);
   return parseWarningAreaGeometry(await response.json(), kind);

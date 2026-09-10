@@ -119,10 +119,10 @@ Current IMGW Hybrid analysis directly identifies rain, snow, and thunderstorms. 
 
 The IMGW Hybrid `Cloud` field is used for the sky description:
 
-| Cloud   | Hero description            |
-| ------- | --------------------------- |
-| `>= 75` | Cloudy                      |
-| `>= 25` | Partly cloudy               |
+| Cloud   | Hero description              |
+| ------- | ----------------------------- |
+| `>= 75` | Cloudy                        |
+| `>= 25` | Partly cloudy                 |
 | `< 25`  | no separate cloud description |
 
 Temperature, wind, precipitation, pressure, and distance units selected in `/settings` affect presentation in the UI, briefs, and notifications. Source data and weather-logic thresholds remain in `°C`, `m/s`, `mm`, `hPa`, and `km`.
@@ -131,14 +131,14 @@ Temperature, wind, precipitation, pressure, and distance units selected in `/set
 
 The current-weather hero uses a simplified mood to choose its icon, text, and small state accent.
 
-| Mood     | Rule                                  |
-| -------- | ------------------------------------- |
-| `night`  | before `06:00` or from `21:00`        |
-| `wind`   | wind from `8 m/s`                     |
-| `cold`   | temperature up to `3°C`               |
-| `cloudy` | humidity from `80%`                   |
-| `warm`   | temperature from `20°C`               |
-| `mild`   | all remaining cases                   |
+| Mood     | Rule                           |
+| -------- | ------------------------------ |
+| `night`  | before `06:00` or from `21:00` |
+| `wind`   | wind from `8 m/s`              |
+| `cold`   | temperature up to `3°C`        |
+| `cloudy` | humidity from `80%`            |
+| `warm`   | temperature from `20°C`        |
+| `mild`   | all remaining cases            |
 
 Visual effects are limited to subtle informational cues: drops for local precipitation and a flash for thunderstorms. The hero mood is a heuristic, not a complete classification driven by the IMGW Hybrid condition code.
 

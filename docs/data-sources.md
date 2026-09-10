@@ -6,25 +6,25 @@ English | [Polski](pl/data-sources.md)
 
 ## IMGW
 
-| Data                              | Source                                                 |
-| --------------------------------- | ------------------------------------------------------ |
-| Current IMGW Hybrid analysis      | `https://meteo.imgw.pl/api/v1/forecast/fcapi`          |
-| Hourly IMGW ALARO forecast        | `https://meteo.imgw.pl/api/v1/forecast/fcapi?m=alaro`  |
-| Synoptic data                     | `https://danepubliczne.imgw.pl/api/data/synop`         |
-| Individual synoptic station       | `https://danepubliczne.imgw.pl/api/data/synop/id/{id}` |
-| Hydrological data                 | `https://danepubliczne.imgw.pl/api/data/hydro/`        |
-| Weather warnings                  | `https://danepubliczne.imgw.pl/api/data/warningsmeteo` |
-| Hydrological warnings             | `https://danepubliczne.imgw.pl/api/data/warningshydro` |
-| Meteorological data               | `https://danepubliczne.imgw.pl/api/data/meteo/`        |
-| Product list                      | `https://danepubliczne.imgw.pl/api/data/product`       |
-| Radar image list                  | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
-| Satellite imagery catalog         | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
-| PERUN lightning catalog           | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
-| Temperature forecast catalog      | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
-| ICON and ALARO point forecasts    | `https://forecastapi.imgw.pl/get`                      |
-| GFS point forecasts               | `https://fcapi-gfs.imgw.pl/get`                        |
-| Warning county boundaries         | `https://meteo.imgw.pl/dyn/data/out1proc.json?v=1.2`   |
-| Warning catchments                | `https://meteo.imgw.pl/dyn/data/zlew.json?v=1.38`      |
+| Data                           | Source                                                 |
+| ------------------------------ | ------------------------------------------------------ |
+| Current IMGW Hybrid analysis   | `https://meteo.imgw.pl/api/v1/forecast/fcapi`          |
+| Hourly IMGW ALARO forecast     | `https://meteo.imgw.pl/api/v1/forecast/fcapi?m=alaro`  |
+| Synoptic data                  | `https://danepubliczne.imgw.pl/api/data/synop`         |
+| Individual synoptic station    | `https://danepubliczne.imgw.pl/api/data/synop/id/{id}` |
+| Hydrological data              | `https://danepubliczne.imgw.pl/api/data/hydro/`        |
+| Weather warnings               | `https://danepubliczne.imgw.pl/api/data/warningsmeteo` |
+| Hydrological warnings          | `https://danepubliczne.imgw.pl/api/data/warningshydro` |
+| Meteorological data            | `https://danepubliczne.imgw.pl/api/data/meteo/`        |
+| Product list                   | `https://danepubliczne.imgw.pl/api/data/product`       |
+| Radar image list               | `https://meteo.imgw.pl/api/radars/v1/list/{sri\|cmax}` |
+| Satellite imagery catalog      | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| PERUN lightning catalog        | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| Temperature forecast catalog   | `https://tilesources-a.imgw.pl/vector/tms.xml`         |
+| ICON and ALARO point forecasts | `https://forecastapi.imgw.pl/get`                      |
+| GFS point forecasts            | `https://fcapi-gfs.imgw.pl/get`                        |
+| Warning county boundaries      | `https://meteo.imgw.pl/dyn/data/out1proc.json?v=1.2`   |
+| Warning catchments             | `https://meteo.imgw.pl/dyn/data/zlew.json?v=1.38`      |
 
 IMGW is treated as the source of current observations, hydrology, and warnings. Model forecasts are kept separate from observations in the interface.
 
@@ -108,15 +108,15 @@ Before a larger public or commercial deployment, review current Open-Meteo terms
 
 ## Capabilities by Region
 
-| Capability             | Poland                          | Global                         |
-| ---------------------- | ------------------------------- | ------------------------------ |
-| Current conditions     | IMGW Hybrid + `synop` fallback  | Open-Meteo model               |
-| Hourly forecast        | IMGW ALARO + Open-Meteo         | Open-Meteo                     |
-| Daily forecast         | IMGW ALARO/Open-Meteo           | Open-Meteo                     |
-| Official warnings      | IMGW                            | unavailable                    |
-| County filtering       | TERYT                           | unavailable                    |
-| Briefs                 | yes                             | yes, without official alerts   |
-| Official push alerts   | IMGW                            | unavailable                    |
+| Capability           | Poland                         | Global                       |
+| -------------------- | ------------------------------ | ---------------------------- |
+| Current conditions   | IMGW Hybrid + `synop` fallback | Open-Meteo model             |
+| Hourly forecast      | IMGW ALARO + Open-Meteo        | Open-Meteo                   |
+| Daily forecast       | IMGW ALARO/Open-Meteo          | Open-Meteo                   |
+| Official warnings    | IMGW                           | unavailable                  |
+| County filtering     | TERYT                          | unavailable                  |
+| Briefs               | yes                            | yes, without official alerts |
+| Official push alerts | IMGW                           | unavailable                  |
 
 ## Nominatim / OpenStreetMap
 
@@ -132,23 +132,23 @@ Before a high-traffic deployment, review the current public Nominatim usage poli
 
 ## Caching
 
-| Data                                  | Cache                                      |
-| ------------------------------------- | ------------------------------------------ |
-| IMGW Hybrid                           | 120 seconds, `stale-while-revalidate=300`  |
-| Open-Meteo modelled current conditions| 120 seconds, `stale-while-revalidate=300`  |
-| Model forecast                        | 900 seconds, `stale-while-revalidate=1800` |
-| IMGW `danepubliczne.imgw.pl` proxy    | 300 seconds, `stale-while-revalidate=600`  |
-| `Current` layer observations          | through the IMGW proxy cache               |
-| IMGW radar frame list                 | 60 seconds, `stale-while-revalidate=300`   |
-| IMGW satellite frame catalog          | 60 seconds, `stale-while-revalidate=300`   |
-| PERUN lightning frame catalog         | 60 seconds, `stale-while-revalidate=300`   |
-| Model temperature catalog             | 300 seconds, `stale-while-revalidate=900`  |
-| Model temperature at a point          | 900 seconds, `stale-while-revalidate=1800` |
-| Model wind forecast catalog           | 300 seconds, `stale-while-revalidate=900`  |
-| Model wind forecast field             | 6 hours; stale fallback up to 48 hours     |
-| Warning-area geometries               | 24 hours, `stale-while-revalidate=7 days`  |
-| Place search                          | 24 hours, `stale-while-revalidate=7 days`  |
-| Reverse geocoding                     | 24 hours, `stale-while-revalidate=7 days`  |
+| Data                                   | Cache                                      |
+| -------------------------------------- | ------------------------------------------ |
+| IMGW Hybrid                            | 120 seconds, `stale-while-revalidate=300`  |
+| Open-Meteo modelled current conditions | 120 seconds, `stale-while-revalidate=300`  |
+| Model forecast                         | 900 seconds, `stale-while-revalidate=1800` |
+| IMGW `danepubliczne.imgw.pl` proxy     | 300 seconds, `stale-while-revalidate=600`  |
+| `Current` layer observations           | through the IMGW proxy cache               |
+| IMGW radar frame list                  | 60 seconds, `stale-while-revalidate=300`   |
+| IMGW satellite frame catalog           | 60 seconds, `stale-while-revalidate=300`   |
+| PERUN lightning frame catalog          | 60 seconds, `stale-while-revalidate=300`   |
+| Model temperature catalog              | 300 seconds, `stale-while-revalidate=900`  |
+| Model temperature at a point           | 900 seconds, `stale-while-revalidate=1800` |
+| Model wind forecast catalog            | 300 seconds, `stale-while-revalidate=900`  |
+| Model wind forecast field              | 6 hours; stale fallback up to 48 hours     |
+| Warning-area geometries                | 24 hours, `stale-while-revalidate=7 days`  |
+| Place search                           | 24 hours, `stale-while-revalidate=7 days`  |
+| Reverse geocoding                      | 24 hours, `stale-while-revalidate=7 days`  |
 
 Current IMGW Hybrid analysis and Open-Meteo modelled current-condition fetches bypass the persistent Next.js Data Cache. A two-minute cache remains on the route-handler response, and the service worker retains the latest successful response for offline use. This prevents an entry from a previous build from replacing current conditions after a location change.
 

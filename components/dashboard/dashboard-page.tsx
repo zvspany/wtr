@@ -118,6 +118,7 @@ export function DashboardPage() {
       <LocationSearch stations={stations} positions={positions} />
       <WeatherHero
         station={heroStation}
+        region={activeRegion}
         currentWeather={currentWeather}
         fetchedAt={currentWeatherFetchedAt}
         currentWeatherLoading={isCurrentWeatherLoading}

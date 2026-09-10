@@ -1,3 +1,5 @@
+import { logServerError } from "@/lib/server-errors";
+import { normalizeNotificationTime, getNotificationLocalDateParts } from "@/lib/notification-time";
 import { NextResponse } from "next/server";
 import { isNotificationCronAuthorized } from "@/lib/notification-cron-auth";
 import { getNotificationErrorMessage } from "@/lib/notification-diagnostics";
@@ -22,27 +24,6 @@ export const runtime = "nodejs";
 
 const DEFAULT_MORNING_BRIEF_TIME = "07:00";
 
-function normalizeTime(value: string | undefined, fallback: string) {
-  return value && /^\d{2}:\d{2}$/.test(value) ? value : fallback;
-}
-
-function getLocalDateParts(timeZone: string | null, date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timeZone || "Europe/Warsaw",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? "";
-  return {
-    dateKey: `${part("year")}-${part("month")}-${part("day")}`,
-    time: `${part("hour")}:${part("minute")}`,
-  };
-}
-
 export async function GET(request: Request) {
   if (!isNotificationCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
@@ -55,7 +36,10 @@ export async function GET(request: Request) {
 
   try {
     const now = new Date();
-    const briefTime = normalizeTime(process.env.NOTIFICATIONS_MORNING_BRIEF_TIME, DEFAULT_MORNING_BRIEF_TIME);
+    const briefTime = normalizeNotificationTime(
+      process.env.NOTIFICATIONS_MORNING_BRIEF_TIME,
+      DEFAULT_MORNING_BRIEF_TIME,
+    );
     const allSubscriptions = getPushSubscriptions();
     const subscriptions = allSubscriptions.filter(
       (subscription) =>
@@ -92,20 +76,20 @@ export async function GET(request: Request) {
     let failed = 0;
 
     for (const subscription of subscriptions) {
-      const localTime = getLocalDateParts(subscription.timezone, now);
-      if (localTime.time < briefTime) {
-        skipped += 1;
-        skippedReasons.beforeTime += 1;
-        continue;
-      }
-      const dateKey = localTime.dateKey;
-      if (hasSentMorningBrief(subscription.endpoint, dateKey)) {
-        skipped += 1;
-        skippedReasons.alreadySent += 1;
-        continue;
-      }
-
       try {
+        const localTime = getNotificationLocalDateParts(subscription.timezone, now);
+        if (localTime.time < briefTime) {
+          skipped += 1;
+          skippedReasons.beforeTime += 1;
+          continue;
+        }
+        const dateKey = localTime.dateKey;
+        if (hasSentMorningBrief(subscription.endpoint, dateKey)) {
+          skipped += 1;
+          skippedReasons.alreadySent += 1;
+          continue;
+        }
+
         const pointWarnings =
           subscription.region === "PL" && warningGeometry
             ? resolveWarningsForPoint(
@@ -147,6 +131,7 @@ export async function GET(request: Request) {
         markMorningBriefSent(subscription.endpoint, dateKey);
         sent += 1;
       } catch (error) {
+        logServerError("notification-delivery");
         failed += 1;
         const statusCode =
           typeof error === "object" && error !== null && "statusCode" in error ? Number(error.statusCode) : null;

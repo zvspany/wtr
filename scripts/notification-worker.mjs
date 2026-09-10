@@ -89,7 +89,7 @@ async function callNotificationEndpoint(path, init = {}) {
     throw error;
   }
   const body = await response.text();
-  if (!response.ok) throw new Error(`${path} returned ${response.status}: ${body}`);
+  if (!response.ok) throw new Error(`${path} returned ${response.status}.`);
   return body;
 }
 
@@ -106,12 +106,12 @@ async function callNotificationEndpointSafely(path, init) {
 function formatWorkerError(error) {
   if (error?.cause?.code === "ECONNREFUSED") {
     return [
-      `wtr. notification worker: app is not reachable at ${appUrl}.`,
+      "wtr. notification worker: app is not reachable.",
       "Start the Next.js app first with `npm run start`, or set WTR_APP_URL to the running app URL.",
     ].join(" ");
   }
-  if (error instanceof Error) return error.message;
-  return String(error);
+  if (error instanceof Error && error.message.startsWith("/api/notifications/")) return error.message;
+  return "wtr. notification worker: request failed.";
 }
 
 async function tick() {
@@ -139,7 +139,7 @@ async function tick() {
   }
 }
 
-console.log(`wtr. notification worker: ${appUrl}`);
+console.log("wtr. notification worker started.");
 console.log(
   `Warnings every ${warningIntervalMinutes} min. Brief checks every ${briefIntervalMinutes} min; targets: ${morningBriefTime} and ${tomorrowBriefTime} in each subscription timezone.`,
 );

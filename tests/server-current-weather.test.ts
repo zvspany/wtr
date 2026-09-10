@@ -19,7 +19,10 @@ describe("server current weather fetches", () => {
 
     await fetchImgwHybridCurrentWeather(52.38888, 20.75918);
 
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("m=hybrid"), { cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("m=hybrid"), {
+      cache: "no-store",
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("bypasses the persistent Next.js cache for global current conditions", async () => {
@@ -37,6 +40,9 @@ describe("server current weather fetches", () => {
 
     await fetchServerCurrentWeather(41.9028, 12.4964, "GLOBAL");
 
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("api.open-meteo.com"), { cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("api.open-meteo.com"), {
+      cache: "no-store",
+      signal: expect.any(AbortSignal),
+    });
   });
 });

@@ -1,3 +1,5 @@
+import { logServerError } from "@/lib/server-errors";
+import { normalizeNotificationTime, getNotificationLocalDateParts } from "@/lib/notification-time";
 import { NextResponse } from "next/server";
 import { isNotificationCronAuthorized } from "@/lib/notification-cron-auth";
 import { getNotificationErrorMessage } from "@/lib/notification-diagnostics";
@@ -22,39 +24,6 @@ export const runtime = "nodejs";
 
 const DEFAULT_TOMORROW_BRIEF_TIME = "18:00";
 
-function normalizeTime(value: string | undefined, fallback: string) {
-  return value && /^\d{2}:\d{2}$/.test(value) ? value : fallback;
-}
-
-function getLocalDateParts(timeZone: string | null, date = new Date(), dayOffset = 0) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timeZone || "Europe/Warsaw",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? "";
-  const dateKey = `${part("year")}-${part("month")}-${part("day")}`;
-  const time = `${part("hour")}:${part("minute")}`;
-  if (dayOffset === 0) return { dateKey, time };
-
-  const shiftedDate = new Date(
-    Date.UTC(Number(part("year")), Number(part("month")) - 1, Number(part("day")) + dayOffset, 12),
-  );
-  const shiftedParts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timeZone || "Europe/Warsaw",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(shiftedDate);
-  const shiftedPart = (type: Intl.DateTimeFormatPartTypes) =>
-    shiftedParts.find((entry) => entry.type === type)?.value ?? "";
-  return { dateKey: `${shiftedPart("year")}-${shiftedPart("month")}-${shiftedPart("day")}`, time };
-}
-
 export async function GET(request: Request) {
   if (!isNotificationCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
@@ -67,7 +36,10 @@ export async function GET(request: Request) {
 
   try {
     const now = new Date();
-    const briefTime = normalizeTime(process.env.NOTIFICATIONS_TOMORROW_BRIEF_TIME, DEFAULT_TOMORROW_BRIEF_TIME);
+    const briefTime = normalizeNotificationTime(
+      process.env.NOTIFICATIONS_TOMORROW_BRIEF_TIME,
+      DEFAULT_TOMORROW_BRIEF_TIME,
+    );
     const allSubscriptions = getPushSubscriptions();
     const subscriptions = allSubscriptions.filter(
       (subscription) =>
@@ -104,20 +76,20 @@ export async function GET(request: Request) {
     let failed = 0;
 
     for (const subscription of subscriptions) {
-      const localToday = getLocalDateParts(subscription.timezone, now);
-      if (localToday.time < briefTime) {
-        skipped += 1;
-        skippedReasons.beforeTime += 1;
-        continue;
-      }
-      const targetDateKey = getLocalDateParts(subscription.timezone, now, 1).dateKey;
-      if (hasSentTomorrowBrief(subscription.endpoint, targetDateKey)) {
-        skipped += 1;
-        skippedReasons.alreadySent += 1;
-        continue;
-      }
-
       try {
+        const localToday = getNotificationLocalDateParts(subscription.timezone, now);
+        if (localToday.time < briefTime) {
+          skipped += 1;
+          skippedReasons.beforeTime += 1;
+          continue;
+        }
+        const targetDateKey = getNotificationLocalDateParts(subscription.timezone, now, 1).dateKey;
+        if (hasSentTomorrowBrief(subscription.endpoint, targetDateKey)) {
+          skipped += 1;
+          skippedReasons.alreadySent += 1;
+          continue;
+        }
+
         const pointWarnings =
           subscription.region === "PL" && warningGeometry
             ? resolveWarningsForPoint(
@@ -159,6 +131,7 @@ export async function GET(request: Request) {
         markTomorrowBriefSent(subscription.endpoint, targetDateKey);
         sent += 1;
       } catch (error) {
+        logServerError("notification-delivery");
         failed += 1;
         const statusCode =
           typeof error === "object" && error !== null && "statusCode" in error ? Number(error.statusCode) : null;

@@ -85,7 +85,10 @@ export async function fetchImgwHybridCurrentWeather(latitude: number, longitude:
     lon: String(longitude),
     m: "hybrid",
   });
-  const response = await fetch(`${IMGW_HYBRID_URL}?${params}`, { cache: "no-store" });
+  const response = await fetch(`${IMGW_HYBRID_URL}?${params}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(12_000),
+  });
   if (!response.ok) throw new Error("IMGW Hybrid service is unavailable.");
   return (await response.json()) as RawImgwHybridWeatherResponse;
 }
@@ -118,7 +121,10 @@ export async function fetchServerCurrentWeather(latitude: number, longitude: num
     timeformat: "iso8601",
     forecast_days: "1",
   });
-  const response = await fetch(`${OPEN_METEO_FORECAST_URL}?${params}`, { cache: "no-store" });
+  const response = await fetch(`${OPEN_METEO_FORECAST_URL}?${params}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(12_000),
+  });
   if (!response.ok) throw new Error("Open-Meteo current conditions are unavailable.");
   return normalizeOpenMeteoCurrent((await response.json()) as RawOpenMeteoCurrentResponse);
 }

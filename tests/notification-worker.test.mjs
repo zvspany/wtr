@@ -50,3 +50,15 @@ describe("notification worker scheduling", () => {
     expect(execute).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("notification worker partial failures", () => {
+  it("settles every job even when one throws synchronously", async () => {
+    const execute = vi.fn((path) => {
+      if (path === "broken") throw new Error("failure");
+      return Promise.resolve();
+    });
+    const results = await runNotificationJobsConcurrently([{ path: "broken" }, { path: "brief" }], execute);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(results.map((result) => result.status)).toEqual(["rejected", "fulfilled"]);
+  });
+});

@@ -12,7 +12,7 @@ export async function fetchWarningsByKind(kind: "meteo" | "hydro", signal?: Abor
   const response = await fetch(IMGW_WARNINGS_URLS[kind], {
     headers: { accept: "application/json", "user-agent": USER_AGENT },
     next: { revalidate: 300 },
-    signal,
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
   });
   if (!response.ok) {
     const details = await readImgwResponseBody(response);

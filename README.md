@@ -127,10 +127,15 @@ docs/         detailed technical documentation
 - [Weather logic and fallbacks](docs/weather-logic.md)
 - [Web Push notifications](docs/notifications.md)
 - [Deployment and operation](docs/deployment.md)
+- [Security, retention and release checklist](docs/security-and-release.md)
+- [Release notes](CHANGELOG.md)
+- [Repository review and verification](docs/repository-review.md)
 
 ## Status and Limitations
 
-- `lib/push-store.ts` stores Web Push subscriptions and delivery history in local SQLite. For self-hosting, use a persistent directory for `WTR_DATABASE_PATH` and back up the database file.
+- `lib/push-store.ts` stores Web Push subscriptions and delivery history in local SQLite. Notifications require persistent self-hosted storage and one scheduler; external cron alone does not make SQLite durable on Vercel. Use SQLite online backups and define retention for subscriptions, history and backups.
+- Public APIs have per-process rate budgets; configure shared ingress limits for replicas/serverless. Push bodies are capped at 16 KiB and wind work/cache sizes are bounded. See the security guide for exact limits and trusted IP header configuration.
+- Production dependencies are checked by `npm audit --omit=dev` in CI. Project licensing is pending an owner decision; the security guide contains a proposal, not a license grant.
 - Official weather warnings and hydrological data are available only for Poland through IMGW. Outside Poland, the app provides Open-Meteo model forecasts and briefs without official alerts.
 - The IMGW Hybrid endpoint used by the dashboard belongs to the public `meteo.imgw.pl` frontend and is not part of the stable documentation for `danepubliczne.imgw.pl`.
 - The public IMGW API may return `404` with `No products were found` for empty warning lists; the app treats this as no warnings.

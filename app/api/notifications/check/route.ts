@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/server-errors";
 import { NextResponse } from "next/server";
 import { isNotificationCronAuthorized } from "@/lib/notification-cron-auth";
 import { getNotificationErrorMessage } from "@/lib/notification-diagnostics";
@@ -64,37 +65,43 @@ export async function GET(request: Request) {
     pruneSentWarnings(activeWarningIds);
 
     for (const subscription of subscriptions) {
-      const pointWarnings =
-        Number.isFinite(subscription.latitude) && Number.isFinite(subscription.longitude)
-          ? resolveWarningsForPoint(
-              geometry,
-              warnings,
-              subscription.latitude as number,
-              subscription.longitude as number,
-            ).warnings
-          : [];
-      const matchingWarnings =
-        subscription.warningAreaMode === "province"
-          ? warnings.filter(
-              (warning) => subscription.province !== null && warning.provinces.includes(subscription.province),
-            )
-          : pointWarnings;
-      for (const warning of matchingWarnings) {
-        if (hasSentWarning(subscription.endpoint, warning.id)) {
-          skipped += 1;
-          continue;
-        }
+      try {
+        const pointWarnings =
+          Number.isFinite(subscription.latitude) && Number.isFinite(subscription.longitude)
+            ? resolveWarningsForPoint(
+                geometry,
+                warnings,
+                subscription.latitude as number,
+                subscription.longitude as number,
+              ).warnings
+            : [];
+        const matchingWarnings =
+          subscription.warningAreaMode === "province"
+            ? warnings.filter(
+                (warning) => subscription.province !== null && warning.provinces.includes(subscription.province),
+              )
+            : pointWarnings;
+        for (const warning of matchingWarnings) {
+          if (hasSentWarning(subscription.endpoint, warning.id)) {
+            skipped += 1;
+            continue;
+          }
 
-        try {
-          await sendWarningNotification(subscription, warning);
-          markWarningSent(subscription.endpoint, warning.id);
-          sent += 1;
-        } catch (error) {
-          failed += 1;
-          const statusCode =
-            typeof error === "object" && error !== null && "statusCode" in error ? Number(error.statusCode) : null;
-          if (statusCode === 404 || statusCode === 410) removePushSubscription(subscription.endpoint);
+          try {
+            await sendWarningNotification(subscription, warning);
+            markWarningSent(subscription.endpoint, warning.id);
+            sent += 1;
+          } catch (error) {
+            logServerError("notification-delivery");
+            failed += 1;
+            const statusCode =
+              typeof error === "object" && error !== null && "statusCode" in error ? Number(error.statusCode) : null;
+            if (statusCode === 404 || statusCode === 410) removePushSubscription(subscription.endpoint);
+          }
         }
+      } catch {
+        logServerError("notification-delivery");
+        failed += 1;
       }
     }
 

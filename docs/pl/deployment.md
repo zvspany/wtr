@@ -52,7 +52,7 @@ Worker sam wczytuje `.env` i `.env.local`, ale zmienne ustawione w shellu mają 
 
 Proxy IMGW działa jako route handler Next.js i jest zgodne z hostingiem Vercel.
 
-Jeśli używasz powiadomień na Vercel, endpointy harmonogramu muszą być wywoływane zewnętrznym cronem albo innym schedulerem. Sam route handler nie uruchamia się cyklicznie bez zewnętrznego wywołania.
+Obecny backend powiadomień SQLite wymaga trwałego dysku na self-hostingu. Vercel nie zapewnia trwałego, współdzielonego lokalnego pliku SQLite; `/tmp` nie rozwiązuje problemu. Zewnętrzny cron zapewnia harmonogram, ale nie trwałość danych. Powiadomienia pozostaw na trwałym hoście albo najpierw zaimplementuj współdzielony backend bazy danych.
 
 ## Zmienne Środowiskowe
 
@@ -89,6 +89,6 @@ Repozytorium używa Gitea Actions jako końcowej bramki jakości po pushu. Lokal
 
 Testy jednostkowe korzystają z Vitest (`npm run test`) i obejmują kluczową logikę pogodową. Formatowanie jest obsługiwane przez Prettier (`npm run format` i `npm run format:check`).
 
-## Bezpieczeństwo Zależności
+## Bezpieczeństwo Zależności i Wydania
 
-Projekt używa Next.js `16.2.6`. Znany status zależności obejmuje umiarkowane zgłoszenie `GHSA-qx2v-qp2m-jg93` dla PostCSS `8.4.31` bundlowanego bezpośrednio przez Next.js. Główna konfiguracja projektu korzysta z PostCSS `8.4.49`. Po publikacji poprawki upstream należy zaktualizować Next.js i ponownie uruchomić audyt.
+CI sprawdza zależności produkcyjne poleceniem `npm audit --omit=dev`. [Dokument bezpieczeństwa i gotowości wydania](../security-and-release.md) opisuje aktualne wersje, limity API/cache, konfigurację zaufanego proxy, retencję i checklistę wydania.

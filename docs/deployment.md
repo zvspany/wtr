@@ -52,7 +52,7 @@ The worker loads `.env` and `.env.local` itself, while variables set in the shel
 
 The IMGW proxy is implemented as a Next.js route handler and is compatible with Vercel hosting.
 
-When notifications are used on Vercel, the scheduled endpoints must be invoked by an external cron service or another scheduler. A route handler does not run periodically without an external request.
+The local SQLite notification backend requires persistent self-hosted storage. Vercel does not provide a durable shared local SQLite file; `/tmp` is not a substitute. External cron is necessary for scheduling on serverless hosting but does not solve storage. Keep notifications on a persistent host or implement a shared durable database backend before enabling them on Vercel.
 
 ## Environment Variables
 
@@ -89,6 +89,6 @@ The repository uses Gitea Actions as the final quality gate after a push. Local 
 
 Unit tests use Vitest (`npm run test`) and cover core weather logic. Prettier handles formatting (`npm run format` and `npm run format:check`).
 
-## Dependency Security
+## Dependency Security and Release Readiness
 
-The project uses Next.js `16.2.6`. The known dependency status includes the moderate `GHSA-qx2v-qp2m-jg93` advisory for PostCSS `8.4.31`, bundled directly by Next.js. The project's top-level configuration uses PostCSS `8.4.49`. After an upstream fix is released, update Next.js and run the audit again.
+Production dependencies are checked in CI with `npm audit --omit=dev`. See [security, retention and release readiness](security-and-release.md) for current versions, API/cache budgets, trusted ingress configuration, retention and the release checklist.

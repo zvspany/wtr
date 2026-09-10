@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     const response = await fetch(IMGW_SATELLITE_CATALOG_URL, {
       cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
       headers: { Accept: "application/xml, text/xml;q=0.9" },
     });
     if (!response.ok) throw new Error(`IMGW satellite catalog returned ${response.status}.`);

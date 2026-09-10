@@ -31,6 +31,7 @@ npm run typecheck
 npm run build
 npm run start
 npm run notifications:worker
+npm audit --omit=dev
 ```
 
 `npm run test` runs unit tests with Vitest, and `npm run test:watch` runs them in watch mode. `npm run format` and `npm run format:check` use Prettier. `npm run typecheck` runs `tsc --noEmit`, and `npm run build` runs a production Next.js build. `npm run notifications:worker` starts a separate Node process that periodically calls the Web Push endpoints when self-hosting; it loads `.env` and `.env.local`, but still requires a concurrently running `npm run start` process or a valid `WTR_APP_URL`. Do not describe or run nonexistent commands as part of the standard workflow.
@@ -76,7 +77,12 @@ Error handling:
 
 - Route handlers return controlled JSON responses with HTTP status codes.
 - Fetchers in `lib/` throw `Error`, and components present a readable error state and retry action.
-- The project has no application logging layer. Do not add incidental `console.log` calls.
+- Use `lib/server-errors.ts` for bounded server error events. Never log raw messages, stacks, subscription URLs/keys, coordinates or request bodies; do not add incidental `console.log` calls.
+
+- Public API traffic passes through `proxy.ts` and `lib/rate-limit.ts`. Budgets are per process; trust `WTR_RATE_LIMIT_IP_HEADER` only behind an ingress that overwrites it. Scheduled routes retain cron authorization. Use ingress limits for shared/multi-instance protection.
+- Push request validation lives in `lib/push-validation.ts`; public push bodies use `readLimitedJson` (16 KiB, five seconds). Keep provider allowlists, IANA validation, actual P-256 key validation and per-subscription failure isolation. Use `lib/notification-time.ts` for local calendar dates.
+- Wind request/allocation limits live in `lib/wind-request-validation.ts`; preserve native ICON chunk requests. Caches need byte and entry budgets, including oversized-entry rejection. Keep upstream deadlines and the eight-field concurrency cap.
+- CI includes `npm audit --omit=dev`; review dependency overrides when upstream versions catch up. Notification SQLite needs a persistent local volume and one scheduler; serverless `/tmp` is not durable. Retention and release requirements are documented in `docs/security-and-release.md`.
 
 ## Frontend Changes
 

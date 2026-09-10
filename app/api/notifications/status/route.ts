@@ -1,3 +1,4 @@
+import { InvalidRequestError, readLimitedJson } from "@/lib/request-validation";
 import { NextResponse } from "next/server";
 import { getNotificationWorkerHealth } from "@/lib/notification-diagnostics";
 import {
@@ -10,12 +11,16 @@ import type { NotificationDiagnostics } from "@/types/notifications";
 
 export const runtime = "nodejs";
 
-interface StatusRequestBody {
-  endpoint?: unknown;
-}
-
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as StatusRequestBody | null;
+  let body: Record<string, unknown>;
+  try {
+    body = await readLimitedJson(request);
+  } catch (error) {
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: error instanceof InvalidRequestError ? error.status : 400 },
+    );
+  }
   const endpoint = typeof body?.endpoint === "string" ? body.endpoint.trim() : "";
   if (!endpoint || endpoint.length > 4_096) {
     return NextResponse.json({ error: "Invalid subscription endpoint." }, { status: 400 });

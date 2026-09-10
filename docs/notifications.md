@@ -151,6 +151,8 @@ x-cron-secret: <NOTIFICATIONS_CRON_SECRET>
 
 ## Limitations
 
-`lib/push-store.ts` stores subscriptions and delivery history in local SQLite through `better-sqlite3`. Data survives a process restart when the file selected by `WTR_DATABASE_PATH` is in persistent storage. For self-hosting, back up the database together with its `-wal` and `-shm` files when present.
+`lib/push-store.ts` stores subscriptions and delivery history in local SQLite through `better-sqlite3`. Data survives a process restart when the file selected by `WTR_DATABASE_PATH` is in persistent storage. Use SQLite online backup for a consistent live snapshot, or stop the app and worker before copying database/WAL files. Live file copies taken independently are not reliable backups.
 
 The test notification is sent to the specific subscription endpoint provided by `/settings`; it is not broadcast to every device.
+
+Subscriptions have no inactivity TTL and brief history has no automatic age-based pruning. Deletion cascades to delivery history; backup expiry is an operator responsibility. See [security and retention](security-and-release.md) for validation limits, push destination support, deployment constraints and the complete retention table.

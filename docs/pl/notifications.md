@@ -152,6 +152,8 @@ x-cron-secret: <NOTIFICATIONS_CRON_SECRET>
 
 ## Ograniczenia
 
-`lib/push-store.ts` przechowuje subskrypcje i historię wysyłek w lokalnym SQLite przez `better-sqlite3`. Dane przetrwają restart procesu, jeśli plik wskazany przez `WTR_DATABASE_PATH` znajduje się w trwałym katalogu. Na self-hostingu warto backupować plik bazy razem z plikami `-wal` i `-shm`, jeśli istnieją.
+`lib/push-store.ts` przechowuje subskrypcje i historię wysyłek w lokalnym SQLite przez `better-sqlite3`. Dane przetrwają restart procesu, jeśli plik wskazany przez `WTR_DATABASE_PATH` znajduje się w trwałym katalogu. Do spójnych kopii działającej bazy używaj mechanizmu online backup SQLite. Alternatywnie zatrzymaj aplikację i worker przed kopiowaniem bazy oraz pozostałych plików WAL. Niezależne kopiowanie aktywnej bazy i WAL nie gwarantuje spójności.
 
 Powiadomienie testowe jest wysyłane na konkretny endpoint subskrypcji przekazany z `/settings`, a nie broadcastowane do wszystkich urządzeń.
+
+Subskrypcje nie mają TTL nieaktywności, a historia briefów nie jest automatycznie usuwana według wieku. Usunięcie subskrypcji usuwa jej historię, ale retencją kopii zapasowych zarządza operator. [Dokument bezpieczeństwa i retencji](../security-and-release.md) opisuje walidację, obsługiwane serwisy push i ograniczenia wdrożenia.

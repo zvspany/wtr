@@ -45,7 +45,10 @@ export function parseLocationCoordinate(value: string | null, min: number, max: 
 
 export async function searchServerLocations(query: string, language: Language): Promise<LocationSearchResult[]> {
   const params = new URLSearchParams({ name: query, count: "10", language, format: "json" });
-  const response = await fetch(`${GEOCODING_URL}?${params}`, { next: { revalidate: 86_400 } });
+  const response = await fetch(`${GEOCODING_URL}?${params}`, {
+    next: { revalidate: 86_400 },
+    signal: AbortSignal.timeout(12_000),
+  });
   if (!response.ok) throw new Error("Location search is unavailable.");
 
   const data = (await response.json()) as { results?: RawLocation[] };
@@ -87,6 +90,7 @@ export async function reverseServerLocation(
   });
   const response = await fetch(`${REVERSE_GEOCODING_URL}?${params}`, {
     next: { revalidate: 86_400 },
+    signal: AbortSignal.timeout(12_000),
     headers: { Accept: "application/json", "User-Agent": USER_AGENT },
   });
   if (!response.ok) throw new Error("Reverse geocoding is unavailable.");

@@ -9,6 +9,7 @@ import {
 const IMGW_FORECAST_TOKEN = "cf91c88878cda27ceria76da208a06aeb9";
 
 function parseCoordinate(value: string | null, minimum: number, maximum: number) {
+  if (!value || value.length > 24 || !/^-?\d+(?:\.\d+)?$/.test(value)) return null;
   const coordinate = Number(value);
   return value !== null && Number.isFinite(coordinate) && coordinate >= minimum && coordinate <= maximum
     ? coordinate
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
   try {
     const response = await fetch(upstreamUrl, {
       cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
       headers: { Accept: "application/json" },
     });
     if (!response.ok) throw new Error(`IMGW point forecast returned ${response.status}.`);
