@@ -55,8 +55,12 @@ describe("station cloud card", () => {
     expect(html).toContain("Warszawa");
     expect(html).toContain("33 km");
     expect(html).toContain("NOAA/NWS");
-    expect(html).toContain("Cirrus spissatus / castellanus / floccus");
-    expect(html).toContain("Stratus nebulosus / fractus");
+    expect(html).toContain("Ci spi/cas/flo");
+    expect(html).toContain("Gęste płaty, wieżyczki lub kłaczki Cirrus.");
+    expect(html).not.toContain("Cirrus spissatus / castellanus / floccus");
+    expect(html).not.toContain("Stratus nebulosus / fractus");
+    expect(html).not.toContain("Altocumulus · Altostratus · Nimbostratus");
+    expect(html).not.toContain("Cumulus · Stratus · Stratocumulus · Cumulonimbus");
     expect(html.match(/<details/g)).toHaveLength(3);
     expect(html).toContain("co najmniej 30 km");
     expect(html).not.toContain("znacznie ograniczona widzialność");

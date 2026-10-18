@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LoadingSkeleton } from "@/components/states/loading-skeleton";
 import { useCloudObservation } from "@/hooks/use-cloud-observation";
-import { CLOUD_TYPE_CODES, CLOUD_TYPE_NAMES } from "@/lib/cloud-types";
+import { CLOUD_TYPE_CODES } from "@/lib/cloud-types";
 import { useI18n } from "@/lib/i18n";
 import { useWeatherStore } from "@/lib/store";
 import { CLOUD_BASE_RANGES, isCloudObservationFresh } from "@/lib/synop-clouds";
@@ -28,7 +28,6 @@ function CloudLayerRow({ layer, code }: { layer: CloudLayer; code: number | null
             />
             {label}
           </span>
-          <span className="mt-1 block text-xs text-muted">{t(`clouds.family.${layer}`)}</span>
         </span>
         <span className="flex items-center gap-2 text-right text-xs font-semibold sm:text-sm">
           {code === null ? "—" : code === 0 ? t("clouds.absent") : CLOUD_TYPE_CODES[layer][code]}
@@ -36,7 +35,6 @@ function CloudLayerRow({ layer, code }: { layer: CloudLayer; code: number | null
         </span>
       </summary>
       <div className="mx-4 border-t border-border/60 py-3 text-sm leading-6">
-        {present && <p className="mb-1 font-medium italic">{CLOUD_TYPE_NAMES[layer][code]}</p>}
         <p className="text-muted">
           {code === null
             ? t("clouds.unknownType")
