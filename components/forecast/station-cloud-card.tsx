@@ -20,15 +20,12 @@ function CloudLayerRow({ layer, code }: { layer: CloudLayer; code: number | null
   return (
     <details className="group rounded-card border border-border/60 bg-surface-muted/55 open:bg-surface-raised/70">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-card p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
-          <span className="flex items-center gap-2 text-sm font-semibold">
-            <span
-              aria-hidden="true"
-              className={`size-2 shrink-0 rounded-full ${present ? "bg-accent" : "bg-muted/40"}`}
-            />
-            {label}
-          </span>
-          {present && <span className="mt-1 block text-xs italic text-muted">{CLOUD_TYPE_NAMES[layer][code]}</span>}
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <span
+            aria-hidden="true"
+            className={`size-2 shrink-0 rounded-full ${present ? "bg-accent" : "bg-muted/40"}`}
+          />
+          {label}
         </span>
         <span className="flex items-center gap-2 text-right text-xs font-semibold sm:text-sm">
           {code === null ? "—" : code === 0 ? t("clouds.absent") : CLOUD_TYPE_CODES[layer][code]}
@@ -36,6 +33,12 @@ function CloudLayerRow({ layer, code }: { layer: CloudLayer; code: number | null
         </span>
       </summary>
       <div className="mx-4 border-t border-border/60 py-3 text-sm leading-6">
+        {present && (
+          <>
+            <h4 className="font-semibold">{t(`clouds.name.${layer}.${code}` as Parameters<typeof t>[0])}</h4>
+            <p className="mb-2 italic text-muted">{CLOUD_TYPE_NAMES[layer][code]}</p>
+          </>
+        )}
         <p className="text-muted">
           {code === null
             ? t("clouds.unknownType")

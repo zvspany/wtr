@@ -55,15 +55,19 @@ describe("station cloud card", () => {
     expect(html).toContain("Warszawa");
     expect(html).toContain("33 km");
     expect(html).toContain("NOAA/NWS");
-    expect(html).toContain(">Ci<");
-    expect(html).not.toContain("spi/cas/flo");
+    expect(html).toContain("Ci spi/cas/flo");
     expect(html).toContain("Gęste płaty, wieżyczki lub kłaczki Cirrus.");
-    expect(html).toContain(">Cirrus</span>");
-    expect(html).toContain(">Stratus</span>");
+    expect(html).toContain("Cirrus spissatus / castellanus / floccus</p>");
+    const lowLayer = [...html.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/g)][2][1];
+    const heading = lowLayer.indexOf("Niskie chmury warstwowe Stratus</h4>");
+    const latin = lowLayer.indexOf("Stratus nebulosus / fractus</p>");
+    const description = lowLayer.indexOf("Jednolita lub postrzępiona warstwa chmur Stratus.");
+    expect(heading).toBeGreaterThan(0);
+    expect(latin).toBeGreaterThan(heading);
+    expect(description).toBeGreaterThan(latin);
+    expect(lowLayer.split("</summary>")[0]).not.toContain("Stratus nebulosus");
     expect(html).not.toContain("Cumulonimbus");
     expect(html).not.toContain("Altocumulus");
-    expect(html).not.toContain("Cirrus spissatus / castellanus / floccus");
-    expect(html).not.toContain("Stratus nebulosus / fractus");
     expect(html).not.toContain("Altocumulus · Altostratus · Nimbostratus");
     expect(html).not.toContain("Cumulus · Stratus · Stratocumulus · Cumulonimbus");
     expect(html.match(/<details/g)).toHaveLength(3);
@@ -75,17 +79,17 @@ describe("station cloud card", () => {
     const html = render();
     expect(html).toContain("Rodzaj nie został podany");
     expect(html).toContain("nie stwierdzono chmur tej grupy");
-    expect(html).not.toContain(">Stratus</span>");
+    expect(html).not.toContain("Stratus nebulosus / fractus");
     expect(html).not.toContain("Altocumulus");
     expect(html).not.toContain("Altostratus");
   });
   it("updates Latin labels to match the reported types and omits absent layers", () => {
     query.observation = { ...observation, lowType: 9, middleType: 3, highType: 0 };
     const html = render();
-    expect(html).toContain(">Cumulonimbus capillatus</span>");
-    expect(html).toContain(">Altocumulus translucidus</span>");
-    expect(html).not.toContain(">Cirrus</span>");
-    expect(html).not.toContain(">Stratus</span>");
+    expect(html).toContain(">Cumulonimbus capillatus</p>");
+    expect(html).toContain(">Altocumulus translucidus</p>");
+    expect(html).not.toContain("Cirrus spissatus");
+    expect(html).not.toContain("Stratus nebulosus");
   });
   it("hides expired observations and offers retry, loading and error states", () => {
     vi.setSystemTime(new Date("2026-10-18T15:01:00Z"));
