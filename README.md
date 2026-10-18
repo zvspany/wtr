@@ -16,6 +16,7 @@ The app presents current IMGW Hybrid analysis for Poland, Open-Meteo modelled cu
 - Web Push notifications for new warnings, a morning daily brief, and an evening brief for tomorrow.
 - Dashboard, detailed daily forecast, warnings, hydrology, station, and settings views.
 - Daily forecast details include sunrise/sunset and Open-Meteo daily mean relative humidity and sea-level pressure. Pressure follows the selected unit; unavailable values are shown as `—`.
+- In Poland, today's details also show observed cloud-base ranges and low/middle/high cloud types from Polish SYNOP reports distributed by NOAA/NWS, with expandable explanations, station distance and observation time. Only manual reports within six hours and 150 km are used; missing observations remain unavailable. See [cloud observation sources and limits](docs/data-sources.md#station-cloud-observations).
 - PWA with a manifest, custom service worker, and basic offline fallback.
 - Polish and English interface.
 

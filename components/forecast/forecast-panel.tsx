@@ -40,6 +40,7 @@ import {
 import { useWeatherStore } from "@/lib/store";
 import type { DailyForecast, HourlyForecast } from "@/types/forecast";
 import type { WeatherRegion } from "@/types/weather-region";
+import { getWeatherCapabilities } from "@/types/weather-region";
 
 function formatHour(value: string) {
   return value.slice(11, 16);
@@ -320,6 +321,14 @@ export function ForecastPanel({
         locationName={locationName}
         sources={forecast?.sources ?? []}
         onClose={closeDayDetails}
+        cloudLocation={
+          selectedDay?.date === currentDate &&
+          getWeatherCapabilities(region).stationCloudObservations &&
+          typeof latitude === "number" &&
+          typeof longitude === "number"
+            ? { latitude, longitude }
+            : null
+        }
       />
     </section>
   );

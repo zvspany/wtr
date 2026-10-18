@@ -7,6 +7,7 @@ import { CloudSun, Droplet, Droplets, Gauge, Sunrise, Sunset, Wind, X } from "lu
 import { DayForecastCharts } from "@/components/charts/day-forecast-charts";
 import { ForecastIcon } from "@/components/forecast/forecast-icon";
 import { ForecastSources } from "@/components/forecast/forecast-sources";
+import { StationCloudCard } from "@/components/forecast/station-cloud-card";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -49,12 +50,14 @@ export function DayForecastModal({
   locationName,
   sources,
   onClose,
+  cloudLocation,
 }: {
   day: DailyForecast | null;
   hours: HourlyForecast[];
   locationName: string;
   sources: ForecastSource[];
   onClose: () => void;
+  cloudLocation?: { latitude: number; longitude: number } | null;
 }) {
   const { language, locale, t } = useI18n();
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
@@ -197,6 +200,10 @@ export function DayForecastModal({
                     </div>
                   </div>
                 </Card>
+
+                {cloudLocation && (
+                  <StationCloudCard latitude={cloudLocation.latitude} longitude={cloudLocation.longitude} />
+                )}
 
                 <Card className="overflow-hidden p-4 sm:p-5">
                   <h3 className="text-sm font-semibold">{t("forecast.hourlyForDay")}</h3>

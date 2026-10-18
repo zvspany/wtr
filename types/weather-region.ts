@@ -13,6 +13,7 @@ export interface WeatherCapabilities {
   brief: boolean;
   pushOfficialAlerts: boolean;
   nearbyPrecipitation: boolean;
+  stationCloudObservations: boolean;
 }
 
 export interface WeatherSourceMetadata {
@@ -34,6 +35,7 @@ export const WEATHER_CAPABILITIES: Record<WeatherRegion, WeatherCapabilities> = 
     brief: true,
     pushOfficialAlerts: true,
     nearbyPrecipitation: true,
+    stationCloudObservations: true,
   },
   GLOBAL: {
     current: true,
@@ -44,6 +46,7 @@ export const WEATHER_CAPABILITIES: Record<WeatherRegion, WeatherCapabilities> = 
     brief: true,
     pushOfficialAlerts: false,
     nearbyPrecipitation: false,
+    stationCloudObservations: false,
   },
 };
 

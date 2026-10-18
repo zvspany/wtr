@@ -20,6 +20,8 @@ The public OpenAPI document for Open WebUI integrations is available at `GET /op
 
 ## Weather Data and Locations
 
+`GET /api/cloud-observations?latitude={lat}&longitude={lon}&region={PL|GLOBAL}` returns `{ observation }` with the nearest fresh manual SYNOP cloud report, station name/distance, UTC measurement time, cloud-base code and low/middle/high type codes. Missing observations and unsupported global coverage return `{ observation: null }`; invalid locations return `400`, complete upstream failure `502`. See [source, decoding and cache limits](data-sources.md#station-cloud-observations). This frontend endpoint is not part of the compact AI OpenAPI document.
+
 | Method | Endpoint                                                                                                           | Purpose                                                                                                                                                                                                                 |
 | ------ | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/api/current-weather?latitude={lat}&longitude={lon}&region={PL\|GLOBAL}`                                          | Returns normalized current conditions. Uses IMGW Hybrid for `PL` and Open-Meteo modelled current conditions for `GLOBAL`.                                                                                               |

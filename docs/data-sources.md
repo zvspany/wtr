@@ -4,6 +4,18 @@ English | [Polski](pl/data-sources.md)
 
 `wtr.` uses public weather and location data sources. External data is fetched through Next.js route handlers, and the UI explicitly displays missing data instead of filling gaps with estimates.
 
+## Station cloud observations
+
+The cloud card in today's day details uses actual Polish land-station SYNOP collectives redistributed by [NOAA/NWS](https://www.weather.gov/tg/obsfiles). `/api/cloud-observations` reads only four fixed HTTPS files under `https://tgftp.nws.noaa.gov/data/raw/`: `sm/smpl20.sowr..txt`, `sm/smpl30.sowr..txt`, `si/sipl20.sowr..txt`, and `si/sipl30.sowr..txt`. Coverage depends on the reports present in those collectives; this is not the full IMGW station network or a cloud forecast. The existing IMGW `synop`/`meteo` catalogs locate stations through the existing station-name matching; no new manual station-coordinate table is maintained.
+
+`lib/synop-clouds.ts` decodes section 1 only: lowest cloud base `h` ([WMO 1600](https://www.nodc.noaa.gov/archive/arc0021/0002199/1.1/data/0-data/HTML/WMO-CODE/WMO1600.HTM)) and `8NhCLCMCH` cloud types (WMO 0513/0515/0509). Section-3 `8NsChshs` groups are not mistaken for type codes. Automatic reports are excluded: their base-height codes can denote sensor limits or no detected clouds. A type code can describe multiple species, so the glossary preserves the full category rather than selecting one species. A slash/omitted group is unavailable or obscured; code zero means reported absence. Base code 9 means 2500+ m only when cloud amount confirms clouds. Clear and obscured skies are separate states. Base height is above the station, not sea level; the UI does not infer actual visibility, precipitation or warnings from it.
+
+Day-only AAXX dates are anchored to each file's `Last-Modified` header across month/year boundaries. Reports older than six hours or more than ten minutes in the future are excluded. For each station, only its newest manual report is retained; missing fields are not filled from older reports. The endpoint picks the nearest located reporting station within 150 km. The card shows its distance and Polish local observation time, warns at 30 km, and expires data on a one-minute browser timer. It appears only for today's date and the `stationCloudObservations` capability; global locations do not query this source.
+
+Collectives bypass the persistent Next.js Data Cache. Each upstream request has an eight-second deadline, refuses redirects and streams at most 32 KiB per collective or 2 MiB per station catalog. Catalog metadata has one-hour caching. A single in-process snapshot lasts five minutes, contains at most 100 reports and 100 located stations, rejects entries above 128 KiB, and coalesces concurrent requests across locations. Collective failures are isolated; complete source failure returns a controlled `502`, while no fresh nearby report returns `observation: null`. The route response has `s-maxage=60, stale-while-revalidate=60`; the client refetches every five minutes with one retry. Existing API rate limits apply. No raw bulletin, coordinates or upstream errors are logged.
+
+Failed snapshot loads back off for 30 seconds before trying the upstream services again. The client also offers a manual retry action.
+
 ## IMGW
 
 | Data                           | Source                                                 |
