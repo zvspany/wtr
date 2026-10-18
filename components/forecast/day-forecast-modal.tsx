@@ -133,6 +133,23 @@ export function DayForecastModal({
                   </button>
                 </div>
 
+                <dl className="grid grid-cols-2 gap-3">
+                  <div className="flex items-center gap-3 rounded-card border border-border/60 bg-surface-muted/55 p-3">
+                    <Sunrise aria-hidden="true" className="size-5 shrink-0 text-accent" />
+                    <div>
+                      <dt className="text-xs text-muted">{t("forecast.sunrise")}</dt>
+                      <dd className="mt-1 text-lg font-semibold tabular-nums">{formatHour(day.sunrise)}</dd>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 rounded-card border border-border/60 bg-surface-muted/55 p-3">
+                    <Sunset aria-hidden="true" className="size-5 shrink-0 text-accent" />
+                    <div>
+                      <dt className="text-xs text-muted">{t("forecast.sunset")}</dt>
+                      <dd className="mt-1 text-lg font-semibold tabular-nums">{formatHour(day.sunset)}</dd>
+                    </div>
+                  </div>
+                </dl>
+
                 <Card className="overflow-hidden bg-surface-raised/70 p-5 sm:p-6">
                   <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                     <div>
@@ -158,8 +175,6 @@ export function DayForecastModal({
                         label={t("forecast.maxWind")}
                         value={formatForecastWind(maximumWind, language, windSpeedUnit)}
                       />
-                      <DayMetric icon={Sunrise} label={t("forecast.sunrise")} value={formatHour(day.sunrise)} />
-                      <DayMetric icon={Sunset} label={t("forecast.sunset")} value={formatHour(day.sunset)} />
                     </div>
                   </div>
                 </Card>
