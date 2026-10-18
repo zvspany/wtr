@@ -30,7 +30,7 @@ export async function fetchServerForecast(latitude: number, longitude: number, r
     longitude: String(longitude),
     hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m",
     daily:
-      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset",
+      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,relative_humidity_2m_mean,pressure_msl_mean",
     timezone: region === "PL" ? "Europe/Warsaw" : "auto",
     forecast_days: "7",
     wind_speed_unit: "ms",

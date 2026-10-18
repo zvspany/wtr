@@ -49,6 +49,8 @@ function normalizeDailyForecast(value: unknown): DailyForecast[] {
         const row = candidate as Partial<DailyForecast>;
         const date = readString(row.date);
         if (!date) return [];
+        const humidityMean = readNumber(row.humidityMean);
+        const pressureMean = readNumber(row.pressureMean);
         return [
           {
             date,
@@ -59,6 +61,8 @@ function normalizeDailyForecast(value: unknown): DailyForecast[] {
             weatherCode: readNumber(row.weatherCode),
             sunrise: readString(row.sunrise),
             sunset: readString(row.sunset),
+            humidityMean: humidityMean !== null && humidityMean >= 0 && humidityMean <= 100 ? humidityMean : null,
+            pressureMean: pressureMean !== null && pressureMean > 0 ? pressureMean : null,
             sources: normalizeSources(row.sources),
           },
         ];

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { CloudSun, Droplets, Sunrise, Sunset, Wind, X } from "lucide-react";
+import { CloudSun, Droplet, Droplets, Gauge, Sunrise, Sunset, Wind, X } from "lucide-react";
 import { DayForecastCharts } from "@/components/charts/day-forecast-charts";
 import { ForecastIcon } from "@/components/forecast/forecast-icon";
 import { ForecastSources } from "@/components/forecast/forecast-sources";
@@ -18,6 +18,7 @@ import {
   isForecastNight,
 } from "@/lib/forecast-utils";
 import { useWeatherStore } from "@/lib/store";
+import { formatHumidity, formatPressure } from "@/lib/weather-utils";
 import type { DailyForecast, ForecastSource, HourlyForecast } from "@/types/forecast";
 
 function formatHour(value: string | null) {
@@ -59,6 +60,7 @@ export function DayForecastModal({
   const temperatureUnit = useWeatherStore((state) => state.temperatureUnit);
   const windSpeedUnit = useWeatherStore((state) => state.windSpeedUnit);
   const precipitationUnit = useWeatherStore((state) => state.precipitationUnit);
+  const pressureUnit = useWeatherStore((state) => state.pressureUnit);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const portalRoot = typeof document === "undefined" ? null : document.body;
   const maximumWind = useMemo(() => getMaximumWind(hours), [hours]);
@@ -151,7 +153,7 @@ export function DayForecastModal({
                 </dl>
 
                 <Card className="overflow-hidden bg-surface-raised/70 p-5 sm:p-6">
-                  <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                  <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
                     <div>
                       <p className="text-sm text-muted">{getForecastCondition(day.weatherCode, language)}</p>
                       <div className="mt-2 flex items-end gap-4">
@@ -164,17 +166,34 @@ export function DayForecastModal({
                         </p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 sm:min-w-[22rem]">
-                      <DayMetric
-                        icon={Droplets}
-                        label={t("forecast.precipitation")}
-                        value={formatForecastRainfall(day.precipitation, language, precipitationUnit)}
-                      />
-                      <DayMetric
-                        icon={Wind}
-                        label={t("forecast.maxWind")}
-                        value={formatForecastWind(maximumWind, language, windSpeedUnit)}
-                      />
+                    <div className="sm:min-w-[22rem]">
+                      <div className="grid grid-cols-2 gap-2">
+                        <DayMetric
+                          icon={Droplets}
+                          label={t("forecast.precipitation")}
+                          value={formatForecastRainfall(day.precipitation, language, precipitationUnit)}
+                        />
+                        <DayMetric
+                          icon={Wind}
+                          label={t("forecast.maxWind")}
+                          value={formatForecastWind(maximumWind, language, windSpeedUnit)}
+                        />
+                        <DayMetric
+                          icon={Gauge}
+                          label={t("forecast.meanPressure")}
+                          value={
+                            day.pressureMean == null ? "—" : formatPressure(day.pressureMean, language, pressureUnit)
+                          }
+                        />
+                        <DayMetric
+                          icon={Droplet}
+                          label={t("forecast.meanHumidity")}
+                          value={day.humidityMean == null ? "—" : formatHumidity(day.humidityMean, language)}
+                        />
+                      </div>
+                      <p className="mt-3 max-w-sm text-xs leading-5 text-muted">
+                        {t("forecast.dailyAtmosphereDescription")}
+                      </p>
                     </div>
                   </div>
                 </Card>

@@ -85,6 +85,8 @@ function normalizeOpenMeteoDaily(series: RawForecastSeries = {}): DailyForecast[
   return asArray(series.time).flatMap((_, index) => {
     const date = readString(series, "time", index);
     if (!date) return [];
+    const humidityMean = readNumber(series, "relative_humidity_2m_mean", index);
+    const pressureMean = readNumber(series, "pressure_msl_mean", index);
     return [
       {
         date,
@@ -95,6 +97,8 @@ function normalizeOpenMeteoDaily(series: RawForecastSeries = {}): DailyForecast[
         weatherCode: readNumber(series, "weather_code", index),
         sunrise: readString(series, "sunrise", index),
         sunset: readString(series, "sunset", index),
+        humidityMean: humidityMean !== null && humidityMean >= 0 && humidityMean <= 100 ? humidityMean : null,
+        pressureMean: pressureMean !== null && pressureMean > 0 ? pressureMean : null,
         sources: ["open-meteo" as const],
       },
     ];

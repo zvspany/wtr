@@ -15,6 +15,7 @@ The app presents current IMGW Hybrid analysis for Poland, Open-Meteo modelled cu
 - Interactive map of current IMGW observations, ICON/ALARO/GFS model temperature, animated ICON-EU/GFS wind, radar, Meteosat satellite imagery, PERUN lightning, and weather and hydrological warnings.
 - Web Push notifications for new warnings, a morning daily brief, and an evening brief for tomorrow.
 - Dashboard, detailed daily forecast, warnings, hydrology, station, and settings views.
+- Daily forecast details include sunrise/sunset and Open-Meteo daily mean relative humidity and sea-level pressure. Pressure follows the selected unit; unavailable values are shown as `—`.
 - PWA with a manifest, custom service worker, and basic offline fallback.
 - Polish and English interface.
 

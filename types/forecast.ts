@@ -12,6 +12,8 @@ export interface RawForecastSeries {
   precipitation_sum?: unknown;
   sunrise?: unknown;
   sunset?: unknown;
+  relative_humidity_2m_mean?: unknown;
+  pressure_msl_mean?: unknown;
 }
 
 export interface RawWeatherForecast {
@@ -59,6 +61,8 @@ export interface DailyForecast {
   weatherCode: number | null;
   sunrise: string | null;
   sunset: string | null;
+  humidityMean: number | null;
+  pressureMean: number | null;
   sources: ForecastSource[];
 }
 
