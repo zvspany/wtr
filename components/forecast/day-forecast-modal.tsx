@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { CloudSun, Droplet, Droplets, Gauge, Sunrise, Sunset, Wind, X } from "lucide-react";
+import { CloudSun, Droplet, Droplets, Gauge, Wind, X } from "lucide-react";
 import { DayForecastCharts } from "@/components/charts/day-forecast-charts";
 import { ForecastIcon } from "@/components/forecast/forecast-icon";
 import { ForecastSources } from "@/components/forecast/forecast-sources";
+import { SunCard } from "@/components/forecast/sun-card";
 import { StationCloudCard } from "@/components/forecast/station-cloud-card";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +20,7 @@ import {
   isForecastNight,
 } from "@/lib/forecast-utils";
 import { useWeatherStore } from "@/lib/store";
+import type { SolarLocation } from "@/lib/solar";
 import { formatHumidity, formatPressure } from "@/lib/weather-utils";
 import type { DailyForecast, ForecastSource, HourlyForecast } from "@/types/forecast";
 
@@ -51,12 +53,14 @@ export function DayForecastModal({
   sources,
   onClose,
   cloudLocation,
+  solarLocation,
 }: {
   day: DailyForecast | null;
   hours: HourlyForecast[];
   locationName: string;
   sources: ForecastSource[];
   onClose: () => void;
+  solarLocation: SolarLocation | null;
   cloudLocation?: { latitude: number; longitude: number } | null;
 }) {
   const { language, locale, t } = useI18n();
@@ -138,23 +142,6 @@ export function DayForecastModal({
                   </button>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3">
-                  <div className="flex items-center gap-3 rounded-card border border-border/60 bg-surface-muted/55 p-3">
-                    <Sunrise aria-hidden="true" className="size-5 shrink-0 text-accent" />
-                    <div>
-                      <dt className="text-xs text-muted">{t("forecast.sunrise")}</dt>
-                      <dd className="mt-1 text-lg font-semibold tabular-nums">{formatHour(day.sunrise)}</dd>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 rounded-card border border-border/60 bg-surface-muted/55 p-3">
-                    <Sunset aria-hidden="true" className="size-5 shrink-0 text-accent" />
-                    <div>
-                      <dt className="text-xs text-muted">{t("forecast.sunset")}</dt>
-                      <dd className="mt-1 text-lg font-semibold tabular-nums">{formatHour(day.sunset)}</dd>
-                    </div>
-                  </div>
-                </dl>
-
                 <Card className="overflow-hidden bg-surface-raised/70 p-5 sm:p-6">
                   <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
                     <div>
@@ -200,6 +187,8 @@ export function DayForecastModal({
                     </div>
                   </div>
                 </Card>
+
+                {solarLocation && <SunCard day={day} location={solarLocation} />}
 
                 {cloudLocation && (
                   <StationCloudCard latitude={cloudLocation.latitude} longitude={cloudLocation.longitude} />

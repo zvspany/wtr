@@ -28,7 +28,8 @@ export async function fetchServerForecast(latitude: number, longitude: number, r
   const openMeteoParams = new URLSearchParams({
     latitude: String(latitude),
     longitude: String(longitude),
-    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m",
+    hourly:
+      "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index",
     daily:
       "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,relative_humidity_2m_mean,pressure_msl_mean",
     timezone: region === "PL" ? "Europe/Warsaw" : "auto",

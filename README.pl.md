@@ -16,6 +16,7 @@ Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki 
 - Komunikat „Opady w pobliżu” w głównej karcie pogody dla Polski, także przy ukrytej sekcji radaru. Promień w ustawieniach: 5, 10, 20 (domyślnie), 30 lub 50 km, zapisywany na urządzeniu i wyświetlany w wybranej jednostce odległości.
 - Powiadomienia Web Push o nowych ostrzeżeniach, porannym briefie dnia i wieczornym briefie na jutro.
 - Widoki dashboardu, prognozy szczegółowej dnia, ostrzeżeń, hydro, stacji i ustawień.
+- Kafelek „Słońce” w szczegółach każdego dnia: wschód i zachód, światło do zdjęć, długość dnia, porównanie roczne oraz pierwsze godzinowe maksimum UV z Open-Meteo. Postęp dnia dotyczy wyłącznie „Dzisiaj”, w strefie czasowej lokalizacji. Pory światła i porównania roczne są obliczeniami astronomicznymi bez uwzględnienia chmur; [opis źródeł i przyjętych przedziałów](docs/data-sources.md#sun-card).
 - PWA z manifestem, własnym service workerem i podstawowym fallbackiem offline.
 - Interfejs po polsku i angielsku.
 

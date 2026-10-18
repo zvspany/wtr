@@ -321,6 +321,11 @@ export function ForecastPanel({
         locationName={locationName}
         sources={forecast?.sources ?? []}
         onClose={closeDayDetails}
+        solarLocation={
+          forecast && typeof latitude === "number" && typeof longitude === "number"
+            ? { latitude, longitude, timeZone: forecast.timezone }
+            : null
+        }
         cloudLocation={
           selectedDay?.date === currentDate &&
           getWeatherCapabilities(region).stationCloudObservations &&

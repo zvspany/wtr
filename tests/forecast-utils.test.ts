@@ -65,6 +65,8 @@ describe("forecast utilities", () => {
           sunset: null,
           humidityMean: null,
           pressureMean: null,
+          uvIndexMax: null,
+          uvIndexMaxTime: null,
           sources: ["open-meteo"],
         }) satisfies DailyForecast,
     );

@@ -14,12 +14,14 @@ export interface RawForecastSeries {
   sunset?: unknown;
   relative_humidity_2m_mean?: unknown;
   pressure_msl_mean?: unknown;
+  uv_index?: unknown;
 }
 
 export interface RawWeatherForecast {
   latitude?: unknown;
   longitude?: unknown;
   timezone?: unknown;
+  utc_offset_seconds?: unknown;
   hourly?: RawForecastSeries;
   daily?: RawForecastSeries;
 }
@@ -63,6 +65,8 @@ export interface DailyForecast {
   sunset: string | null;
   humidityMean: number | null;
   pressureMean: number | null;
+  uvIndexMax: number | null;
+  uvIndexMaxTime: string | null;
   sources: ForecastSource[];
 }
 

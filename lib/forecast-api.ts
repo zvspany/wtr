@@ -51,6 +51,8 @@ function normalizeDailyForecast(value: unknown): DailyForecast[] {
         if (!date) return [];
         const humidityMean = readNumber(row.humidityMean);
         const pressureMean = readNumber(row.pressureMean);
+        const uvIndexMax = readNumber(row.uvIndexMax);
+        const uvIndexMaxTime = readString(row.uvIndexMaxTime);
         return [
           {
             date,
@@ -63,6 +65,14 @@ function normalizeDailyForecast(value: unknown): DailyForecast[] {
             sunset: readString(row.sunset),
             humidityMean: humidityMean !== null && humidityMean >= 0 && humidityMean <= 100 ? humidityMean : null,
             pressureMean: pressureMean !== null && pressureMean > 0 ? pressureMean : null,
+            uvIndexMax: uvIndexMax !== null && uvIndexMax >= 0 ? uvIndexMax : null,
+            uvIndexMaxTime:
+              uvIndexMax !== null &&
+              uvIndexMax > 0 &&
+              uvIndexMaxTime?.startsWith(`${date}T`) &&
+              /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(uvIndexMaxTime)
+                ? uvIndexMaxTime
+                : null,
             sources: normalizeSources(row.sources),
           },
         ];

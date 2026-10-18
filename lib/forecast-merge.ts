@@ -81,12 +81,26 @@ function normalizeOpenMeteoHourly(series: RawForecastSeries = {}): HourlyForecas
   });
 }
 
-function normalizeOpenMeteoDaily(series: RawForecastSeries = {}): DailyForecast[] {
+function normalizeOpenMeteoDaily(
+  series: RawForecastSeries = {},
+  formatTime: (value: string | null) => string | null,
+  uvSeries: RawForecastSeries = {},
+): DailyForecast[] {
   return asArray(series.time).flatMap((_, index) => {
     const date = readString(series, "time", index);
     if (!date) return [];
     const humidityMean = readNumber(series, "relative_humidity_2m_mean", index);
     const pressureMean = readNumber(series, "pressure_msl_mean", index);
+    let uvIndexMax: number | null = null;
+    let uvIndexMaxTime: string | null = null;
+    asArray(uvSeries.time).forEach((_, hourIndex) => {
+      const time = formatTime(readString(uvSeries, "time", hourIndex));
+      const uv = readNumber(uvSeries, "uv_index", hourIndex);
+      if (time?.startsWith(`${date}T`) && uv !== null && uv >= 0 && (uvIndexMax === null || uv > uvIndexMax)) {
+        uvIndexMax = uv;
+        uvIndexMaxTime = uv > 0 ? time : null;
+      }
+    });
     return [
       {
         date,
@@ -95,10 +109,12 @@ function normalizeOpenMeteoDaily(series: RawForecastSeries = {}): DailyForecast[
         precipitationProbability: readNumber(series, "precipitation_probability_max", index),
         precipitation: readNumber(series, "precipitation_sum", index),
         weatherCode: readNumber(series, "weather_code", index),
-        sunrise: readString(series, "sunrise", index),
-        sunset: readString(series, "sunset", index),
+        sunrise: formatTime(readString(series, "sunrise", index)),
+        sunset: formatTime(readString(series, "sunset", index)),
         humidityMean: humidityMean !== null && humidityMean >= 0 && humidityMean <= 100 ? humidityMean : null,
         pressureMean: pressureMean !== null && pressureMean > 0 ? pressureMean : null,
+        uvIndexMax,
+        uvIndexMaxTime,
         sources: ["open-meteo" as const],
       },
     ];
@@ -110,13 +126,32 @@ function normalizeOpenMeteoForecast(raw: RawWeatherForecast, region: WeatherRegi
   const longitude = Number(raw.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
     throw new Error("Forecast service returned invalid coordinates.");
+  const timezone = typeof raw.timezone === "string" ? raw.timezone : WARSAW_TIME_ZONE;
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  // Open-Meteo ISO timestamps use one fixed UTC offset for the whole response, including DST transitions.
+  const formatTime = (value: string | null) => {
+    if (!value || typeof raw.utc_offset_seconds !== "number" || !Number.isFinite(raw.utc_offset_seconds)) return value;
+    const stamp = Date.parse(`${value}Z`) - raw.utc_offset_seconds * 1000;
+    if (!Number.isFinite(stamp)) return null;
+    const parts = formatter.formatToParts(stamp);
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+  };
   return {
     latitude,
     longitude,
     region,
-    timezone: typeof raw.timezone === "string" ? raw.timezone : WARSAW_TIME_ZONE,
+    timezone,
     hourly: normalizeOpenMeteoHourly(raw.hourly),
-    daily: normalizeOpenMeteoDaily(raw.daily),
+    daily: normalizeOpenMeteoDaily(raw.daily, formatTime, raw.hourly),
     sources: ["open-meteo"],
     capabilities: getWeatherCapabilities(region),
     unavailableReasons: region === "GLOBAL" ? ["official-warnings"] : [],

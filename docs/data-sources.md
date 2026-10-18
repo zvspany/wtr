@@ -114,6 +114,16 @@ The overlay uses single lines without casing or glow. It is rendered only above 
 
 The Open-Meteo Forecast API (`https://api.open-meteo.com/v1/forecast`) supplies the complete 7-day forecast horizon, precipitation probability, and a fallback when IMGW ALARO is unavailable. Outside Poland, it also supplies modelled current conditions for the dashboard.
 
+### Sun card
+
+Each day's Sun card retains Open-Meteo sunrise/sunset and uses hourly `uv_index` from the same forecast request, including in Poland. The server exposes `uvIndexMax` and `uvIndexMaxTime` for the first hourly maximum on the selected local date; a zero-only day has no meaningful peak time. These fields survive ALARO merging. Missing or invalid UV and older cached responses remain unavailable. No new provider, endpoint or dependency is required. The [Open-Meteo API](https://open-meteo.com/en/docs) supplies ISO times with a fixed response-wide `utc_offset_seconds`; solar event and UV peak times are converted through that offset to the location's IANA zone so they follow DST. Existing hourly weather normalization is unchanged.
+
+`lib/solar.ts` calculates approximate light windows and annual comparisons using the solar declination and equation-of-time equations from [NOAA's Meeus-based calculator](https://gml.noaa.gov/grad/solcalc/calcdetails.html). For this card, golden hour means sunrise to solar altitude +6° and +6° to sunset; blue hour means civil dawn (−6°) to sunrise and sunset to civil dusk (−6°). These are explicit product conventions rather than universal photographic definitions. Last light is civil dusk. The arc is schematic, not a solar-elevation chart. All displayed times use the selected location's time zone.
+
+Day length uses the provider's sunrise/sunset interval. Annual extrema scan the selected calendar year using the same astronomical formula; the annual percentage measures the calculated day's length between that year's shortest and longest day. The comparison with the previous day is also astronomical and does not depend on 23/25-hour DST dates. Live progress and countdown refresh every 30 seconds and appear only when the selected date is today in the location's zone. Future days retain their schedule without a live status. Polar day/night and events that do not occur are explicit; absent source sunrise/sunset are not replaced with calculated values. A polar daylight duration is 24 or 0 hours.
+
+These calculations assume a level horizon and standard sunrise refraction (solar centre −0.833°), exclude terrain and cloud cover, and are less reliable near polar transitions. They describe potential light windows, not observed conditions, sunshine duration, visibility or a prediction of photographic light quality. The card exposes its sources and conventions under “Sources and calculations”.
+
 The Open-Meteo Geocoding API (`https://geocoding-api.open-meteo.com/v1/search`) provides global place search. Results include `countryCode`, `admin1`, `admin2`, `timezone`, and coordinates stored in the app's location model.
 
 Before a larger public or commercial deployment, review current Open-Meteo terms, limits, and licensing, or replace the service with a dedicated provider.
