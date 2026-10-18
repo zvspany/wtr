@@ -128,6 +128,18 @@ The Open-Meteo Geocoding API (`https://geocoding-api.open-meteo.com/v1/search`) 
 
 Before a larger public or commercial deployment, review current Open-Meteo terms, limits, and licensing, or replace the service with a dedicated provider.
 
+## Moon card
+
+`/api/astronomy/moon?date=YYYY-MM-DD&timezone=IANA` calculates ephemerides locally with [Astronomy Engine](https://github.com/cosinekitty/astronomy/tree/master/source/js), pinned to 2.1.19 (MIT, no transitive dependencies). The dependency is server-only; the browser receives a compact, validated result through TanStack Query. This is an astronomical calculation rather than a new IMGW/Open-Meteo observation source, and it requires no upstream request, token or scheduled worker. The route is not part of `/openapi.json`.
+
+For today in the selected location's zone, illumination, phase angle, age, geocentric distance and zodiac sector use the stated reference time, refreshed every five minutes. Other dates use local noon. Calendar boundaries are found in the IANA zone, including 23/25-hour days and midnight DST gaps; nonexistent dates and dates outside 1900–2099 are rejected. Age is elapsed time since the previous new moon, cycle length is the actual interval to the next new moon, and cycle progress is their ratio rather than a fixed 29.5-day approximation. A highlighted primary phase must actually occur on the selected local date; the upcoming list includes the next four exact 45-degree phase-angle crossings after the reference time, retaining waxing/waning distinctions. All event dates and countdowns use the location's calendar.
+
+The two next eclipses are the next global solar and lunar events, ordered by their maxima. The visible “worldwide” label matters: neither local visibility nor local eclipse type is calculated. A globally total eclipse may be partial or invisible at the selected location. Zodiac names describe twelve 30-degree tropical ecliptic sectors, not IAU constellations or an astrological forecast. The phase disc is a schematic with north up, not a photograph or a prediction of apparent orientation, cloud cover, or visibility.
+
+Successful calculations share a five-minute in-process LRU cache, bounded to 64 entries and 256 KiB including key overhead; oversized entries are rejected. A future-date entry is recalculated when that date becomes today. Standard public API request budgets apply; controlled failures return `500` without raw exception details, and clients offer retry. Route response caching uses `s-maxage=60, stale-while-revalidate=60`; no persistent service-worker cache was added for this route.
+
+Tests compare fixed snapshots against [NASA SVS Moon Phase and Libration 2026](https://svs.gsfc.nasa.gov/5587), primary phases against [USNO](https://aa.usno.navy.mil/data/MoonPhases), and eclipse dates/types against [NASA's 2027 catalog](https://eclipse.gsfc.nasa.gov/OH/OH2027.html). These providers are verification references, not runtime API dependencies.
+
 ## Capabilities by Region
 
 | Capability           | Poland                         | Global                       |

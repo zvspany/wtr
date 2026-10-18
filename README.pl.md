@@ -17,6 +17,7 @@ Aplikacja pokazuje bieżącą analizę IMGW Hybrid dla Polski, modelowe warunki 
 - Powiadomienia Web Push o nowych ostrzeżeniach, porannym briefie dnia i wieczornym briefie na jutro.
 - Widoki dashboardu, prognozy szczegółowej dnia, ostrzeżeń, hydro, stacji i ustawień.
 - Kafelek „Słońce” w szczegółach każdego dnia: wschód i zachód, światło do zdjęć, długość dnia, porównanie roczne oraz pierwsze godzinowe maksimum UV z Open-Meteo. Postęp dnia dotyczy wyłącznie „Dzisiaj”, w strefie czasowej lokalizacji. Pory światła i porównania roczne są obliczeniami astronomicznymi bez uwzględnienia chmur; [opis źródeł i przyjętych przedziałów](docs/data-sources.md#sun-card).
+- Kafelek „Księżyc” poniżej: faza, oświetlenie tarczy, wiek i postęp cyklu, odległość od Ziemi, znak zodiaku tropikalnego, nadchodzące fazy i zaćmienia na świecie. Astronomy Engine liczy efemerydy na serwerze bez zewnętrznego API i klucza. Dla dzisiaj dane odświeżają się co 5 minut, dla innych dni dotyczą lokalnego południa. Lista zaćmień nie gwarantuje widoczności w miejscowości; [obliczenia i ograniczenia](docs/data-sources.md#moon-card).
 - PWA z manifestem, własnym service workerem i podstawowym fallbackiem offline.
 - Interfejs po polsku i angielsku.
 

@@ -8,6 +8,7 @@ import { DayForecastCharts } from "@/components/charts/day-forecast-charts";
 import { ForecastIcon } from "@/components/forecast/forecast-icon";
 import { ForecastSources } from "@/components/forecast/forecast-sources";
 import { SunCard } from "@/components/forecast/sun-card";
+import { MoonCard } from "@/components/forecast/moon-card";
 import { StationCloudCard } from "@/components/forecast/station-cloud-card";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
@@ -189,6 +190,7 @@ export function DayForecastModal({
                 </Card>
 
                 {solarLocation && <SunCard day={day} location={solarLocation} />}
+                {solarLocation && <MoonCard date={day.date} timeZone={solarLocation.timeZone} />}
 
                 {cloudLocation && (
                   <StationCloudCard latitude={cloudLocation.latitude} longitude={cloudLocation.longitude} />

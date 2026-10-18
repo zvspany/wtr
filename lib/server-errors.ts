@@ -1,4 +1,5 @@
 type ServerErrorEvent =
+  | "moon-ephemeris"
   | "subscription-write"
   | "wind-field"
   | "wind-catalog"
