@@ -83,6 +83,7 @@ Error handling:
 - Push request validation lives in `lib/push-validation.ts`; public push bodies use `readLimitedJson` (16 KiB, five seconds). Keep provider allowlists, IANA validation, actual P-256 key validation and per-subscription failure isolation. Use `lib/notification-time.ts` for local calendar dates.
 - Wind request/allocation limits live in `lib/wind-request-validation.ts`; preserve native ICON chunk requests. Caches need byte and entry budgets, including oversized-entry rejection. Keep upstream deadlines and the eight-field concurrency cap.
 - CI includes `npm audit --omit=dev`; review dependency overrides when upstream versions catch up. Notification SQLite needs a persistent local volume and one scheduler; serverless `/tmp` is not durable. Retention and release requirements are documented in `docs/security-and-release.md`.
+- Keep Next.js and `eslint-config-next` on matching patched releases (minimum 16.3.8). Production overrides require sharp >=0.35.5 and source-map-js >=1.2.2; retain the existing nanoid, PostCSS, colord and baseline-browser-mapping overrides until an audited upstream replacement is verified.
 
 ## Frontend Changes
 
