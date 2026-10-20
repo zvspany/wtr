@@ -1,9 +1,15 @@
+// Also loaded by Tailwind's Node loader, which does not resolve @/ runtime imports.
+import { createCustomThemeTools, customThemeTools, type CustomTheme } from "./custom-theme";
 import type { TranslationKey } from "@/lib/i18n";
 
 export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 export type ResolvedThemeMode = Exclude<ThemeMode, "system">;
-export const THEME_STORAGE_KEYS = { mode: "wtr:theme", palette: "wtr:palette" } as const;
+export const THEME_STORAGE_KEYS = {
+  mode: "wtr:theme",
+  palette: "wtr:palette",
+  customTheme: "wtr:custom-theme",
+} as const;
 export const DEFAULT_THEME_PALETTE = "classic";
 
 // Shared semantic colours retain their meaning across palettes.
@@ -50,10 +56,17 @@ const darkTokens: ThemeTokens = {
   "temperature-high": "4 72% 66%",
 };
 export type ThemeTokens = { [Key in keyof typeof lightTokens]: string };
-type PaletteTokens = Pick<
-  ThemeTokens,
-  "background" | "foreground" | "surface" | "surface-muted" | "surface-raised" | "border" | "muted" | "accent"
->;
+export const PALETTE_TOKEN_KEYS = [
+  "background",
+  "foreground",
+  "surface",
+  "surface-muted",
+  "surface-raised",
+  "border",
+  "muted",
+  "accent",
+] as const;
+export type PaletteTokens = Pick<ThemeTokens, (typeof PALETTE_TOKEN_KEYS)[number]>;
 interface ThemePalette {
   id: string;
   nameKey: TranslationKey;
@@ -223,23 +236,49 @@ export const THEME_PALETTES = [
     },
   },
 ] as const satisfies readonly ThemePalette[];
-export type ThemePaletteId = (typeof THEME_PALETTES)[number]["id"];
+export type BuiltInThemePaletteId = (typeof THEME_PALETTES)[number]["id"];
+export type ThemePaletteId = BuiltInThemePaletteId | "custom";
 
 export function normalizeThemeMode(value: unknown): ThemeMode {
   return THEME_MODES.find((mode) => mode === value) ?? "system";
 }
 export function normalizeThemePalette(value: unknown): ThemePaletteId {
+  if (value === "custom") return "custom";
   return THEME_PALETTES.find((palette) => palette.id === value)?.id ?? DEFAULT_THEME_PALETTE;
 }
 export function resolveThemeMode(mode: ThemeMode, prefersDark: boolean): ResolvedThemeMode {
   return mode === "system" ? (prefersDark ? "dark" : "light") : mode;
 }
-export function getThemeTokens(paletteId: ThemePaletteId, mode: ResolvedThemeMode): ThemeTokens {
-  const palette = THEME_PALETTES.find((item) => item.id === paletteId) ?? THEME_PALETTES[0];
-  return { ...(mode === "dark" ? darkTokens : lightTokens), ...palette[mode] };
+export function getThemeTokens(
+  paletteId: ThemePaletteId,
+  mode: ResolvedThemeMode,
+  customTheme?: CustomTheme | null,
+): ThemeTokens {
+  const defaults = mode === "dark" ? darkTokens : lightTokens;
+  if (paletteId === "custom" && customTheme)
+    return { ...defaults, ...customThemeTools.compileVariant(customTheme[mode], mode) };
+  const palette = THEME_PALETTES.find((item) => item.id === paletteId);
+  return { ...defaults, ...palette?.[mode] };
 }
-export function getThemeVariables(paletteId: ThemePaletteId, mode: ResolvedThemeMode) {
-  return Object.fromEntries(Object.entries(getThemeTokens(paletteId, mode)).map(([key, value]) => [`--${key}`, value]));
+export function createCustomTheme(palette: ThemePaletteId, customTheme?: CustomTheme | null): CustomTheme {
+  const variant = (mode: ResolvedThemeMode) => {
+    const tokens = getThemeTokens(palette, mode, customTheme);
+    return {
+      background: customThemeTools.hslToHex(tokens.background),
+      surface: customThemeTools.hslToHex(tokens.surface),
+      accent: customThemeTools.hslToHex(tokens.accent),
+    };
+  };
+  return { version: 1, light: variant("light"), dark: variant("dark") };
+}
+export function getThemeVariables(
+  paletteId: ThemePaletteId,
+  mode: ResolvedThemeMode,
+  customTheme?: CustomTheme | null,
+) {
+  return Object.fromEntries(
+    Object.entries(getThemeTokens(paletteId, mode, customTheme)).map(([key, value]) => [`--${key}`, value]),
+  );
 }
 export function getThemeCssRules(): Record<string, Record<string, string>> {
   const rules: Record<string, Record<string, string>> = {};
@@ -255,8 +294,8 @@ export function getThemeCssRules(): Record<string, Record<string, string>> {
     ...rules,
   };
 }
-export function getThemeColor(palette: ThemePaletteId, mode: ResolvedThemeMode) {
-  return `hsl(${getThemeTokens(palette, mode).background})`;
+export function getThemeColor(palette: ThemePaletteId, mode: ResolvedThemeMode, customTheme?: CustomTheme | null) {
+  return `hsl(${getThemeTokens(palette, mode, customTheme).background})`;
 }
 export const APP_THEME_COLORS = {
   light: getThemeColor(DEFAULT_THEME_PALETTE, "light"),
@@ -272,16 +311,37 @@ export function readThemePreferences() {
   try {
     palette = window.localStorage.getItem(THEME_STORAGE_KEYS.palette);
   } catch {}
-  return { mode: normalizeThemeMode(mode), palette: normalizeThemePalette(palette) };
+  let customTheme: CustomTheme | null = null;
+  try {
+    customTheme = customThemeTools.parse(window.localStorage.getItem(THEME_STORAGE_KEYS.customTheme));
+  } catch {}
+  const selectedPalette = normalizeThemePalette(palette);
+  return {
+    mode: normalizeThemeMode(mode),
+    palette: selectedPalette === "custom" && !customTheme ? DEFAULT_THEME_PALETTE : selectedPalette,
+    customTheme,
+  };
 }
-export function applyTheme(mode: ThemeMode, palette: ThemePaletteId, prefersDark: boolean) {
+export function applyTheme(
+  mode: ThemeMode,
+  palette: ThemePaletteId,
+  prefersDark: boolean,
+  customTheme?: CustomTheme | null,
+) {
   const resolvedMode = resolveThemeMode(mode, prefersDark);
   const root = document.documentElement;
   root.classList.toggle("dark", resolvedMode === "dark");
   root.dataset.palette = palette;
   root.dataset.themeMode = mode;
+  const overrides: Record<string, string> =
+    palette === "custom" && customTheme ? getThemeVariables(palette, resolvedMode, customTheme) : {};
+  for (const key of PALETTE_TOKEN_KEYS) {
+    const property = `--${key}`;
+    if (property in overrides) root.style.setProperty(property, overrides[property]);
+    else root.style.removeProperty(property);
+  }
   // Update both Next.js media-specific tags, including manual overrides of system mode.
-  const color = getThemeColor(palette, resolvedMode);
+  const color = getThemeColor(palette, resolvedMode, customTheme);
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
     if (meta.getAttribute("content") !== color) meta.setAttribute("content", color);
   });
@@ -306,16 +366,20 @@ export function getThemeInitScript() {
   });
   return `(() => {
     const config = ${config};
-    let storedMode, storedPalette;
+    const tools = (${createCustomThemeTools.toString()})();
+    let storedMode, storedPalette, customTheme;
     try { storedMode = localStorage.getItem(config.keys.mode); } catch {}
     try { storedPalette = localStorage.getItem(config.keys.palette); } catch {}
+    try { customTheme = tools.parse(localStorage.getItem(config.keys.customTheme)); } catch {}
     const mode = config.modes.includes(storedMode) ? storedMode : "system";
-    const palette = Object.hasOwn(config.colors, storedPalette) ? storedPalette : config.defaultPalette;
+    const palette = storedPalette === "custom" && customTheme ? "custom" : Object.hasOwn(config.colors, storedPalette) ? storedPalette : config.defaultPalette;
     const resolved = mode === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
     const root = document.documentElement;
     root.classList.toggle("dark", resolved === "dark");
     root.dataset.palette = palette;
     root.dataset.themeMode = mode;
-    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute("content", config.colors[palette][resolved]));
+    let color = palette === "custom" ? "hsl(" + tools.compileVariant(customTheme[resolved], resolved).background + ")" : config.colors[palette][resolved];
+    if (palette === "custom") Object.entries(tools.compileVariant(customTheme[resolved], resolved)).forEach(([key,value]) => root.style.setProperty("--"+key, value));
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute("content", color));
   })();`;
 }

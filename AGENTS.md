@@ -38,7 +38,7 @@ npm audit --omit=dev
 
 ## Code Conventions
 
-- Use TypeScript consistently and use absolute `@/...` imports.
+- Use TypeScript consistently and use absolute `@/...` imports. Runtime imports in `lib/theme.ts` use relative paths because Tailwind's Node config loader also imports it and does not resolve `@/`.
 - Name components and types in `PascalCase`, and functions and hooks in `camelCase`; hook names start with `use`.
 - Keep routing in `app/`, functional components in the appropriate `components/` subdirectory, Query requests in `hooks/`, fetchers and normalization in `lib/`, and data types in `types/`.
 - Add `"use client"` only when a component or module uses hooks, browser state, or interactions.
@@ -71,6 +71,7 @@ npm audit --omit=dev
 - Use TanStack Query for data fetching with a sensible `queryKey`, cache, and retry policy. Preserve loading, error, retry, and empty states in the UI.
 - Add interface copy in Polish and English together in `lib/i18n.tsx`. Do not automatically translate station names or IMGW content.
 - Define palettes centrally in `lib/theme.ts` (`THEME_PALETTES`, both light/dark token sets and PL/EN translation keys). Tailwind generates their CSS; previews, initialisation and browser theme colours use the same registry. Keep display mode (`wtr:theme`: light/dark/system) separate from palette (`wtr:palette`), preserve existing choices and keep shared weather colours semantic. `ThemeProvider` follows system changes globally and synchronizes tabs.
+- Custom themes use one versioned `wtr:custom-theme` record (2,048 characters maximum), with background/card/accent HEX colours for both modes. Keep normalization, contrast validation and derived tokens in `lib/custom-theme.ts`; its self-contained factory also runs in the pre-hydration bootstrap. Preserve semantic weather colours, clear inline overrides when selecting a preset and synchronize saved edits/removal across tabs.
 - Persist user preferences through the existing Zustand store in `lib/store.ts` or existing `localStorage` keys.
 - Store favorite SYNOP stations by station ID and favorite places as complete `SelectedLocation` values; selecting a place tile must restore its coordinates and region, not only the nearest IMGW station.
 - Preserve a mobile-first UI, keyboard accessibility, `aria-label` attributes, focus states, and a calm glassmorphism style.

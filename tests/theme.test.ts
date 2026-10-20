@@ -20,6 +20,7 @@ function browser(mode: unknown, palette: unknown, prefersDark: boolean, blocked 
   const classes = new Set<string>();
   const root = {
     dataset: {} as Record<string, string>,
+    style: { setProperty: vi.fn(), removeProperty: vi.fn() },
     classList: { toggle: (name: string, active: boolean) => (active ? classes.add(name) : classes.delete(name)) },
   };
   const metas = [new Map<string, string>(), new Map<string, string>()];
@@ -118,7 +119,7 @@ describe("theme preferences and pre-hydration bootstrap", () => {
     expect(context.root.dataset).toEqual({ palette: DEFAULT_THEME_PALETTE, themeMode: "system" });
     expect(context.classes.has("dark")).toBe(true);
     vi.stubGlobal("window", context.window);
-    expect(readThemePreferences()).toEqual({ mode: "system", palette: DEFAULT_THEME_PALETTE });
+    expect(readThemePreferences()).toEqual({ mode: "system", palette: DEFAULT_THEME_PALETTE, customTheme: null });
   });
 });
 

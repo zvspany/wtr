@@ -36,6 +36,10 @@ Settings offers Classic, Sand, Sage, Graphite, Clay, Ink and Heather palettes, e
 
 `lib/theme.ts` is the single palette registry. To add a theme, append a stable `id`, PL/EN name and description keys from `lib/i18n.tsx`, and both `light` and `dark` surface/text/accent token sets to `THEME_PALETTES`. Edit those token sets to adjust an existing palette. Tailwind generates CSS variables from the registry; settings previews, pre-hydration initialisation and browser theme colours use the same data. No selector changes or extra CSS blocks are needed. Shared warning, temperature and chart colours retain their weather meaning. Check text/focus contrast and charts in both modes when adding palettes.
 
+The custom-theme editor saves one device-local palette with separate background, card and accent HEX colours for light and dark modes. Start from any built-in palette, preview without applying, then save and apply; the saved Custom tile can be selected, edited or removed. Text, borders and additional surfaces are derived automatically. The editor rejects malformed colours and combinations below 4.5:1 for primary/accent text on the generated surfaces. Shared weather colours are not editable. Settings uses `wtr:custom-theme` (version 1, maximum 2,048 characters); invalid or missing custom data falls back to Classic. Changes follow system mode, synchronize across tabs and survive reloads. Failed writes are reported as session-only application.
+
+`lib/custom-theme.ts` owns validation and derivation. Its self-contained `createCustomThemeTools` factory is also serialized into the startup script, keeping pre-hydration colours and validation aligned with the editor. Keep it free of runtime imports and module-scope dependencies; theme tests exercise the serialized form as well as runtime use.
+
 The PWA manifest retains a static Classic dark launch colour because it cannot read device-local preferences. Once the page loads, its browser theme colour follows the selected palette and resolved mode. Service-worker installation and user-confirmed updates are unchanged.
 
 ## Stack

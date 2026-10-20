@@ -1,10 +1,19 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { Button } from "@/components/ui/button";
+import { ThemeEditor } from "@/components/settings/theme-editor";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/layout/theme-provider";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
-import { getThemeVariables, THEME_MODES, THEME_PALETTES, type ThemeMode } from "@/lib/theme";
+import {
+  createCustomTheme,
+  DEFAULT_THEME_PALETTE,
+  getThemeVariables,
+  THEME_MODES,
+  THEME_PALETTES,
+  type ThemeMode,
+} from "@/lib/theme";
 
 const modeOptions = {
   light: { label: "theme.mode.light", icon: Sun },
@@ -13,8 +22,22 @@ const modeOptions = {
 } satisfies Record<ThemeMode, { label: TranslationKey; icon: typeof Sun }>;
 
 export function ThemeSelector() {
-  const { mode, palette, resolvedMode, ready, setMode, setPalette } = useTheme();
+  const { mode, palette, resolvedMode, ready, setMode, setPalette, customTheme, removeCustomTheme } = useTheme();
   const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const editorTrigger = useRef<HTMLButtonElement>(null);
+  const palettes = [
+    ...THEME_PALETTES,
+    ...(customTheme
+      ? [
+          {
+            id: "custom" as const,
+            nameKey: "theme.palette.custom" as const,
+            descriptionKey: "theme.palette.custom.description" as const,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className="space-y-5">
@@ -45,7 +68,7 @@ export function ThemeSelector() {
       <fieldset disabled={!ready}>
         <legend className="mb-2 text-sm font-medium">{t("theme.palette.label")}</legend>
         <div className="grid gap-3 sm:grid-cols-3">
-          {THEME_PALETTES.map((option) => (
+          {palettes.map((option) => (
             <label key={option.id} className="relative min-w-0 cursor-pointer">
               <input
                 type="radio"
@@ -53,13 +76,14 @@ export function ThemeSelector() {
                 value={option.id}
                 checked={palette === option.id}
                 onChange={() => setPalette(option.id)}
+                aria-label={t(option.nameKey)}
                 aria-describedby={`theme-${option.id}-description`}
                 className="peer sr-only"
               />
               <span className="flex h-full items-center gap-3 rounded-card border border-border/70 bg-surface p-3 transition-colors peer-checked:border-accent peer-checked:bg-accent/5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:cursor-wait peer-disabled:opacity-60 sm:flex-col sm:items-stretch">
                 <span
                   aria-hidden="true"
-                  style={getThemeVariables(option.id, resolvedMode) as CSSProperties}
+                  style={getThemeVariables(option.id, resolvedMode, customTheme) as CSSProperties}
                   className="block w-24 shrink-0 rounded-lg border border-border bg-background p-2 sm:w-full"
                 >
                   <span className="flex h-14 items-center gap-2 rounded-md border border-border bg-surface px-2">
@@ -87,6 +111,44 @@ export function ThemeSelector() {
           ))}
         </div>
       </fieldset>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          ref={editorTrigger}
+          type="button"
+          variant="glass"
+          disabled={!ready}
+          aria-expanded={editing}
+          aria-controls="custom-theme-editor"
+          onClick={() => setEditing((value) => !value)}
+        >
+          {t(customTheme ? "theme.custom.edit" : "theme.custom.create")}
+        </Button>
+        {customTheme && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              removeCustomTheme();
+              setEditing(false);
+              editorTrigger.current?.focus();
+            }}
+          >
+            {t("theme.custom.remove")}
+          </Button>
+        )}
+      </div>
+      {editing && (
+        <div id="custom-theme-editor">
+          <ThemeEditor
+            initial={customTheme ?? createCustomTheme(palette)}
+            initialPalette={palette === "custom" ? DEFAULT_THEME_PALETTE : palette}
+            onClose={() => {
+              setEditing(false);
+              editorTrigger.current?.focus();
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
