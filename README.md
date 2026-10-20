@@ -32,7 +32,7 @@ This is a threshold-based interpretation of a radar image, not an official warni
 
 ### Appearance and theme maintenance
 
-Settings offers Classic, Sand and Sage palettes, each with Light, Dark and System display modes. System mode follows the device preference on every screen. Existing `wtr:theme` light/dark selections are preserved; `system` (also the fallback for missing or invalid values) follows the OS. The palette is saved separately as `wtr:palette`; missing or removed palettes fall back to Classic. If browser storage is blocked, changes still work for the current session.
+Settings offers Classic, Sand, Sage, Graphite, Clay, Ink and Heather palettes, each with Light, Dark and System display modes. System mode follows the device preference on every screen. Existing `wtr:theme` light/dark selections are preserved; `system` (also the fallback for missing or invalid values) follows the OS. The palette is saved separately as `wtr:palette`; missing or removed palettes fall back to Classic. If browser storage is blocked, changes still work for the current session.
 
 `lib/theme.ts` is the single palette registry. To add a theme, append a stable `id`, PL/EN name and description keys from `lib/i18n.tsx`, and both `light` and `dark` surface/text/accent token sets to `THEME_PALETTES`. Edit those token sets to adjust an existing palette. Tailwind generates CSS variables from the registry; settings previews, pre-hydration initialisation and browser theme colours use the same data. No selector changes or extra CSS blocks are needed. Shared warning, temperature and chart colours retain their weather meaning. Check text/focus contrast and charts in both modes when adding palettes.
 
