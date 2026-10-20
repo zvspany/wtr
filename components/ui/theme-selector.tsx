@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useId, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { ThemeEditor } from "@/components/settings/theme-editor";
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/layout/theme-provider";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import {
@@ -25,6 +25,9 @@ export function ThemeSelector() {
   const { mode, palette, resolvedMode, ready, setMode, setPalette, customTheme, removeCustomTheme } = useTheme();
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
+  const [palettesExpanded, setPalettesExpanded] = useState(false);
+  const paletteListId = useId();
+  const paletteTrigger = useRef<HTMLButtonElement>(null);
   const editorTrigger = useRef<HTMLButtonElement>(null);
   const palettes = [
     ...THEME_PALETTES,
@@ -38,6 +41,14 @@ export function ThemeSelector() {
         ]
       : []),
   ];
+
+  const selectedPalette = palettes.find((option) => option.id === palette) ?? palettes[0];
+  const closeMobilePalettes = () => {
+    if (paletteTrigger.current?.getClientRects().length) {
+      setPalettesExpanded(false);
+      paletteTrigger.current.focus();
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -65,26 +76,60 @@ export function ThemeSelector() {
           })}
         </div>
       </fieldset>
-      <fieldset disabled={!ready}>
+      <fieldset
+        disabled={!ready}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") closeMobilePalettes();
+        }}
+      >
         <legend className="mb-2 text-sm font-medium">{t("theme.palette.label")}</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <Button
+          ref={paletteTrigger}
+          type="button"
+          variant="glass"
+          className="min-h-14 w-full justify-between rounded-card sm:hidden"
+          aria-label={t("theme.palette.choose", { palette: t(selectedPalette.nameKey) })}
+          aria-expanded={palettesExpanded}
+          aria-controls={paletteListId}
+          onClick={() => setPalettesExpanded((expanded) => !expanded)}
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              style={getThemeVariables(palette, resolvedMode, customTheme) as CSSProperties}
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background"
+            >
+              <span className="size-3 rounded-full bg-accent" />
+            </span>
+            <span className="truncate">{t(selectedPalette.nameKey)}</span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`size-4 shrink-0 text-muted ${palettesExpanded ? "rotate-180" : ""}`}
+          />
+        </Button>
+        <div
+          id={paletteListId}
+          className={`${palettesExpanded ? "grid" : "hidden sm:grid"} mt-2 max-h-80 gap-2 overflow-y-auto p-1 sm:mt-0 sm:max-h-none sm:grid-cols-2 sm:gap-3 sm:overflow-visible`}
+        >
           {palettes.map((option) => (
-            <label key={option.id} className="relative min-w-0 cursor-pointer">
+            <label key={option.id} className="relative min-w-0 cursor-pointer sm:last:odd:col-span-2">
               <input
                 type="radio"
                 name="theme-palette"
                 value={option.id}
                 checked={palette === option.id}
                 onChange={() => setPalette(option.id)}
+                onClick={closeMobilePalettes}
                 aria-label={t(option.nameKey)}
                 aria-describedby={`theme-${option.id}-description`}
                 className="peer sr-only"
               />
-              <span className="flex h-full items-center gap-3 rounded-card border border-border/70 bg-surface p-3 transition-colors peer-checked:border-accent peer-checked:bg-accent/5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:cursor-wait peer-disabled:opacity-60 sm:flex-col sm:items-stretch">
+              <span className="flex h-full items-center gap-3 rounded-card border border-border/70 bg-surface p-3 transition-colors peer-checked:border-accent peer-checked:bg-accent/5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:cursor-wait peer-disabled:opacity-60">
                 <span
                   aria-hidden="true"
                   style={getThemeVariables(option.id, resolvedMode, customTheme) as CSSProperties}
-                  className="block w-24 shrink-0 rounded-lg border border-border bg-background p-2 sm:w-full"
+                  className="block w-20 shrink-0 rounded-lg border border-border bg-background p-2 sm:w-24"
                 >
                   <span className="flex h-14 items-center gap-2 rounded-md border border-border bg-surface px-2">
                     <span className="size-5 shrink-0 rounded-full bg-accent" />
