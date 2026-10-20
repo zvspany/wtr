@@ -235,6 +235,31 @@ export const THEME_PALETTES = [
       accent: "300 22% 71%",
     },
   },
+  {
+    id: "mono",
+    nameKey: "theme.palette.mono",
+    descriptionKey: "theme.palette.mono.description",
+    light: {
+      background: "0 0% 100%",
+      foreground: "0 0% 7%",
+      surface: "0 0% 100%",
+      "surface-muted": "0 0% 97%",
+      "surface-raised": "0 0% 100%",
+      border: "0 0% 78%",
+      muted: "0 0% 40%",
+      accent: "0 0% 0%",
+    },
+    dark: {
+      background: "0 0% 0%",
+      foreground: "0 0% 96%",
+      surface: "0 0% 0%",
+      "surface-muted": "0 0% 3%",
+      "surface-raised": "0 0% 4%",
+      border: "0 0% 25%",
+      muted: "0 0% 65%",
+      accent: "0 0% 100%",
+    },
+  },
 ] as const satisfies readonly ThemePalette[];
 export type BuiltInThemePaletteId = (typeof THEME_PALETTES)[number]["id"];
 export type ThemePaletteId = BuiltInThemePaletteId | "custom";
