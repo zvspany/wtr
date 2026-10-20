@@ -2,52 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: light;
-  --background: 210 32% 95%;
-  --foreground: 214 35% 16%;
-  --surface: 210 35% 99%;
-  --surface-muted: 210 26% 92%;
-  --surface-raised: 0 0% 100%;
-  --border: 214 20% 82%;
-  --muted: 215 14% 43%;
-  --accent: 207 48% 34%;
-  --warning: 38 58% 42%;
-  --warning-level-1: 42 78% 42%;
-  --warning-level-2: 25 84% 47%;
-  --warning-level-3: 3 68% 47%;
-  --warning-drought: 215 10% 43%;
-  --chart-temperature: 207 48% 36%;
-  --chart-feels-like: 216 24% 48%;
-  --chart-rainfall: 202 38% 45%;
-  --chart-probability: 214 28% 38%;
-  --temperature-low: 207 58% 42%;
-  --temperature-high: 4 62% 46%;
-}
-
-.dark {
-  color-scheme: dark;
-  --background: 220 22% 12%;
-  --foreground: 210 31% 94%;
-  --surface: 220 18% 15%;
-  --surface-muted: 220 15% 18%;
-  --surface-raised: 220 16% 17%;
-  --border: 220 12% 30%;
-  --muted: 214 15% 70%;
-  --accent: 207 34% 64%;
-  --warning: 39 64% 63%;
-  --warning-level-1: 42 76% 62%;
-  --warning-level-2: 28 86% 62%;
-  --warning-level-3: 3 72% 64%;
-  --warning-drought: 215 12% 66%;
-  --chart-temperature: 204 44% 66%;
-  --chart-feels-like: 216 22% 73%;
-  --chart-rainfall: 202 42% 68%;
-  --chart-probability: 214 26% 76%;
-  --temperature-low: 204 68% 66%;
-  --temperature-high: 4 72% 66%;
-}
-
 * {
   border-color: hsl(var(--border) / 0.72);
 }

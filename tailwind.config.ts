@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
+import { getThemeCssRules } from "./lib/theme";
 
 export default {
   darkMode: ["class"],
@@ -30,5 +32,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [plugin(({ addBase }) => addBase(getThemeCssRules()))],
 } satisfies Config;

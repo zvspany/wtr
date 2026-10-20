@@ -3,18 +3,12 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import { AppShell } from "@/components/layout/app-shell";
 import { Providers } from "@/components/layout/providers";
-import { APP_THEME_COLORS } from "@/lib/theme";
+import { APP_THEME_COLORS, getThemeInitScript } from "@/lib/theme";
 import "leaflet/dist/leaflet.css";
 import "@/app/globals.css";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
-const themeScript = `
-  try {
-    const storedTheme = localStorage.getItem("wtr:theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    document.documentElement.classList.toggle("dark", storedTheme ? storedTheme === "dark" : prefersDark);
-  } catch {}
-`;
+const themeScript = getThemeInitScript();
 const languageScript = `
   try {
     document.documentElement.lang = localStorage.getItem("wtr:language") === "en" ? "en" : "pl";

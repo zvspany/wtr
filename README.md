@@ -30,6 +30,14 @@ The browser analyses native EPSG:3857 pixels fetched through the restricted `/ap
 
 This is a threshold-based interpretation of a radar image, not an official warning, precipitation-type classifier, arrival-time forecast or push notification. Light echoes and very small cells may be omitted; the fixed pixel filter depends on the native image resolution. Source data for the existing current-weather card and its animations remains unchanged.
 
+### Appearance and theme maintenance
+
+Settings offers Classic, Sand and Sage palettes, each with Light, Dark and System display modes. System mode follows the device preference on every screen. Existing `wtr:theme` light/dark selections are preserved; `system` (also the fallback for missing or invalid values) follows the OS. The palette is saved separately as `wtr:palette`; missing or removed palettes fall back to Classic. If browser storage is blocked, changes still work for the current session.
+
+`lib/theme.ts` is the single palette registry. To add a theme, append a stable `id`, PL/EN name and description keys from `lib/i18n.tsx`, and both `light` and `dark` surface/text/accent token sets to `THEME_PALETTES`. Edit those token sets to adjust an existing palette. Tailwind generates CSS variables from the registry; settings previews, pre-hydration initialisation and browser theme colours use the same data. No selector changes or extra CSS blocks are needed. Shared warning, temperature and chart colours retain their weather meaning. Check text/focus contrast and charts in both modes when adding palettes.
+
+The PWA manifest retains a static Classic dark launch colour because it cannot read device-local preferences. Once the page loads, its browser theme colour follows the selected palette and resolved mode. Service-worker installation and user-confirmed updates are unchanged.
+
 ## Stack
 
 - Next.js App Router, React, TypeScript

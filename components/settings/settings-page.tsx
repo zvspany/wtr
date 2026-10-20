@@ -26,7 +26,7 @@ import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LanguageToggle } from "@/components/ui/language-toggle";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { ThemeSelector } from "@/components/ui/theme-selector";
 import { NotificationDiagnosticsPanel } from "@/components/settings/notification-diagnostics";
 import { useMeteoStationPositions } from "@/hooks/use-meteo-stations";
 import { usePointWarnings } from "@/hooks/use-point-warnings";
@@ -98,14 +98,18 @@ function SettingsRow({
   title,
   description,
   children,
+  stacked = false,
 }: {
   icon: typeof Settings;
   title: string;
   description: string;
   children: React.ReactNode;
+  stacked?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-4 border-t border-border/65 py-4 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      className={`flex flex-col gap-4 border-t border-border/65 py-4 first:border-t-0 first:pt-0 last:pb-0 ${stacked ? "" : "sm:flex-row sm:items-center sm:justify-between"}`}
+    >
       <div className="flex items-start gap-3">
         <div className="rounded-control border border-border/70 bg-surface-muted/70 p-2 text-accent">
           <Icon className="size-4" aria-hidden="true" />
@@ -115,7 +119,7 @@ function SettingsRow({
           <p className="mt-1 max-w-xl text-sm leading-6 text-muted">{description}</p>
         </div>
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className={stacked ? "min-w-0" : "shrink-0"}>{children}</div>
     </div>
   );
 }
@@ -591,8 +595,13 @@ export function SettingsPage() {
         >
           <LanguageToggle />
         </SettingsRow>
-        <SettingsRow icon={Palette} title={t("settings.theme.title")} description={t("settings.theme.description")}>
-          <ThemeToggle />
+        <SettingsRow
+          stacked
+          icon={Palette}
+          title={t("settings.theme.title")}
+          description={t("settings.theme.description")}
+        >
+          <ThemeSelector />
         </SettingsRow>
         <SettingsRow
           icon={Thermometer}

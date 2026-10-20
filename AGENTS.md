@@ -70,6 +70,7 @@ npm audit --omit=dev
 - Normalize external responses and handle `null`, empty fields, and invalid values. Display missing data explicitly instead of replacing it with estimates.
 - Use TanStack Query for data fetching with a sensible `queryKey`, cache, and retry policy. Preserve loading, error, retry, and empty states in the UI.
 - Add interface copy in Polish and English together in `lib/i18n.tsx`. Do not automatically translate station names or IMGW content.
+- Define palettes centrally in `lib/theme.ts` (`THEME_PALETTES`, both light/dark token sets and PL/EN translation keys). Tailwind generates their CSS; previews, initialisation and browser theme colours use the same registry. Keep display mode (`wtr:theme`: light/dark/system) separate from palette (`wtr:palette`), preserve existing choices and keep shared weather colours semantic. `ThemeProvider` follows system changes globally and synchronizes tabs.
 - Persist user preferences through the existing Zustand store in `lib/store.ts` or existing `localStorage` keys.
 - Store favorite SYNOP stations by station ID and favorite places as complete `SelectedLocation` values; selecting a place tile must restore its coordinates and region, not only the nearest IMGW station.
 - Preserve a mobile-first UI, keyboard accessibility, `aria-label` attributes, focus states, and a calm glassmorphism style.
